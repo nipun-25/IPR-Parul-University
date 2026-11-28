@@ -22,6 +22,8 @@
 --    No table privileges granted to ipr_app.
 -- ==============================================================================
 
+BEGIN;
+
 -- ------------------------------------------------------------------------------
 -- 1. Expand Consent Status Check Constraint to Support 'CANCELLED'
 -- ------------------------------------------------------------------------------
@@ -66,26 +68,58 @@ SET search_path = pg_catalog, auth_internal, public, pg_temp
 AS $$
 DECLARE
     v_actor_id UUID;
+    v_disclosure_id UUID;
+    v_disclosure RECORD;
     v_consent RECORD;
 BEGIN
     v_actor_id := auth_internal.verify_and_consume_request_assertion_v1(p_assertion, 'OP_CANCEL_CONSENT_INVITATION');
     PERFORM auth_internal.verify_actor_any_role_context(v_actor_id, ARRAY['Student', 'Faculty']);
 
-    SELECT ic.*, d.primary_inventor_id
-    INTO v_consent
-    FROM public.inventor_consents ic
-    JOIN public.disclosures d ON d.id = ic.disclosure_id
-    WHERE ic.id = p_consent_id
-    FOR UPDATE OF ic;
+    -- 1. Read the disclosure association without acquiring a row lock
+    SELECT disclosure_id
+    INTO v_disclosure_id
+    FROM public.inventor_consents
+    WHERE id = p_consent_id;
 
     IF NOT FOUND THEN
         RAISE EXCEPTION 'NOT_FOUND: Consent record "%" does not exist', p_consent_id;
     END IF;
 
+    -- 2. Lock parent disclosure row first (disclosures -> inventor_consents -> attachments)
+    SELECT *
+    INTO v_disclosure
+    FROM public.disclosures
+    WHERE id = v_disclosure_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'NOT_FOUND: Associated disclosure "%" does not exist', v_disclosure_id;
+    END IF;
+
     -- Only the primary inventor may cancel pending consent invitations
-    IF v_consent.primary_inventor_id != v_actor_id THEN
+    IF v_disclosure.primary_inventor_id != v_actor_id THEN
         RAISE EXCEPTION 'FORBIDDEN: Only the primary inventor may cancel pending consent invitations'
             USING ERRCODE = 'insufficient_privilege';
+    END IF;
+
+    -- Consent invitations can only be cancelled on DRAFT disclosures
+    IF v_disclosure.status != 'DRAFT' THEN
+        RAISE EXCEPTION 'INVALID_STATE: Only consent invitations on DRAFT disclosures may be cancelled (current: %)', v_disclosure.status;
+    END IF;
+
+    -- 3. Lock child consent row second and revalidate association
+    SELECT *
+    INTO v_consent
+    FROM public.inventor_consents
+    WHERE id = p_consent_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'NOT_FOUND: Consent record "%" does not exist', p_consent_id;
+    END IF;
+
+    IF v_consent.disclosure_id != v_disclosure.id THEN
+        RAISE EXCEPTION 'INVALID_STATE: Consent record "%" is no longer associated with disclosure "%"', p_consent_id, v_disclosure.id;
     END IF;
 
     -- Verified consent cannot be cancelled; only PENDING invitations can be cancelled
@@ -546,3 +580,5 @@ $$;
 ALTER FUNCTION public.submit_initial_disclosure_v3(JSONB, UUID) OWNER TO ipr_definer;
 REVOKE ALL ON FUNCTION public.submit_initial_disclosure_v3(JSONB, UUID) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.submit_initial_disclosure_v3(JSONB, UUID) TO ipr_app;
+
+COMMIT;
