@@ -1,13 +1,23 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PortalShell } from '../../../components/layout/PortalShell';
-import { FileText, Save, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Save, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
+
+interface UserSession {
+  id: string;
+  email: string;
+  fullName: string;
+  activeRoles: string[];
+}
 
 export default function CreateDisclosurePage() {
   const router = useRouter();
+  const [user, setUser] = useState<UserSession | null>(null);
+  const [csrfToken, setCsrfToken] = useState<string>('');
+  const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
   const [title, setTitle] = useState('');
   const [fieldOfInvention, setFieldOfInvention] = useState('');
   const [abstract, setAbstract] = useState('');
@@ -15,20 +25,108 @@ export default function CreateDisclosurePage() {
   const [commercialPotential, setCommercialPotential] = useState('');
   const [priorArtDetails, setPriorArtDetails] = useState('');
   const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSaveDraft = (e: React.FormEvent) => {
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+
+  useEffect(() => {
+    async function loadSession() {
+      try {
+        const res = await fetch(`${backendUrl}/api/v1/auth/session`, {
+          credentials: 'include'
+        });
+        if (!res.ok) {
+          setIsBackendConnected(false);
+          return;
+        }
+        const data = await res.json();
+        if (data.authenticated && data.user) {
+          setUser(data.user);
+          setCsrfToken(data.csrfToken || '');
+          setIsBackendConnected(true);
+        }
+      } catch {
+        setIsBackendConnected(false);
+      }
+    }
+    void loadSession();
+  }, [backendUrl]);
+
+  const handleSaveDraft = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) {
-      setStatus('error');
+    if (status === 'saving') {
       return;
     }
+
+    if (!title.trim() || !fieldOfInvention.trim() || !abstract.trim() || !detailedDescription.trim()) {
+      setStatus('error');
+      setErrorMessage('Please fill in all required invention fields.');
+      return;
+    }
+
     setStatus('saving');
-    setTimeout(() => {
-      setStatus('saved');
-      setTimeout(() => {
-        router.push('/student/disclosures');
-      }, 1000);
-    }, 700);
+    setErrorMessage('');
+
+    try {
+      let token = csrfToken;
+      if (!token) {
+        const sessRes = await fetch(`${backendUrl}/api/v1/auth/session`, {
+          credentials: 'include'
+        });
+        if (sessRes.ok) {
+          const sessData = await sessRes.json();
+          if (sessData.authenticated && sessData.user) {
+            setUser(sessData.user);
+            token = sessData.csrfToken || '';
+            setCsrfToken(token);
+            setIsBackendConnected(true);
+          }
+        }
+      }
+
+      if (!token) {
+        setStatus('error');
+        setErrorMessage('Active session or security token unavailable. Please log in again.');
+        return;
+      }
+
+      const pidcsData: Record<string, string> = {
+        fieldOfInvention: fieldOfInvention.trim(),
+        abstract: abstract.trim(),
+        detailedDescription: detailedDescription.trim()
+      };
+      if (commercialPotential.trim()) {
+        pidcsData.commercialPotential = commercialPotential.trim();
+      }
+      if (priorArtDetails.trim()) {
+        pidcsData.priorArtDetails = priorArtDetails.trim();
+      }
+
+      const res = await fetch('/api/bff/drafts', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': token
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          title: title.trim(),
+          pidcsData
+        })
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success && data.draftId) {
+        setStatus('saved');
+        router.push(`/disclosures/${data.draftId}`);
+      } else {
+        setStatus('error');
+        setErrorMessage(data.detail || data.message || 'Failed to save disclosure draft.');
+      }
+    } catch {
+      setStatus('error');
+      setErrorMessage('Network error while saving disclosure draft.');
+    }
   };
 
   return (
@@ -37,6 +135,8 @@ export default function CreateDisclosurePage() {
       currentPath="/student/create"
       title="Create Invention Disclosure"
       subtitle="Parul Institute of Technology • Provisional Invention Disclosure Form (PIDCS)"
+      isBackendConnected={isBackendConnected}
+      user={user}
       actions={
         <Link
           href="/student/disclosures"
@@ -51,7 +151,14 @@ export default function CreateDisclosurePage() {
         {status === 'saved' && (
           <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-3 text-xs text-emerald-800">
             <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-            <span>Draft invention disclosure saved successfully! Redirecting to repository...</span>
+            <span>Draft invention disclosure saved successfully! Opening disclosure workspace...</span>
+          </div>
+        )}
+
+        {status === 'error' && errorMessage && (
+          <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-3 text-xs text-rose-800" data-testid="create-error">
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            <span>{errorMessage}</span>
           </div>
         )}
 

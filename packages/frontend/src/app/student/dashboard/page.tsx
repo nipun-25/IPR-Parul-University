@@ -1,13 +1,46 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PortalShell } from '../../../components/layout/PortalShell';
 import { StatCard } from '../../../components/ui/StatCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
-import { MOCK_DISCLOSURES, MOCK_USERS } from '../../../data/mock-portal-data';
-import type { DisclosureListItemDto } from '@ipr/shared';
+import {
+  type AttachmentItemDto,
+  type DisclosureDetailDto,
+  type DisclosureListItemDto,
+  type InventorConsentItemDto
+} from '@ipr/shared';
+
+const REQUIRED_PIDCS_TEXT_FIELDS = [
+  'title',
+  'abstract',
+  'fieldOfInvention',
+  'detailedDescription',
+  'commercialPotential',
+  'priorArtDetails'
+] as const;
+
+function countMissingPidcsFields(pidcsData: Record<string, unknown> | undefined | null): number {
+  if (!pidcsData || typeof pidcsData !== 'object') {
+    return REQUIRED_PIDCS_TEXT_FIELDS.length + 2;
+  }
+  let missing = 0;
+  for (const key of REQUIRED_PIDCS_TEXT_FIELDS) {
+    const val = pidcsData[key];
+    if (typeof val !== 'string' || val.trim().length === 0) {
+      missing += 1;
+    }
+  }
+  if (!Array.isArray(pidcsData.inventors) || pidcsData.inventors.length < 1) {
+    missing += 1;
+  }
+  if (!Array.isArray(pidcsData.attachments)) {
+    missing += 1;
+  }
+  return missing;
+}
 import {
   FileText,
   Clock,
@@ -16,6 +49,8 @@ import {
   ArrowRight,
   ShieldCheck,
   FileCheck,
+  AlertCircle,
+  RefreshCw,
   X,
   Plus
 } from 'lucide-react';
@@ -27,12 +62,46 @@ interface UserSession {
   activeRoles: string[];
 }
 
+interface ConsentSummary {
+  total: number;
+  verified: number;
+  pending: number;
+  revokedOrCancelled: number;
+  verifiedPercentage: number | null;
+}
+
+interface ChecklistReadiness {
+  hasDraft: boolean;
+  draftTitle: string | null;
+  pidcsComplete: boolean;
+  pidcsMissingCount: number;
+  attachmentsSummary: {
+    totalActive: number;
+    clean: number;
+    pendingScan: number;
+    infected: number;
+    scanFailed: number;
+    abandoned: number;
+    isComplete: boolean;
+  };
+  consentsSummary: {
+    activeBasisPoints: number;
+    pendingCount: number;
+    verifiedCount: number;
+    isComplete: boolean;
+  };
+}
+
 export default function StudentDashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<UserSession | null>(null);
   const [csrfToken, setCsrfToken] = useState<string>('');
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
-  const [realDisclosures, setRealDisclosures] = useState<DisclosureListItemDto[] | null>(null);
+  const [disclosures, setDisclosures] = useState<DisclosureListItemDto[]>([]);
+  const [consentSummary, setConsentSummary] = useState<ConsentSummary | null>(null);
+  const [checklist, setChecklist] = useState<ChecklistReadiness | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string>('');
 
   // New Draft Creation modal state
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
@@ -42,45 +111,230 @@ export default function StudentDashboardPage() {
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
 
-  useEffect(() => {
-    async function checkSession() {
-      try {
-        const res = await fetch(`${backendUrl}/api/v1/auth/session`, {
-          credentials: 'include'
-        });
+  const loadDashboardData = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    setConsentSummary(null);
+    setChecklist(null);
 
-        if (res.ok) {
-          const data = await res.json();
-          if (data.authenticated && data.user) {
-            setUser(data.user);
-            setCsrfToken(data.csrfToken || '');
-            setIsBackendConnected(true);
+    try {
+      const res = await fetch(`${backendUrl}/api/v1/auth/session`, {
+        credentials: 'include'
+      });
 
-            // Query live disclosures
-            const discRes = await fetch('/api/bff/disclosures', {
-              credentials: 'include'
-            });
-            if (discRes.ok) {
-              const discData = await discRes.json();
-              setRealDisclosures(discData.disclosures || []);
-            }
-            return;
-          }
-        }
-
-        // If in automated test environment, strictly enforce redirect to /login
+      if (!res.ok) {
         if (process.env.NODE_ENV === 'test') {
           router.push('/login');
+          return;
         }
-      } catch {
-        if (process.env.NODE_ENV === 'test') {
-          router.push('/login');
-        }
+        setIsBackendConnected(false);
+        setLoadError('Unable to verify your active session. Please try again or log in.');
+        return;
       }
-    }
 
-    checkSession();
+      const data = await res.json();
+      if (!data.authenticated || !data.user) {
+        if (process.env.NODE_ENV === 'test') {
+          router.push('/login');
+          return;
+        }
+        setIsBackendConnected(false);
+        setLoadError('Your session is not active. Please log in again.');
+        return;
+      }
+
+      setUser(data.user);
+      setCsrfToken(data.csrfToken || '');
+      setIsBackendConnected(true);
+
+      const discRes = await fetch('/api/bff/disclosures', {
+        credentials: 'include'
+      });
+      if (!discRes.ok) {
+        const errBody = await discRes.json().catch(() => ({}));
+        setLoadError(errBody.detail || errBody.message || 'Failed to load disclosures from server.');
+        return;
+      }
+
+      const discData = await discRes.json();
+      const discList: DisclosureListItemDto[] = Array.isArray(discData.disclosures) ? discData.disclosures : [];
+      setDisclosures(discList);
+
+      if (discList.length === 0) {
+        setConsentSummary({
+          total: 0,
+          verified: 0,
+          pending: 0,
+          revokedOrCancelled: 0,
+          verifiedPercentage: null
+        });
+        setChecklist({
+          hasDraft: false,
+          draftTitle: null,
+          pidcsComplete: false,
+          pidcsMissingCount: 0,
+          attachmentsSummary: {
+            totalActive: 0,
+            clean: 0,
+            pendingScan: 0,
+            infected: 0,
+            scanFailed: 0,
+            abandoned: 0,
+            isComplete: false
+          },
+          consentsSummary: {
+            activeBasisPoints: 0,
+            pendingCount: 0,
+            verifiedCount: 0,
+            isComplete: false
+          }
+        });
+        return;
+      }
+
+      // Fetch consents across all accessible disclosures
+      const consentResults = await Promise.all(
+        discList.map(async (d) => {
+          const cRes = await fetch(`/api/bff/disclosures/${d.id}/consents`, {
+            credentials: 'include'
+          });
+          if (!cRes.ok) {
+            const errBody = await cRes.json().catch(() => ({}));
+            throw new Error(errBody.detail || errBody.message || 'Failed to load consent records.');
+          }
+          const cData = await cRes.json();
+          const rows: InventorConsentItemDto[] = Array.isArray(cData.consents) ? cData.consents : [];
+          return { disclosureId: d.id, consents: rows };
+        })
+      );
+
+      const consentsByDisclosure = new Map<string, InventorConsentItemDto[]>();
+      const allConsents: InventorConsentItemDto[] = [];
+      for (const entry of consentResults) {
+        consentsByDisclosure.set(entry.disclosureId, entry.consents);
+        allConsents.push(...entry.consents);
+      }
+
+      const totalConsents = allConsents.length;
+      const verifiedConsents = allConsents.filter((c) => c.status === 'VERIFIED').length;
+      const pendingConsents = allConsents.filter((c) => c.status === 'PENDING').length;
+      const revokedOrCancelledConsents = allConsents.filter(
+        (c) => c.status === 'REVOKED' || c.status === 'CANCELLED'
+      ).length;
+
+      setConsentSummary({
+        total: totalConsents,
+        verified: verifiedConsents,
+        pending: pendingConsents,
+        revokedOrCancelled: revokedOrCancelledConsents,
+        verifiedPercentage: totalConsents > 0 ? Math.round((verifiedConsents / totalConsents) * 100) : null
+      });
+
+      // Evaluate submission readiness for the latest DRAFT disclosure
+      const latestDraft = discList
+        .filter((d) => d.status === 'DRAFT')
+        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())[0];
+
+      if (!latestDraft) {
+        setChecklist({
+          hasDraft: false,
+          draftTitle: null,
+          pidcsComplete: false,
+          pidcsMissingCount: 0,
+          attachmentsSummary: {
+            totalActive: 0,
+            clean: 0,
+            pendingScan: 0,
+            infected: 0,
+            scanFailed: 0,
+            abandoned: 0,
+            isComplete: false
+          },
+          consentsSummary: {
+            activeBasisPoints: 0,
+            pendingCount: 0,
+            verifiedCount: 0,
+            isComplete: false
+          }
+        });
+        return;
+      }
+
+      const [detailRes, attachRes] = await Promise.all([
+        fetch(`/api/bff/disclosures/${latestDraft.id}`, { credentials: 'include' }),
+        fetch(`/api/bff/disclosures/${latestDraft.id}/attachments`, { credentials: 'include' })
+      ]);
+
+      if (!detailRes.ok) {
+        const errBody = await detailRes.json().catch(() => ({}));
+        throw new Error(errBody.detail || errBody.message || 'Failed to load draft disclosure details.');
+      }
+      if (!attachRes.ok) {
+        const errBody = await attachRes.json().catch(() => ({}));
+        throw new Error(errBody.detail || errBody.message || 'Failed to load draft attachment status.');
+      }
+
+      const detailJson = await detailRes.json();
+      const attachJson = await attachRes.json();
+      const detail: DisclosureDetailDto | undefined = detailJson.disclosure;
+      const attachments: AttachmentItemDto[] = Array.isArray(attachJson.attachments) ? attachJson.attachments : [];
+
+      const pidcsMissingFields = countMissingPidcsFields(detail?.pidcsData);
+      const pidcsComplete = pidcsMissingFields === 0;
+
+      const cleanCount = attachments.filter((a) => a.scanStatus === 'CLEAN').length;
+      const pendingScanCount = attachments.filter((a) => a.scanStatus === 'PENDING_SCAN').length;
+      const infectedCount = attachments.filter((a) => a.scanStatus === 'INFECTED').length;
+      const scanFailedCount = attachments.filter((a) => a.scanStatus === 'SCAN_FAILED').length;
+      const abandonedCount = attachments.filter((a) => a.scanStatus === 'ABANDONED').length;
+      const totalActiveAttachments = attachments.length - abandonedCount;
+      const attachmentsComplete =
+        cleanCount > 0 && pendingScanCount === 0 && infectedCount === 0 && scanFailedCount === 0;
+
+      const draftConsents = consentsByDisclosure.get(latestDraft.id) ?? [];
+      const activeDraftConsents = draftConsents.filter(
+        (c) => c.status === 'PENDING' || c.status === 'VERIFIED'
+      );
+      const activeBasisPoints = activeDraftConsents.reduce((sum, c) => sum + c.shareBasisPoints, 0);
+      const draftPendingConsents = draftConsents.filter((c) => c.status === 'PENDING').length;
+      const draftVerifiedConsents = draftConsents.filter((c) => c.status === 'VERIFIED').length;
+
+      setChecklist({
+        hasDraft: true,
+        draftTitle: latestDraft.title,
+        pidcsComplete,
+        pidcsMissingCount: pidcsMissingFields,
+        attachmentsSummary: {
+          totalActive: totalActiveAttachments,
+          clean: cleanCount,
+          pendingScan: pendingScanCount,
+          infected: infectedCount,
+          scanFailed: scanFailedCount,
+          abandoned: abandonedCount,
+          isComplete: attachmentsComplete
+        },
+        consentsSummary: {
+          activeBasisPoints,
+          pendingCount: draftPendingConsents,
+          verifiedCount: draftVerifiedConsents,
+          isComplete: activeBasisPoints === 10000 && draftPendingConsents === 0
+        }
+      });
+    } catch (err: unknown) {
+      if (process.env.NODE_ENV === 'test') {
+        router.push('/login');
+        return;
+      }
+      const message = err instanceof Error && err.message ? err.message : 'Network error while loading dashboard data.';
+      setLoadError(message);
+    } finally {
+      setLoading(false);
+    }
   }, [backendUrl, router]);
+
+  useEffect(() => {
+    void loadDashboardData();
+  }, [loadDashboardData]);
 
   const handleCreateDraft = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,37 +371,22 @@ export default function StudentDashboardPage() {
     }
   };
 
-  const studentUser = user || {
-    id: MOCK_USERS[0].id,
-    name: MOCK_USERS[0].name,
-    fullName: MOCK_USERS[0].name,
-    email: MOCK_USERS[0].email,
-    department: MOCK_USERS[0].department
-  };
-
-  // If real disclosures fetched from backend, map them; otherwise use mock
-  const displayDisclosures = realDisclosures !== null
-    ? realDisclosures.map((d) => ({
-        id: d.id,
-        trackingNumber: d.trackingNumber || 'DRAFT-PENDING',
-        title: d.title,
-        status: d.status,
-        fieldOfInvention: 'Intellectual Property Disclosure',
-        abstract: 'Invention disclosure under institutional evaluation.',
-        updatedAt: d.updatedAt
-      }))
-    : MOCK_DISCLOSURES.filter((d) => d.leadInventor.id === MOCK_USERS[0].id);
-
-  const draftsCount = displayDisclosures.filter((d) => d.status === 'DRAFT').length;
-  const submittedCount = displayDisclosures.filter((d) => d.status === 'SUBMITTED').length;
+  const draftsCount = disclosures.filter((d) => d.status === 'DRAFT').length;
+  const submittedCount = disclosures.filter((d) => d.status === 'SUBMITTED').length;
+  const subtitleText = user
+    ? `Welcome, ${user.fullName || user.email} • ${user.email}`
+    : loading
+      ? 'Loading authenticated student session...'
+      : 'Parul University IPR Portal';
 
   return (
     <PortalShell
       role="Student"
       currentPath="/student/dashboard"
       title="Student Innovator Dashboard"
-      subtitle={`Welcome, ${studentUser.fullName || studentUser.email} • ${studentUser.email}`}
+      subtitle={subtitleText}
       isBackendConnected={isBackendConnected}
+      user={user}
       actions={
         <div className="flex items-center gap-2">
           <button
@@ -172,29 +411,45 @@ export default function StudentDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Total Disclosures"
-          value={displayDisclosures.length}
+          value={loading ? '—' : disclosures.length}
           subtitle="All filed innovations"
           icon={FileText}
           colorScheme="blue"
         />
         <StatCard
           title="Active Drafts"
-          value={draftsCount}
+          value={loading ? '—' : draftsCount}
           subtitle="Pending completion"
           icon={Clock}
           colorScheme="amber"
         />
         <StatCard
           title="Submitted"
-          value={submittedCount}
+          value={loading ? '—' : submittedCount}
           subtitle="Under institutional review"
           icon={CheckCircle2}
           colorScheme="indigo"
         />
         <StatCard
           title="Inventor Consents"
-          value="100%"
-          subtitle="Signatures verified"
+          value={
+            loading
+              ? '—'
+              : loadError
+                ? 'Error'
+                : consentSummary && consentSummary.total > 0 && consentSummary.verifiedPercentage !== null
+                  ? `${consentSummary.verifiedPercentage}%`
+                  : 'N/A'
+          }
+          subtitle={
+            loading
+              ? 'Loading consent records...'
+              : loadError
+                ? 'Unable to load consents'
+                : consentSummary && consentSummary.total > 0
+                  ? `${consentSummary.verified}/${consentSummary.total} verified • ${consentSummary.pending} pending • ${consentSummary.revokedOrCancelled} revoked/cancelled`
+                  : 'No consent records yet'
+          }
           icon={ShieldCheck}
           colorScheme="emerald"
         />
@@ -217,24 +472,47 @@ export default function StudentDashboardPage() {
           </div>
 
           <div className="divide-y divide-gray-100">
-            {displayDisclosures.length === 0 ? (
-              <div className="py-8 text-center text-xs text-gray-400">
+            {loading ? (
+              <div className="py-10 text-center text-xs text-gray-500" data-testid="disclosures-loading">
+                Loading your disclosures from the portal database...
+              </div>
+            ) : loadError ? (
+              <div className="py-8 text-center space-y-3" data-testid="disclosures-error">
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{loadError}</span>
+                </div>
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => void loadDashboardData()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg transition"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Retry</span>
+                  </button>
+                </div>
+              </div>
+            ) : disclosures.length === 0 ? (
+              <div className="py-8 text-center text-xs text-gray-400" data-testid="disclosures-empty">
                 No disclosures found. Click &quot;New Disclosure Draft&quot; to begin.
               </div>
             ) : (
-              displayDisclosures.map((disc) => (
+              disclosures.map((disc) => (
                 <div key={disc.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-semibold text-gray-400">
-                        {disc.trackingNumber}
+                        {disc.trackingNumber || 'DRAFT-PENDING'}
                       </span>
                       <StatusBadge status={disc.status} size="sm" />
                     </div>
                     <h3 className="text-sm font-bold text-gray-900 hover:text-blue-600 transition">
                       <Link href={`/disclosures/${disc.id}`}>{disc.title}</Link>
                     </h3>
-                    <p className="text-gray-500 line-clamp-1">{disc.abstract}</p>
+                    <p className="text-gray-500">
+                      Review: {disc.reviewStatus} • Legal: {disc.legalClearanceStatus} • Updated {new Date(disc.updatedAt).toLocaleDateString()}
+                    </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Link
@@ -254,34 +532,121 @@ export default function StudentDashboardPage() {
         <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
             <FileCheck className="w-5 h-5 text-emerald-600" />
-            <h2 className="text-base font-bold text-gray-900">Submission Checklist</h2>
-          </div>
-
-          <div className="space-y-3">
-            <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl flex items-start gap-3">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs font-bold text-emerald-900">PIDCS Novelty Details</p>
-                <p className="text-[11px] text-emerald-700">Abstract, technical field, and commercial potential populated.</p>
-              </div>
-            </div>
-
-            <div className="p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl flex items-start gap-3">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs font-bold text-emerald-900">Antivirus Scanned Attachments</p>
-                <p className="text-[11px] text-emerald-700">Clean ClamAV certification received for all specifications.</p>
-              </div>
-            </div>
-
-            <div className="p-3 bg-blue-50/60 border border-blue-200 rounded-xl flex items-start gap-3">
-              <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs font-bold text-blue-900">Co-Inventor Legal Consents</p>
-                <p className="text-[11px] text-blue-700">All co-inventors must verify consent before final submission.</p>
-              </div>
+            <div>
+              <h2 className="text-base font-bold text-gray-900">Submission Checklist</h2>
+              {checklist?.hasDraft && checklist.draftTitle && (
+                <p className="text-[11px] text-gray-500 line-clamp-1">Draft: {checklist.draftTitle}</p>
+              )}
             </div>
           </div>
+
+          {loading ? (
+            <div className="py-8 text-center text-xs text-gray-500" data-testid="checklist-loading">
+              Checking latest draft readiness...
+            </div>
+          ) : loadError ? (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700" data-testid="checklist-error">
+              Unable to verify submission readiness: {loadError}
+            </div>
+          ) : !checklist || !checklist.hasDraft ? (
+            <div className="py-6 text-center text-xs text-gray-500" data-testid="checklist-empty">
+              Submission readiness is not applicable. Create a draft disclosure to track PIDCS, attachment scan, and consent readiness.
+            </div>
+          ) : (
+            <div className="space-y-3" data-testid="checklist-items">
+              <div
+                className={`p-3 rounded-xl border flex items-start gap-3 ${
+                  checklist.pidcsComplete
+                    ? 'bg-emerald-50/60 border-emerald-200'
+                    : 'bg-amber-50/60 border-amber-200'
+                }`}
+              >
+                {checklist.pidcsComplete ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                ) : (
+                  <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <p className={`text-xs font-bold ${checklist.pidcsComplete ? 'text-emerald-900' : 'text-amber-900'}`}>
+                    PIDCS Novelty Details
+                  </p>
+                  <p className={`text-[11px] ${checklist.pidcsComplete ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    {checklist.pidcsComplete
+                      ? 'All required PIDCS fields are populated and valid.'
+                      : `${checklist.pidcsMissingCount} required PIDCS section(s) incomplete or missing.`}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className={`p-3 rounded-xl border flex items-start gap-3 ${
+                  checklist.attachmentsSummary.isComplete
+                    ? 'bg-emerald-50/60 border-emerald-200'
+                    : checklist.attachmentsSummary.infected > 0 || checklist.attachmentsSummary.scanFailed > 0
+                      ? 'bg-rose-50/60 border-rose-200'
+                      : 'bg-amber-50/60 border-amber-200'
+                }`}
+              >
+                {checklist.attachmentsSummary.isComplete ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                ) : checklist.attachmentsSummary.infected > 0 || checklist.attachmentsSummary.scanFailed > 0 ? (
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                ) : (
+                  <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <p
+                    className={`text-xs font-bold ${
+                      checklist.attachmentsSummary.isComplete
+                        ? 'text-emerald-900'
+                        : checklist.attachmentsSummary.infected > 0 || checklist.attachmentsSummary.scanFailed > 0
+                          ? 'text-rose-900'
+                          : 'text-amber-900'
+                    }`}
+                  >
+                    Antivirus Scanned Attachments
+                  </p>
+                  <p
+                    className={`text-[11px] ${
+                      checklist.attachmentsSummary.isComplete
+                        ? 'text-emerald-700'
+                        : checklist.attachmentsSummary.infected > 0 || checklist.attachmentsSummary.scanFailed > 0
+                          ? 'text-rose-700'
+                          : 'text-amber-700'
+                    }`}
+                  >
+                    {checklist.attachmentsSummary.totalActive === 0
+                      ? 'No active specification attachments uploaded yet.'
+                      : `${checklist.attachmentsSummary.clean} CLEAN, ${checklist.attachmentsSummary.pendingScan} PENDING_SCAN, ${checklist.attachmentsSummary.infected} INFECTED, ${checklist.attachmentsSummary.scanFailed} SCAN_FAILED, ${checklist.attachmentsSummary.abandoned} ABANDONED`}
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className={`p-3 rounded-xl border flex items-start gap-3 ${
+                  checklist.consentsSummary.isComplete
+                    ? 'bg-emerald-50/60 border-emerald-200'
+                    : 'bg-blue-50/60 border-blue-200'
+                }`}
+              >
+                {checklist.consentsSummary.isComplete ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                ) : (
+                  <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                )}
+                <div>
+                  <p className={`text-xs font-bold ${checklist.consentsSummary.isComplete ? 'text-emerald-900' : 'text-blue-900'}`}>
+                    Co-Inventor Legal Consents
+                  </p>
+                  <p className={`text-[11px] ${checklist.consentsSummary.isComplete ? 'text-emerald-700' : 'text-blue-700'}`}>
+                    {checklist.consentsSummary.isComplete
+                      ? `All co-inventor consents verified (${checklist.consentsSummary.activeBasisPoints} / 10,000 bps).`
+                      : `Allocated ${checklist.consentsSummary.activeBasisPoints} / 10,000 bps • ${checklist.consentsSummary.verifiedCount} verified, ${checklist.consentsSummary.pendingCount} pending.`}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="pt-2">
             <Link

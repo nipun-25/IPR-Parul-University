@@ -33,15 +33,6 @@ export function registerStudentHandler(
         });
       }
 
-      if (!emailService) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'EMAIL_SERVICE_UNAVAILABLE',
-          title: 'Email Service Unavailable',
-          detail: 'Email service is not configured.'
-        });
-      }
-
       const parseResult = RegisterStudentSchema.safeParse(req.body);
       if (!parseResult.success) {
         throw parseResult.error;

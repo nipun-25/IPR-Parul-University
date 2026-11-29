@@ -16,12 +16,49 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '008_pidcs_partial_update.sql',
     '009_verification_resend.sql',
     '010_disclosure_queries.sql',
-    '011_consent_and_attachment_remediation.sql'
+    '011_consent_and_attachment_remediation.sql',
+    '012_auth_order_and_existence_oracle_remediation.sql',
+    '013_self_registration_student_faculty.sql'
   ];
 
-  it('should contain all 11 required migration files in the expected order', () => {
+  it('should contain all 13 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
+  });
+
+  it('013_self_registration_student_faculty.sql: should restrict self-registration to Student/Faculty with ipr_definer security', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '013_self_registration_student_faculty.sql'), 'utf-8');
+    expect(content).toContain('CREATE OR REPLACE FUNCTION auth_internal.register_user_v1');
+    expect(content).toContain("p_role NOT IN ('Student', 'Faculty')");
+    expect(content).toContain('FORBIDDEN_ROLE');
+    expect(content).toContain('OWNER TO ipr_definer');
+    expect(content).toContain('GRANT EXECUTE ON FUNCTION auth_internal.register_user_v1(VARCHAR, VARCHAR, TEXT, VARCHAR) TO ipr_app;');
+  });
+
+  it('012_auth_order_and_existence_oracle_remediation.sql: should enforce ownership before state check, eliminate non-admin UUID oracle, and preserve security properties', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '012_auth_order_and_existence_oracle_remediation.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+
+    // Ownership check must precede DRAFT status check in submit_initial_disclosure_v3
+    const ownershipIdx = content.indexOf('IF v_disclosure.primary_inventor_id IS DISTINCT FROM v_actor_id THEN');
+    const draftIdx = content.indexOf("IF v_disclosure.status != 'DRAFT' THEN");
+    expect(ownershipIdx).toBeGreaterThan(-1);
+    expect(draftIdx).toBeGreaterThan(ownershipIdx);
+
+    // All 4 replacement functions must preserve security properties
+    for (const fn of [
+      'public.submit_initial_disclosure_v3(JSONB, UUID)',
+      'public.get_disclosure_v1(JSONB, UUID)',
+      'public.get_disclosure_consents_v1(JSONB, UUID)',
+      'public.get_disclosure_attachments_v1(JSONB, UUID)'
+    ]) {
+      expect(content).toContain(`ALTER FUNCTION ${fn} OWNER TO ipr_definer;`);
+      expect(content).toContain(`REVOKE ALL ON FUNCTION ${fn} FROM PUBLIC;`);
+      expect(content).toContain(`GRANT EXECUTE ON FUNCTION ${fn} TO ipr_app;`);
+    }
+    expect(content).toContain('SET search_path = pg_catalog, auth_internal, public, pg_temp');
+    expect(content).toContain("IF 'Administrator' = ANY(v_roles) THEN");
   });
 
   it('001_roles_schemas.sql: should define roles, schemas, extensions, dynamic database lockdown, and fail visibly on error', () => {

@@ -3,13 +3,23 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Eye, EyeOff, Shield, ArrowRight } from 'lucide-react';
 
-const STUDENT_EMAIL_REGEX = /^[^@]+@paruluniversity\.ac\.in$/;
+const INSTITUTIONAL_EMAIL_REGEX = /^[^@]+@paruluniversity\.ac\.in$/;
+
+const ROLE_DASHBOARD_MAP: Record<string, string> = {
+  Student: '/student/dashboard',
+  Faculty: '/faculty/dashboard',
+  Reviewer: '/reviewer/dashboard',
+  Legal: '/legal/dashboard',
+  Administrator: '/admin/dashboard'
+};
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
   const [loggedInUser, setLoggedInUser] = useState<{
@@ -19,11 +29,13 @@ export default function LoginPage() {
   } | null>(null);
   const [activeCsrfToken, setActiveCsrfToken] = useState<string>('');
 
+  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const normalizedEmail = email.trim().toLowerCase();
-    if (!STUDENT_EMAIL_REGEX.test(normalizedEmail)) {
+    if (!INSTITUTIONAL_EMAIL_REGEX.test(normalizedEmail)) {
       setStatus('error');
       setErrorMessage('Please enter a valid @paruluniversity.ac.in institutional email address.');
       return;
@@ -38,10 +50,7 @@ export default function LoginPage() {
     setStatus('submitting');
     setErrorMessage('');
 
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
-
     try {
-      // 1. Obtain short-lived pre-auth CSRF token and HttpOnly cookie
       const csrfRes = await fetch(`${backendUrl}/api/v1/auth/csrf`, {
         method: 'GET',
         credentials: 'include'
@@ -58,7 +67,6 @@ export default function LoginPage() {
       }
       setActiveCsrfToken(csrfToken);
 
-      // 2. Submit credentials with CSRF token in memory and credentials: 'include'
       const res = await fetch(`${backendUrl}/api/v1/auth/login`, {
         method: 'POST',
         credentials: 'include',
@@ -71,19 +79,34 @@ export default function LoginPage() {
 
       const data = await res.json();
 
-      if (res.ok && data.success) {
-        setStatus('success');
-        setLoggedInUser(data.user);
+      if (res.ok && data.success && data.user) {
+        const roles: string[] = Array.isArray(data.user.activeRoles) ? data.user.activeRoles : [];
         if (data.csrfToken) {
           setActiveCsrfToken(data.csrfToken);
         }
-        // Redirect to Canonical Student Dashboard immediately upon successful login
-        router.push('/student/dashboard');
+
+        if (roles.length === 0) {
+          setStatus('error');
+          setErrorMessage('Your account has no active portal roles assigned. Please contact an administrator.');
+          return;
+        }
+
+        setLoggedInUser(data.user);
+        setStatus('success');
+
+        if (roles.length === 1) {
+          const target = ROLE_DASHBOARD_MAP[roles[0]];
+          if (target) {
+            router.push(target);
+          } else {
+            setStatus('error');
+            setErrorMessage('Assigned portal role is not recognized.');
+          }
+        }
       } else if (res.status === 429) {
         setStatus('error');
         setErrorMessage(data.detail || 'Too many login attempts from this IP. Please try again after 15 minutes.');
       } else {
-        // Generic invalid credentials message (never reveals account existence or lockout state)
         setStatus('error');
         setErrorMessage(data.detail || 'Invalid institutional email or password.');
       }
@@ -94,7 +117,6 @@ export default function LoginPage() {
   };
 
   const handleLogout = async () => {
-    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
     try {
       let token = activeCsrfToken;
       if (!token) {
@@ -108,7 +130,7 @@ export default function LoginPage() {
         }
       }
 
-      await fetch(`${backendUrl}/api/v1/auth/logout`, {
+      const res = await fetch(`${backendUrl}/api/v1/auth/logout`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -116,60 +138,85 @@ export default function LoginPage() {
         },
         credentials: 'include'
       });
-    } finally {
+
+      if (!res.ok) {
+        setStatus('error');
+        setErrorMessage('Unable to complete logout. Please try again.');
+        return;
+      }
+
       setStatus('idle');
       setLoggedInUser(null);
       setPassword('');
       setActiveCsrfToken('');
+    } catch {
+      setStatus('error');
+      setErrorMessage('Network error during logout. Please try again.');
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 p-4">
-      {/* Top Portal Navigation */}
-      <nav className="w-full max-w-md flex justify-between items-center text-xs text-gray-500 mb-4 px-2" aria-label="Portal Navigation">
-        <Link href="/" className="hover:text-blue-600 transition flex items-center gap-1 font-medium">
-          &larr; IPR Home
-        </Link>
-        <div className="flex items-center gap-3">
-          <Link
-            href="/student/dashboard"
-            className="text-blue-600 hover:text-blue-800 font-semibold transition"
-            data-testid="nav-dashboard-link"
-          >
-            Dashboard
-          </Link>
-          <span className="text-gray-300">|</span>
-          <Link href="/resend-verification" className="hover:text-blue-600 transition">
-            Resend Email
-          </Link>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-4 py-8">
+      <div className="max-w-md w-full bg-white shadow-lg border border-gray-200 rounded-2xl p-6 sm:p-8">
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm mb-3">
+            <Shield className="w-6 h-6" />
+          </div>
+          <h1 className="text-2xl font-bold text-gray-900">Parul University IPR Portal</h1>
+          <p className="text-sm text-gray-600 mt-1">
+            Sign in with your institutional account to continue.
+          </p>
         </div>
-      </nav>
-
-      <div className="max-w-md w-full bg-white shadow-md rounded-lg p-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-2 text-center">IPR Portal Login</h2>
-        <p className="text-sm text-gray-600 mb-6 text-center">
-          Sign in using your Parul University institutional account.
-        </p>
 
         {status === 'success' && loggedInUser ? (
           <div className="text-center space-y-4" data-testid="login-success">
-            <div className="text-green-700 bg-green-50 p-4 rounded-md">
+            <div className="text-green-800 bg-green-50 border border-green-200 p-4 rounded-xl">
               <p className="font-semibold">Login Successful</p>
               <p className="text-sm mt-1">Welcome back, {loggedInUser.fullName}!</p>
-              <p className="text-xs text-gray-500 mt-1">Active Roles: {loggedInUser.activeRoles.join(', ')}</p>
+              <p className="text-xs text-gray-600 mt-1">Active Roles: {loggedInUser.activeRoles.join(', ')}</p>
             </div>
-            <div className="flex justify-center space-x-3">
-              <Link
-                href="/student/dashboard"
-                className="py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md shadow text-sm inline-block"
-                data-testid="dashboard-link"
-              >
-                Go to Dashboard
-              </Link>
+
+            {loggedInUser.activeRoles.length > 1 ? (
+              <div className="space-y-2 text-left" data-testid="role-selection">
+                <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  Select Active Portal
+                </p>
+                <div className="space-y-2">
+                  {loggedInUser.activeRoles.map((roleName) => {
+                    const href = ROLE_DASHBOARD_MAP[roleName];
+                    if (!href) return null;
+                    return (
+                      <button
+                        key={roleName}
+                        type="button"
+                        onClick={() => router.push(href)}
+                        data-testid={`select-role-${roleName}`}
+                        className="w-full flex items-center justify-between px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold text-sm rounded-lg border border-blue-200 transition"
+                      >
+                        <span>{roleName} Portal</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              ROLE_DASHBOARD_MAP[loggedInUser.activeRoles[0]] && (
+                <Link
+                  href={ROLE_DASHBOARD_MAP[loggedInUser.activeRoles[0]]}
+                  className="py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow text-sm inline-block"
+                  data-testid="dashboard-link"
+                >
+                  Go to {loggedInUser.activeRoles[0]} Dashboard
+                </Link>
+              )
+            )}
+
+            <div className="pt-2">
               <button
+                type="button"
                 onClick={handleLogout}
-                className="py-2 px-4 bg-gray-600 hover:bg-gray-700 text-white font-medium rounded-md shadow text-sm"
+                className="py-2 px-4 bg-gray-700 hover:bg-gray-800 text-white font-medium rounded-lg shadow text-sm"
                 data-testid="logout-button"
               >
                 Log Out
@@ -185,12 +232,13 @@ export default function LoginPage() {
               <input
                 id="email"
                 type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@paruluniversity.ac.in"
+                placeholder="name@paruluniversity.ac.in"
                 required
                 disabled={status === 'submitting'}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
                 data-testid="email-input"
               />
             </div>
@@ -199,21 +247,33 @@ export default function LoginPage() {
               <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
                 Password
               </label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                required
-                disabled={status === 'submitting'}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
-                data-testid="password-input"
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  required
+                  disabled={status === 'submitting'}
+                  className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                  data-testid="password-input"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  data-testid="toggle-password-visibility"
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-500 hover:text-gray-700 focus:outline-none"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             {status === 'error' && (
-              <div className="text-red-600 text-sm bg-red-50 p-3 rounded-md" data-testid="status-error">
+              <div role="alert" className="text-red-700 text-sm bg-red-50 border border-red-200 p-3 rounded-lg" data-testid="status-error">
                 {errorMessage}
               </div>
             )}
@@ -221,46 +281,20 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={status === 'submitting'}
-              className="w-full py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-md shadow focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition"
               data-testid="submit-button"
             >
               {status === 'submitting' ? 'Signing in...' : 'Log In'}
             </button>
 
-            <div className="pt-2 text-center text-xs text-gray-500 space-y-2">
-              <div className="flex justify-between items-center text-xs pt-1">
-                <Link href="/register" className="text-blue-600 hover:underline font-medium">
-                  Create student account
+            <div className="pt-3 border-t border-gray-100 text-center text-xs text-gray-500 space-y-2">
+              <div className="flex justify-between items-center">
+                <Link href="/register" className="text-blue-600 hover:underline font-medium" data-testid="register-link">
+                  Register
                 </Link>
                 <Link href="/forgot-password" className="text-gray-500 hover:text-gray-800">
                   Forgot password?
                 </Link>
-              </div>
-              <p>
-                Need to verify your email?{' '}
-                <a href="/verify-email" className="text-blue-600 underline">
-                  Verify here
-                </a>
-              </p>
-              <p>
-                Didn&apos;t receive verification email?{' '}
-                <a href="/resend-verification" className="text-blue-600 underline">
-                  Resend link
-                </a>
-              </p>
-
-              {/* Demo Portal Navigation Pills */}
-              <div className="pt-3 border-t border-gray-100">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2">
-                  Preview Portals Demo Mode
-                </p>
-                <div className="flex flex-wrap justify-center gap-1.5 text-[11px]">
-                  <Link href="/student/dashboard" className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 hover:bg-blue-100 font-medium">Student</Link>
-                  <Link href="/faculty/dashboard" className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium">Faculty</Link>
-                  <Link href="/reviewer/dashboard" className="px-2 py-0.5 rounded bg-purple-50 text-purple-700 hover:bg-purple-100 font-medium">Reviewer</Link>
-                  <Link href="/legal/dashboard" className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium">Legal</Link>
-                  <Link href="/admin/dashboard" className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 hover:bg-rose-100 font-medium">Admin</Link>
-                </div>
               </div>
             </div>
           </form>

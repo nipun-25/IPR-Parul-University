@@ -4,6 +4,9 @@ import { PortalRole } from '../constants/roles.constants.js';
 export const STUDENT_EMAIL_REGEX = /^[^@]+@paruluniversity\.ac\.in$/;
 export const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[\d\W]).{8,128}$/;
 
+export const SELF_REGISTRATION_ROLES = ['Student', 'Faculty'] as const;
+export type SelfRegistrationRole = (typeof SELF_REGISTRATION_ROLES)[number];
+
 export const RegisterStudentSchema = z.object({
   email: z
     .string({ required_error: 'Email is required' })
@@ -12,7 +15,7 @@ export const RegisterStudentSchema = z.object({
     .email('Invalid email address')
     .refine(
       (val) => STUDENT_EMAIL_REGEX.test(val),
-      { message: 'Registration is restricted strictly to @paruluniversity.ac.in student emails' }
+      { message: 'Registration is restricted strictly to @paruluniversity.ac.in institutional emails' }
     ),
   fullName: z
     .string({ required_error: 'Full name is required' })
@@ -27,7 +30,10 @@ export const RegisterStudentSchema = z.object({
     .refine(
       (val) => PASSWORD_REGEX.test(val),
       { message: 'Password must contain at least one uppercase letter, one lowercase letter, and one number or symbol' }
-    )
+    ),
+  role: z.enum(SELF_REGISTRATION_ROLES, {
+    errorMap: () => ({ message: 'Account type must be either Student or Faculty' })
+  }).default('Student')
 }).strict();
 
 export type RegisterStudentDto = z.infer<typeof RegisterStudentSchema>;
@@ -35,6 +41,8 @@ export type RegisterStudentDto = z.infer<typeof RegisterStudentSchema>;
 export interface RegisterStudentResponseDto {
   success: boolean;
   message: string;
+  role?: SelfRegistrationRole;
+  confirmationEmailSent?: boolean;
 }
 
 export const VerifyEmailSchema = z.object({

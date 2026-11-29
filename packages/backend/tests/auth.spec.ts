@@ -59,9 +59,9 @@ describe('Stage 2F.2 — Student Registration & Email Verification', () => {
   });
 
   describe('1. Student Registration (POST /api/v1/auth/register)', () => {
-    it('successfully registers an institutional student and dispatches verification email', async () => {
+    it('successfully registers an institutional student and dispatches confirmation email without verification tokens', async () => {
       mockPool.query.mockResolvedValueOnce({
-        rows: [{ registration_id: 'b1eebc99-9c0b-4ef8-bb6d-6bb9bd380a99' }]
+        rows: [{ user_id: 'b1eebc99-9c0b-4ef8-bb6d-6bb9bd380a99' }]
       });
 
       const res = await request(app)
@@ -69,31 +69,67 @@ describe('Stage 2F.2 — Student Registration & Email Verification', () => {
         .set('Origin', 'http://localhost:3000')
         .set('X-CSRF-Token', defaultCsrfToken)
         .set('Cookie', defaultCsrfCookie)
-        .send(validRegistrationPayload)
+        .send({ ...validRegistrationPayload, role: 'Student' })
         .expect(200);
 
       expect(res.body.success).toBe(true);
-      expect(res.body.message).toContain('verification link has been sent');
+      expect(res.body.role).toBe('Student');
+      expect(res.body.confirmationEmailSent).toBe(true);
+      expect(res.body.message).toContain('log in immediately');
       expect(res.body).not.toHaveProperty('token');
       expect(res.body).not.toHaveProperty('passwordHash');
 
       expect(mockPool.query).toHaveBeenCalledTimes(1);
       const [sql, params] = mockPool.query.mock.calls[0];
-      expect(sql).toContain('auth_internal.create_pending_registration_v1');
+      expect(sql).toContain('auth_internal.register_user_v1');
       expect(params[0]).toBe('student.test@paruluniversity.ac.in');
       expect(params[1]).toBe('Jane Doe');
       // Password hash must be Argon2id
       expect(params[2]).toMatch(/^\$argon2id\$/);
-      // Token hash must be 64 hex characters (SHA-256)
-      expect(params[3]).toMatch(/^[a-f0-9]{64}$/);
-      expect(params[4]).toBeInstanceOf(Date);
+      expect(params[3]).toBe('Student');
 
       expect(mockEmailService.sendEmail).toHaveBeenCalledTimes(1);
       const [emailTo, emailSubject, emailText] = mockEmailService.sendEmail.mock.calls[0];
       expect(emailTo).toBe('student.test@paruluniversity.ac.in');
-      expect(emailSubject).toContain('Verify your Parul University IPR Portal Account');
-      expect(emailText).toContain('http://localhost:3000/verify-email#token=');
-      expect(emailText).not.toContain('?token=');
+      expect(emailSubject).toContain('Registration Confirmation');
+      expect(emailText).toContain('Account Type: Student');
+      expect(emailText).not.toContain('verify-email');
+      expect(emailText).not.toContain('StrongPassword');
+    });
+
+    it('successfully registers Faculty and rejects Reviewer, Legal, Administrator, and unknown roles (400)', async () => {
+      mockPool.query.mockResolvedValueOnce({
+        rows: [{ user_id: 'c1eebc99-9c0b-4ef8-bb6d-6bb9bd380a99' }]
+      });
+
+      const facultyRes = await request(app)
+        .post('/api/v1/auth/register')
+        .set('Origin', 'http://localhost:3000')
+        .set('X-CSRF-Token', defaultCsrfToken)
+        .set('Cookie', defaultCsrfCookie)
+        .send({
+          email: 'faculty.new@paruluniversity.ac.in',
+          fullName: 'Dr. Faculty Member',
+          password: 'StrongPassword123#',
+          role: 'Faculty'
+        })
+        .expect(200);
+
+      expect(facultyRes.body.role).toBe('Faculty');
+      expect(mockPool.query.mock.calls[0][1][3]).toBe('Faculty');
+      expect(mockEmailService.sendEmail.mock.calls[0][2]).toContain('Account Type: Faculty');
+
+      for (const forbiddenRole of ['Reviewer', 'Legal', 'Administrator', 'SuperAdmin']) {
+        const res = await request(app)
+          .post('/api/v1/auth/register')
+          .set('Origin', 'http://localhost:3000')
+          .set('X-CSRF-Token', defaultCsrfToken)
+          .set('Cookie', defaultCsrfCookie)
+          .send({ ...validRegistrationPayload, role: forbiddenRole })
+          .expect(400);
+
+        expect(res.body.code).toBe('SCHEMA_VALIDATION_FAILED');
+      }
     });
 
     it('normalizes email address to lowercase and trims full name', async () => {
@@ -218,7 +254,7 @@ describe('Stage 2F.2 — Student Registration & Email Verification', () => {
       expect(mockPool.query).not.toHaveBeenCalled();
     });
 
-    it('returns generic success on duplicate registered email without revealing existence', async () => {
+    it('rejects duplicate registered email with 409 REGISTRATION_NOT_AVAILABLE', async () => {
       mockPool.query.mockRejectedValueOnce(
         new Error('REGISTRATION_NOT_AVAILABLE')
       );
@@ -229,17 +265,16 @@ describe('Stage 2F.2 — Student Registration & Email Verification', () => {
         .set('X-CSRF-Token', defaultCsrfToken)
         .set('Cookie', defaultCsrfCookie)
         .send(validRegistrationPayload)
-        .expect(200);
+        .expect(409);
 
-      expect(res.body.success).toBe(true);
-      expect(res.body.message).toContain('verification link has been sent');
-      // Must NOT dispatch email for existing user
+      expect(res.body.code).toBe('REGISTRATION_NOT_AVAILABLE');
+      // Must NOT dispatch email for duplicate registration
       expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
     });
 
-    it('returns generic success on duplicate pending registration without revealing existence', async () => {
+    it('rejects duplicate unique constraint violation with 409 REGISTRATION_NOT_AVAILABLE', async () => {
       mockPool.query.mockRejectedValueOnce(
-        Object.assign(new Error('duplicate key value violates unique constraint "uq_pending_registrations_email"'), {
+        Object.assign(new Error('duplicate key value violates unique constraint "uq_portal_users_email_lower"'), {
           code: '23505'
         })
       );
@@ -250,16 +285,15 @@ describe('Stage 2F.2 — Student Registration & Email Verification', () => {
         .set('X-CSRF-Token', defaultCsrfToken)
         .set('Cookie', defaultCsrfCookie)
         .send(validRegistrationPayload)
-        .expect(200);
+        .expect(409);
 
-      expect(res.body.success).toBe(true);
-      expect(res.body.message).toContain('verification link has been sent');
+      expect(res.body.code).toBe('REGISTRATION_NOT_AVAILABLE');
       expect(mockEmailService.sendEmail).not.toHaveBeenCalled();
     });
 
-    it('returns 503 EMAIL_DELIVERY_FAILED when SMTP transport fails without exposing credentials', async () => {
+    it('handles SMTP confirmation email failure safely without failing registration or exposing credentials', async () => {
       mockPool.query.mockResolvedValueOnce({
-        rows: [{ registration_id: 'b1eebc99-9c0b-4ef8-bb6d-6bb9bd380a99' }]
+        rows: [{ user_id: 'b1eebc99-9c0b-4ef8-bb6d-6bb9bd380a99' }]
       });
       mockEmailService.sendEmail.mockRejectedValueOnce(
         new Error('SMTP connection timeout: secretPass999')
@@ -271,10 +305,10 @@ describe('Stage 2F.2 — Student Registration & Email Verification', () => {
         .set('X-CSRF-Token', defaultCsrfToken)
         .set('Cookie', defaultCsrfCookie)
         .send(validRegistrationPayload)
-        .expect(503);
+        .expect(200);
 
-      expect(res.body.code).toBe('EMAIL_DELIVERY_FAILED');
-      expect(res.body.detail).toBe('Could not send verification email. Please try again later.');
+      expect(res.body.success).toBe(true);
+      expect(res.body.confirmationEmailSent).toBe(false);
       const responseStr = JSON.stringify(res.body);
       expect(responseStr).not.toContain('secretPass999');
     });

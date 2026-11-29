@@ -44,36 +44,30 @@ export class AuthService {
   }
 
   /**
-   * Initiates student registration:
+   * Registers a Student or Faculty account for immediate login:
    * 1. Hashes password using Argon2id.
-   * 2. Generates 256-bit token and SHA-256 hash.
-   * 3. Calls auth_internal.create_pending_registration_v1.
-   * 4. Dispatches verification email with raw token link.
-   * 5. Returns generic success response to mitigate account enumeration.
+   * 2. Calls auth_internal.register_user_v1 (validates Student/Faculty role only).
+   * 3. Dispatches an informational confirmation email (no tokens or passwords).
    */
   public async registerStudent(
     dbPool: Pool,
-    emailService: EmailService,
-    corsOrigin: string,
+    emailService: EmailService | undefined,
+    _corsOrigin: string,
     dto: RegisterStudentDto
   ): Promise<RegisterStudentResponseDto> {
     const normalizedEmail = dto.email.trim().toLowerCase();
     const normalizedFullName = dto.fullName.trim();
+    const role = dto.role;
     const passwordHash = await this.hashPassword(dto.password);
-    const { rawToken, tokenHash } = this.generateVerificationToken();
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
-
-    let isEligible = true;
 
     try {
       await dbPool.query(
-        'SELECT auth_internal.create_pending_registration_v1($1::varchar, $2::varchar, $3::text, $4::varchar, $5::timestamptz) AS registration_id',
+        'SELECT auth_internal.register_user_v1($1::varchar, $2::varchar, $3::text, $4::varchar) AS user_id',
         [
           normalizedEmail,
           normalizedFullName,
           passwordHash,
-          tokenHash,
-          expiresAt
+          role
         ]
       );
     } catch (err: unknown) {
@@ -89,49 +83,57 @@ export class AuthService {
       const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
       const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
 
-      // Account already exists in portal_users (REGISTRATION_NOT_AVAILABLE)
-      // or duplicate pending registration in pending_registrations (23505)
       if (errMsg.includes('REGISTRATION_NOT_AVAILABLE') || errRecord.code === '23505') {
-        isEligible = false;
-        logger.info(
-          { emailDomain: normalizedEmail.split('@')[1] },
-          'Registration request for already registered or pending email received (generic response returned)'
-        );
-      } else if (errMsg.includes('INVALID_STUDENT_EMAIL')) {
+        throw new AppError({
+          statusCode: 409,
+          code: 'REGISTRATION_NOT_AVAILABLE',
+          title: 'Registration Unavailable',
+          detail: 'An account with this institutional email already exists.'
+        });
+      }
+
+      if (errMsg.includes('FORBIDDEN_ROLE') || errRecord.code === '42501') {
+        throw new AppError({
+          statusCode: 403,
+          code: 'FORBIDDEN_ROLE',
+          title: 'Forbidden Role',
+          detail: 'Self-registration is restricted to Student or Faculty accounts.'
+        });
+      }
+
+      if (errMsg.includes('INVALID_STUDENT_EMAIL')) {
         throw new AppError({
           statusCode: 400,
           code: 'INVALID_STUDENT_EMAIL',
           title: 'Invalid Email',
-          detail: 'Registration is restricted strictly to @paruluniversity.ac.in student emails.'
+          detail: 'Registration is restricted strictly to @paruluniversity.ac.in institutional emails.'
         });
-      } else {
-        throw err;
       }
+
+      throw err;
     }
 
-    if (isEligible) {
-      const verificationLink = `${corsOrigin}/verify-email#token=${rawToken}`;
+    let confirmationEmailSent = false;
+    if (emailService) {
       try {
         await emailService.sendEmail(
           normalizedEmail,
-          'Verify your Parul University IPR Portal Account',
-          `Hello ${normalizedFullName},\n\nPlease verify your student registration for the Parul University Intellectual Property Rights (IPR) Portal by visiting the following link within 24 hours:\n\n${verificationLink}\n\nIf you did not request this registration, please ignore this email.`,
-          `<p>Hello ${normalizedFullName},</p><p>Please verify your student registration for the <strong>Parul University Intellectual Property Rights (IPR) Portal</strong> by clicking the link below (valid for 24 hours):</p><p><a href="${verificationLink}" style="padding: 8px 16px; background-color: #0284c7; color: white; text-decoration: none; border-radius: 4px;">Verify Email</a></p><p>Or copy and paste this link into your browser:<br><code>${verificationLink}</code></p><p>If you did not request this registration, please ignore this email.</p>`
+          'Parul University IPR Portal — Registration Confirmation',
+          `Hello ${normalizedFullName},\n\nYour registration for the Parul University Intellectual Property Rights (IPR) Portal was successful.\nAccount Type: ${role}\n\nYou may now sign in immediately using your institutional email and password.`,
+          `<p>Hello ${normalizedFullName},</p><p>Your registration for the <strong>Parul University Intellectual Property Rights (IPR) Portal</strong> was successful.</p><p><strong>Account Type:</strong> ${role}</p><p>You may now sign in immediately using your institutional email and password.</p>`
         );
+        confirmationEmailSent = true;
       } catch (err: unknown) {
-        logger.error({ err }, 'Failed to dispatch student verification email');
-        throw new AppError({
-          statusCode: 503,
-          code: 'EMAIL_DELIVERY_FAILED',
-          title: 'Email Delivery Failed',
-          detail: 'Could not send verification email. Please try again later.'
-        });
+        const errMsg = err instanceof Error ? err.message : 'Unknown email error';
+        logger.error({ errMessage: errMsg, role }, 'Failed to dispatch registration confirmation email');
       }
     }
 
     return {
       success: true,
-      message: 'Registration initiated. If this email is eligible for registration, a verification link has been sent to your institutional inbox.'
+      role,
+      confirmationEmailSent,
+      message: 'Registration successful. You can log in immediately with your institutional email and password.'
     };
   }
 

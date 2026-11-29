@@ -40,10 +40,10 @@ export default function UnauthorizedPage() {
 
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <Link
-            href="/student/dashboard"
+            href="/login"
             className="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm text-center transition"
           >
-            Go to Student Portal
+            Sign In / Switch Account
           </Link>
           <Link
             href="/"

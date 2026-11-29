@@ -33,7 +33,6 @@ import {
   LogOut,
   ExternalLink
 } from 'lucide-react';
-import { MOCK_USERS, MOCK_NOTIFICATIONS } from '../../data/mock-portal-data';
 
 export type PortalRoleType = 'Student' | 'Faculty' | 'Reviewer' | 'Legal' | 'Administrator';
 
@@ -44,6 +43,11 @@ interface NavItem {
   badge?: string | number;
 }
 
+interface PortalShellUser {
+  fullName?: string;
+  email?: string;
+}
+
 interface PortalShellProps {
   role: PortalRoleType;
   currentPath: string;
@@ -52,6 +56,7 @@ interface PortalShellProps {
   actions?: React.ReactNode;
   children: React.ReactNode;
   isBackendConnected?: boolean;
+  user?: PortalShellUser | null;
 }
 
 export function PortalShell({
@@ -61,17 +66,65 @@ export function PortalShell({
   subtitle,
   actions,
   children,
-  isBackendConnected = false
+  isBackendConnected = false,
+  user = null
 }: PortalShellProps) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [roleSwitcherOpen, setRoleSwitcherOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [logoutError, setLogoutError] = useState<string>('');
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  // Active user representation based on role
-  const currentUser = MOCK_USERS.find((u) => u.role === role) || MOCK_USERS[0];
-  const roleNotifications = MOCK_NOTIFICATIONS.filter((n) => n.targetRole === role || n.targetRole === 'Student');
-  const unreadCount = roleNotifications.filter((n) => !n.read).length;
+  const displayName = user?.fullName || `${role} User`;
+  const displayEmail = user?.email || '';
+  const avatarInitials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || '')
+    .join('') || role[0];
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError('');
+    const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
+    try {
+      const csrfRes = await fetch(`${backendUrl}/api/v1/auth/csrf`, {
+        method: 'GET',
+        credentials: 'include'
+      });
+      if (!csrfRes.ok) {
+        setLogoutError('Unable to initialize logout security token.');
+        return;
+      }
+      const csrfData = await csrfRes.json();
+      const csrfToken = csrfData?.csrfToken;
+      if (!csrfToken) {
+        setLogoutError('Missing CSRF token for logout.');
+        return;
+      }
+
+      const logoutRes = await fetch(`${backendUrl}/api/v1/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrfToken
+        }
+      });
+
+      if (!logoutRes.ok) {
+        setLogoutError('Logout request failed. Session may still be active.');
+        return;
+      }
+
+      router.push('/login');
+    } catch {
+      setLogoutError('Network error during logout. Please try again.');
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   const roleThemes: Record<
     PortalRoleType,
@@ -151,7 +204,7 @@ export function PortalShell({
       { name: 'Submission Checklist', href: '/student/checklist', icon: FileCheck },
       { name: 'Submission Tracking', href: '/student/tracking', icon: Clock },
       { name: 'Clarifications', href: '/student/clarifications', icon: HelpCircle },
-      { name: 'Notifications', href: '/student/notifications', icon: Bell, badge: unreadCount },
+      { name: 'Notifications', href: '/student/notifications', icon: Bell },
       { name: 'Profile & Settings', href: '/student/profile', icon: User }
     ],
     Faculty: [
@@ -248,130 +301,42 @@ export function PortalShell({
             </div>
           </div>
 
-          {/* Right: Role Switcher, Indicators, Profile */}
+          {/* Right: Connection Indicator, Profile, Logout */}
           <div className="flex items-center gap-2 sm:gap-4">
-            {/* Backend vs Mock indicator */}
-            <div className="hidden sm:flex items-center gap-1.5">
-              {isBackendConnected ? (
+            {isBackendConnected && (
+              <div className="hidden sm:flex items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   Backend Connected
                 </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                  Mock / Preview Mode
-                </span>
-              )}
-            </div>
+              </div>
+            )}
 
-            {/* Quick Role Switcher Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setRoleSwitcherOpen(!roleSwitcherOpen)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg border border-gray-200 transition"
-              >
-                <span>Switch Portal</span>
-                <ChevronDown className="w-3.5 h-3.5 text-gray-500" />
-              </button>
-
-              {roleSwitcherOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50 animate-in fade-in zoom-in-95">
-                  <div className="px-3 py-1.5 border-b border-gray-100 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                    Switch Active Portal View
-                  </div>
-                  <Link
-                    href="/student/dashboard"
-                    onClick={() => setRoleSwitcherOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 text-xs font-medium text-gray-700 hover:bg-blue-50 hover:text-blue-700"
-                  >
-                    <span>1. Student Portal</span>
-                    <span className="text-[10px] bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">CSE</span>
-                  </Link>
-                  <Link
-                    href="/faculty/dashboard"
-                    onClick={() => setRoleSwitcherOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 text-xs font-medium text-gray-700 hover:bg-emerald-50 hover:text-emerald-700"
-                  >
-                    <span>2. Faculty Portal</span>
-                    <span className="text-[10px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded">R&D</span>
-                  </Link>
-                  <Link
-                    href="/reviewer/dashboard"
-                    onClick={() => setRoleSwitcherOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 text-xs font-medium text-gray-700 hover:bg-purple-50 hover:text-purple-700"
-                  >
-                    <span>3. Reviewer Portal</span>
-                    <span className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded">Panel</span>
-                  </Link>
-                  <Link
-                    href="/legal/dashboard"
-                    onClick={() => setRoleSwitcherOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 text-xs font-medium text-gray-700 hover:bg-amber-50 hover:text-amber-700"
-                  >
-                    <span>4. Legal Portal</span>
-                    <span className="text-[10px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded">IPO</span>
-                  </Link>
-                  <Link
-                    href="/admin/dashboard"
-                    onClick={() => setRoleSwitcherOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 text-xs font-medium text-gray-700 hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    <span>5. Administrator Portal</span>
-                    <span className="text-[10px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">Dean</span>
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            {/* Notification Bell */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setNotificationsOpen(!notificationsOpen)}
-                className="relative p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition"
-              >
-                <Bell className="w-5 h-5" />
-                {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
-                )}
-              </button>
-
-              {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-xl border border-gray-200 py-3 z-50">
-                  <div className="px-4 pb-2 border-b border-gray-100 flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-gray-700">Notifications</span>
-                    <span className="text-[11px] text-blue-600 font-semibold">{unreadCount} unread</span>
-                  </div>
-                  <div className="max-h-72 overflow-y-auto divide-y divide-gray-100">
-                    {roleNotifications.map((n) => (
-                      <div key={n.id} className="p-3 hover:bg-gray-50 transition text-xs">
-                        <p className="font-semibold text-gray-900">{n.title}</p>
-                        <p className="text-gray-600 mt-0.5 leading-relaxed">{n.message}</p>
-                        <span className="text-[10px] text-gray-400 mt-1 block">
-                          {new Date(n.createdAt).toLocaleDateString()}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            {logoutError && (
+              <span role="alert" className="text-xs text-rose-600 font-medium" data-testid="logout-error">
+                {logoutError}
+              </span>
+            )}
 
             {/* User Profile Capsule */}
             <div className="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-gray-200">
               <div className="w-8 h-8 rounded-full bg-gray-900 text-white font-bold flex items-center justify-center text-xs shadow-sm">
-                {currentUser.avatar}
+                {avatarInitials}
               </div>
               <div className="hidden xl:block text-left">
-                <p className="text-xs font-bold text-gray-900 leading-tight">{currentUser.name}</p>
-                <p className="text-[10px] text-gray-500 leading-tight">{currentUser.email}</p>
+                <p className="text-xs font-bold text-gray-900 leading-tight">{displayName}</p>
+                {displayEmail && (
+                  <p className="text-[10px] text-gray-500 leading-tight">{displayEmail}</p>
+                )}
               </div>
               <button
-                onClick={() => router.push('/login')}
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
                 title="Logout"
-                className="text-gray-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-gray-100 transition"
+                aria-label="Logout"
+                data-testid="shell-logout-button"
+                className="text-gray-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-gray-100 transition disabled:opacity-50"
               >
                 <LogOut className="w-4 h-4" />
               </button>
