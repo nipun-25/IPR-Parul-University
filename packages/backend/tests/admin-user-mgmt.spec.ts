@@ -46,6 +46,7 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
   function signHeaders(params: {
     method: 'GET' | 'POST' | 'PATCH';
     path: string;
+    queryParams?: string;
     scope: string;
     actorId: string;
     roles: string[];
@@ -58,7 +59,7 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
     const canonical = buildCanonicalAssertionString({
       method: params.method,
       canonicalPath: params.path,
-      queryParams: '',
+      queryParams: params.queryParams ?? '',
       operationScope: params.scope as never,
       actorId: params.actorId,
       roles: params.roles as never,
@@ -121,6 +122,43 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
     expect(res.body.users[0].legalClassification).toBe('EXTERNAL');
     expect(res.body.users[0].mustChangePassword).toBe(true);
     expect(res.body.pagination.totalCount).toBe(1);
+  });
+
+  it('Administrator can filter users by legalClassification and rejects invalid classification (400)', async () => {
+    mockPool.query.mockResolvedValueOnce({ rows: [] });
+
+    const validHeaders = signHeaders({
+      method: 'GET',
+      path: '/api/v1/admin/users',
+      queryParams: 'legalClassification=EXTERNAL&role=Legal',
+      scope: 'OP_ADMIN_MANAGE_USERS',
+      actorId: adminId,
+      roles: ['Administrator']
+    });
+
+    const validRes = await request(app)
+      .get('/api/v1/admin/users?role=Legal&legalClassification=EXTERNAL')
+      .set(validHeaders);
+    expect(validRes.status).toBe(200);
+    expect(mockPool.query).toHaveBeenCalledWith(
+      expect.stringContaining('auth_internal.list_portal_users_v1'),
+      [expect.any(String), null, 'Legal', null, 50, 0, 'EXTERNAL']
+    );
+
+    const invalidHeaders = signHeaders({
+      method: 'GET',
+      path: '/api/v1/admin/users',
+      queryParams: 'legalClassification=PARTNER',
+      scope: 'OP_ADMIN_MANAGE_USERS',
+      actorId: adminId,
+      roles: ['Administrator']
+    });
+
+    const invalidRes = await request(app)
+      .get('/api/v1/admin/users?legalClassification=PARTNER')
+      .set(invalidHeaders);
+    expect(invalidRes.status).toBe(400);
+    expect(invalidRes.body.code).toBe('VALIDATION_FAILED');
   });
 
   it('Non-Administrator cannot list or provision users (403)', async () => {
@@ -487,5 +525,118 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
       .send(body);
     expect(permRes.status).toBe(403);
     expect(permRes.body.code).toBe('LEGAL_FORBIDDEN');
+  });
+
+  it('Administrator can update Legal classification and account status via PATCH /api/v1/admin/users/:id', async () => {
+    const updateBody = {
+      roles: ['Legal'],
+      legalClassification: 'EXTERNAL',
+      status: 'DEACTIVATED'
+    };
+
+    mockPool.query.mockResolvedValueOnce({
+      rows: [
+        {
+          id: legalId,
+          email: 'legal.internal@paruluniversity.ac.in',
+          fullName: 'Internal Counsel',
+          roles: ['Legal'],
+          legalClassification: 'EXTERNAL',
+          status: 'DEACTIVATED',
+          updatedAt: '2026-11-30T10:30:00Z'
+        }
+      ]
+    });
+
+    const headers = signHeaders({
+      method: 'PATCH',
+      path: `/api/v1/admin/users/${legalId}`,
+      scope: 'OP_ADMIN_MANAGE_USERS',
+      actorId: adminId,
+      roles: ['Administrator'],
+      body: updateBody
+    });
+
+    const res = await request(app)
+      .patch(`/api/v1/admin/users/${legalId}`)
+      .set(headers)
+      .send(updateBody);
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.user.legalClassification).toBe('EXTERNAL');
+    expect(res.body.user.status).toBe('DEACTIVATED');
+    expect(mockPool.query).toHaveBeenCalledWith(
+      expect.stringContaining('auth_internal.admin_update_user_v1'),
+      [expect.any(String), legalId, ['Legal'], 'EXTERNAL', 'DEACTIVATED']
+    );
+  });
+
+  it('PATCH /api/v1/admin/users/:id rejects invalid roles, non-Legal classification, non-Admin callers, and maps last-admin / self-deactivation to 403', async () => {
+    // 1. Non-Administrator rejected
+    const nonAdminBody = { status: 'SUSPENDED' };
+    const nonAdminRes = await request(app)
+      .patch(`/api/v1/admin/users/${legalId}`)
+      .set(signHeaders({
+        method: 'PATCH',
+        path: `/api/v1/admin/users/${legalId}`,
+        scope: 'OP_ADMIN_MANAGE_USERS',
+        actorId: studentId,
+        roles: ['Faculty'],
+        body: nonAdminBody
+      }))
+      .send(nonAdminBody);
+    expect(nonAdminRes.status).toBe(403);
+
+    // 2. Unsupported role INTERNAL_LEGAL rejected (400)
+    const badRoleBody = { roles: ['INTERNAL_LEGAL'] };
+    const badRoleRes = await request(app)
+      .patch(`/api/v1/admin/users/${legalId}`)
+      .set(signHeaders({
+        method: 'PATCH',
+        path: `/api/v1/admin/users/${legalId}`,
+        scope: 'OP_ADMIN_MANAGE_USERS',
+        actorId: adminId,
+        roles: ['Administrator'],
+        body: badRoleBody
+      }))
+      .send(badRoleBody);
+    expect(badRoleRes.status).toBe(400);
+
+    // 3. Non-Legal account with legalClassification rejected (400)
+    const nonLegalClassBody = { roles: ['Faculty'], legalClassification: 'INTERNAL' };
+    const nonLegalClassRes = await request(app)
+      .patch(`/api/v1/admin/users/${studentId}`)
+      .set(signHeaders({
+        method: 'PATCH',
+        path: `/api/v1/admin/users/${studentId}`,
+        scope: 'OP_ADMIN_MANAGE_USERS',
+        actorId: adminId,
+        roles: ['Administrator'],
+        body: nonLegalClassBody
+      }))
+      .send(nonLegalClassBody);
+    expect(nonLegalClassRes.status).toBe(400);
+
+    // 4. FORBIDDEN_LAST_ADMIN mapped to 403 ADMIN_FORBIDDEN
+    const lastAdminBody = { status: 'DEACTIVATED' };
+    mockPool.query.mockRejectedValueOnce(
+      Object.assign(new Error('FORBIDDEN_LAST_ADMIN: Cannot remove or deactivate the last active Administrator account'), {
+        code: '42501'
+      })
+    );
+    const lastAdminRes = await request(app)
+      .patch(`/api/v1/admin/users/${adminId}`)
+      .set(signHeaders({
+        method: 'PATCH',
+        path: `/api/v1/admin/users/${adminId}`,
+        scope: 'OP_ADMIN_MANAGE_USERS',
+        actorId: adminId,
+        roles: ['Administrator'],
+        body: lastAdminBody
+      }))
+      .send(lastAdminBody);
+    expect(lastAdminRes.status).toBe(403);
+    expect(lastAdminRes.body.code).toBe('ADMIN_FORBIDDEN');
   });
 });

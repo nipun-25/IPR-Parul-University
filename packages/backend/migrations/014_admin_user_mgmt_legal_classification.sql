@@ -279,13 +279,17 @@ ALTER FUNCTION auth_internal.verify_and_consume_request_assertion_v1(JSONB, TEXT
 -- ------------------------------------------------------------------------------
 -- 4. Administrator User Management Gateways
 -- ------------------------------------------------------------------------------
+DROP FUNCTION IF EXISTS auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER);
+DROP FUNCTION IF EXISTS auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER, VARCHAR);
+
 CREATE OR REPLACE FUNCTION auth_internal.list_portal_users_v1(
     p_assertion JSONB,
     p_search TEXT DEFAULT NULL,
     p_role VARCHAR(50) DEFAULT NULL,
     p_status VARCHAR(50) DEFAULT NULL,
     p_limit INTEGER DEFAULT 50,
-    p_offset INTEGER DEFAULT 0
+    p_offset INTEGER DEFAULT 0,
+    p_legal_classification VARCHAR(20) DEFAULT NULL
 )
 RETURNS TABLE (
     out_id UUID,
@@ -308,6 +312,7 @@ DECLARE
     v_search TEXT;
     v_limit INTEGER;
     v_offset INTEGER;
+    v_classification VARCHAR(20);
 BEGIN
     v_actor_id := auth_internal.verify_and_consume_request_assertion_v1(p_assertion, 'OP_ADMIN_MANAGE_USERS');
     PERFORM auth_internal.verify_actor_role_context(v_actor_id, 'Administrator');
@@ -315,6 +320,11 @@ BEGIN
     v_search := NULLIF(btrim(p_search), '');
     v_limit := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 100);
     v_offset := GREATEST(COALESCE(p_offset, 0), 0);
+    v_classification := NULLIF(upper(btrim(COALESCE(p_legal_classification, ''))), '');
+
+    IF v_classification IS NOT NULL AND v_classification NOT IN ('INTERNAL', 'EXTERNAL') THEN
+        RAISE EXCEPTION 'INVALID_LEGAL_CLASSIFICATION: Classification filter must be INTERNAL or EXTERNAL';
+    END IF;
 
     RETURN QUERY
     SELECT
@@ -333,15 +343,16 @@ BEGIN
     WHERE (v_search IS NULL OR u.email ILIKE '%' || v_search || '%' OR u.full_name ILIKE '%' || v_search || '%')
       AND (p_role IS NULL OR btrim(p_role) = '' OR p_role = ANY(u.roles))
       AND (p_status IS NULL OR btrim(p_status) = '' OR u.status = p_status)
+      AND (v_classification IS NULL OR u.legal_classification = v_classification)
     ORDER BY u.created_at DESC
     LIMIT v_limit
     OFFSET v_offset;
 END;
 $$;
 
-ALTER FUNCTION auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER) OWNER TO ipr_definer;
-REVOKE ALL ON FUNCTION auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER) TO ipr_app;
+ALTER FUNCTION auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER, VARCHAR) OWNER TO ipr_definer;
+REVOKE ALL ON FUNCTION auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER, VARCHAR) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER, VARCHAR) TO ipr_app;
 
 CREATE OR REPLACE FUNCTION auth_internal.admin_provision_user_v1(
     p_assertion JSONB,

@@ -112,8 +112,21 @@ export function listPortalUsersHandler(dbPool?: Pool) {
       const search = typeof req.query.search === 'string' ? req.query.search : null;
       const role = typeof req.query.role === 'string' ? req.query.role : null;
       const status = typeof req.query.status === 'string' ? req.query.status : null;
+      const rawClassification =
+        typeof req.query.legalClassification === 'string' && req.query.legalClassification.trim() !== ''
+          ? req.query.legalClassification.trim().toUpperCase()
+          : null;
       const limit = req.query.limit !== undefined ? Number(req.query.limit) : 50;
       const offset = req.query.offset !== undefined ? Number(req.query.offset) : 0;
+
+      if (rawClassification !== null && rawClassification !== 'INTERNAL' && rawClassification !== 'EXTERNAL') {
+        throw new AppError({
+          statusCode: 400,
+          code: 'VALIDATION_FAILED',
+          title: 'Validation Failed',
+          detail: 'legalClassification filter must be INTERNAL or EXTERNAL.'
+        });
+      }
 
       if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(offset) || offset < 0) {
         throw new AppError({
@@ -136,8 +149,8 @@ export function listPortalUsersHandler(dbPool?: Pool) {
           out_created_at AS "createdAt",
           out_updated_at AS "updatedAt",
           out_total_count AS "totalCount"
-        FROM auth_internal.list_portal_users_v1($1::jsonb, $2::text, $3::varchar, $4::varchar, $5::integer, $6::integer)`,
-        [JSON.stringify(req.assertion), search, role, status, limit, offset]
+        FROM auth_internal.list_portal_users_v1($1::jsonb, $2::text, $3::varchar, $4::varchar, $5::integer, $6::integer, $7::varchar)`,
+        [JSON.stringify(req.assertion), search, role, status, limit, offset, rawClassification]
       );
 
       const totalCount = result.rows.length > 0 ? Number(result.rows[0].totalCount) : 0;

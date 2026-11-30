@@ -347,17 +347,6 @@ describe('Administrator Portal Integration Tests', () => {
   });
 
   describe('Admin Pending Gateways Transparency', () => {
-    it('Admin Users page clearly displays pending database gateway status banner', async () => {
-      await act(async () => {
-        root = createRoot(container);
-        root.render(<AdminUsersPage />);
-      });
-
-      expect(container.textContent).toContain('Gateway Status (Pending Migration)');
-      expect(container.textContent).toContain('list_portal_users_v1');
-      expect(container.textContent).toContain('PREVIEW / PENDING GATEWAY');
-    });
-
     it('Admin Audit page clearly displays pending database gateway status banner', async () => {
       await act(async () => {
         root = createRoot(container);

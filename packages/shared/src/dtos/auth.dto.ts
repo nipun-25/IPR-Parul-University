@@ -208,10 +208,33 @@ export const AdminUpdateUserSchema = z.object({
     .optional(),
   legalClassification: z.enum(LEGAL_CLASSIFICATIONS).nullable().optional(),
   status: z.enum(ACCOUNT_STATUSES).optional()
-}).strict().refine(
-  (data) => data.roles !== undefined || data.legalClassification !== undefined || data.status !== undefined,
-  { message: 'At least one field (roles, legalClassification, or status) must be provided' }
-);
+}).strict().superRefine((data, ctx) => {
+  if (data.roles === undefined && data.legalClassification === undefined && data.status === undefined) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'At least one field (roles, legalClassification, or status) must be provided'
+    });
+    return;
+  }
+
+  if (data.roles !== undefined) {
+    const isLegal = data.roles.includes('Legal');
+    if (isLegal && data.legalClassification === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Legal accounts require INTERNAL or EXTERNAL legalClassification',
+        path: ['legalClassification']
+      });
+    }
+    if (!isLegal && data.legalClassification !== undefined && data.legalClassification !== null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Non-Legal accounts must not have a legalClassification',
+        path: ['legalClassification']
+      });
+    }
+  }
+});
 
 export type AdminUpdateUserDto = z.infer<typeof AdminUpdateUserSchema>;
 

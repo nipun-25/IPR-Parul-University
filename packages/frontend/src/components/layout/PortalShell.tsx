@@ -41,6 +41,8 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   badge?: string | number;
+  section?: string;
+  disabled?: boolean;
 }
 
 interface PortalShellUser {
@@ -245,25 +247,89 @@ export function PortalShell({
       { name: 'Profile & Settings', href: '/legal/profile', icon: User }
     ],
     Administrator: [
-      { name: 'Dashboard', href: '/admin/dashboard', icon: Layers },
-      { name: 'User Management', href: '/admin/users', icon: Users, badge: 6 },
-      { name: 'Student Management', href: '/admin/students', icon: User },
-      { name: 'Faculty Management', href: '/admin/faculty', icon: Building },
-      { name: 'Reviewer Management', href: '/admin/reviewers', icon: Award },
-      { name: 'Legal Team', href: '/admin/legal', icon: Scale },
-      { name: 'Role Management', href: '/admin/roles', icon: Shield },
-      { name: 'Disclosure Oversight', href: '/admin/disclosures', icon: FileText },
-      { name: 'Reviewer Assignment', href: '/admin/assignments', icon: UserCheck },
-      { name: 'Consent Verification', href: '/admin/consent-verification', icon: CheckSquare },
-      { name: 'Patent Oversight', href: '/admin/patents', icon: FolderLock },
-      { name: 'Reports & Analytics', href: '/admin/reports', icon: BarChart3 },
-      { name: 'Audit History', href: '/admin/audit', icon: History },
-      { name: 'System Settings', href: '/admin/settings', icon: Settings },
-      { name: 'Notifications', href: '/admin/notifications', icon: Bell }
+      { name: 'Dashboard', href: '/admin', icon: Layers, section: 'Overview' },
+      { name: 'Users', href: '/admin/users', icon: Users, section: 'Management' },
+      { name: 'Students', href: '/admin/students', icon: User, section: 'Management', disabled: true, badge: 'Soon' },
+      { name: 'Faculty', href: '/admin/faculty', icon: Building, section: 'Management', disabled: true, badge: 'Soon' },
+      { name: 'Legal Officers', href: '/admin/legal', icon: Scale, section: 'Management', disabled: true, badge: 'Soon' },
+      { name: 'Disclosures', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
+      { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations', disabled: true, badge: 'Soon' },
+      { name: 'Reviewer Assignments', href: '/admin/assignments', icon: UserCheck, section: 'IPR Operations' },
+      { name: 'Consent Verification', href: '/admin/consent-verification', icon: CheckSquare, section: 'IPR Operations', disabled: true, badge: 'Soon' },
+      { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'Monitoring', disabled: true, badge: 'Soon' },
+      { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'Monitoring' }
     ]
   };
 
   const navItems = navigationConfig[role];
+
+  const renderNavItems = (onNavigate?: () => void) => {
+    let lastSection: string | undefined;
+    return navItems.map((item) => {
+      const showSectionHeader = item.section && item.section !== lastSection;
+      if (item.section) {
+        lastSection = item.section;
+      }
+      const isActive =
+        currentPath === item.href ||
+        (item.href === '/admin' && currentPath === '/admin/dashboard');
+      const Icon = item.icon;
+
+      return (
+        <React.Fragment key={item.name}>
+          {showSectionHeader && (
+            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-3 pt-3 pb-1 first:pt-0">
+              {item.section}
+            </p>
+          )}
+          {item.disabled ? (
+            <span
+              aria-disabled="true"
+              title={`${item.name} — Coming soon`}
+              className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-400 cursor-not-allowed select-none"
+            >
+              <div className="flex items-center gap-2.5">
+                <Icon className="w-4 h-4 text-gray-300" />
+                <span>{item.name}</span>
+              </div>
+              {item.badge !== undefined && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-gray-100 text-gray-400">
+                  {item.badge}
+                </span>
+              )}
+            </span>
+          ) : (
+            <Link
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                isActive
+                  ? theme.activeBg
+                  : `text-gray-700 ${theme.hoverBg}`
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-gray-500'}`} />
+                <span>{item.name}</span>
+              </div>
+              {item.badge !== undefined && (
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
+                    isActive
+                      ? 'bg-white/20 text-white'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}
+                >
+                  {item.badge}
+                </span>
+              )}
+            </Link>
+          )}
+        </React.Fragment>
+      );
+    });
+  };
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col antialiased">
@@ -275,7 +341,9 @@ export function PortalShell({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 focus:outline-none"
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -354,38 +422,8 @@ export function PortalShell({
               <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 px-3 mb-2">
                 {role.toUpperCase()} WORKSPACE
               </p>
-              <nav className="space-y-1">
-                {navItems.map((item) => {
-                  const isActive = currentPath === item.href;
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition ${
-                        isActive
-                          ? theme.activeBg
-                          : `text-gray-700 ${theme.hoverBg}`
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-gray-500'}`} />
-                        <span>{item.name}</span>
-                      </div>
-                      {item.badge !== undefined && (
-                        <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                            isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-gray-100 text-gray-600'
-                          }`}
-                        >
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
+              <nav aria-label={`${role} navigation`} className="space-y-1">
+                {renderNavItems()}
               </nav>
             </div>
 
@@ -421,37 +459,16 @@ export function PortalShell({
               <div className="flex items-center justify-between pb-3 border-b border-gray-100">
                 <span className="font-bold text-sm text-gray-900">{theme.portalLabel}</span>
                 <button
+                  type="button"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="p-1 text-gray-400 hover:text-gray-600 rounded-lg"
+                  aria-label="Close navigation menu"
+                  className="p-1 text-gray-400 hover:text-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <nav className="space-y-1">
-                {navItems.map((item) => {
-                  const isActive = currentPath === item.href;
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold ${
-                        isActive ? theme.activeBg : `text-gray-700 ${theme.hoverBg}`
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <Icon className="w-4 h-4" />
-                        <span>{item.name}</span>
-                      </div>
-                      {item.badge !== undefined && (
-                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-bold bg-gray-100">
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
+              <nav aria-label={`${role} mobile navigation`} className="space-y-1">
+                {renderNavItems(() => setMobileMenuOpen(false))}
               </nav>
             </div>
           </div>

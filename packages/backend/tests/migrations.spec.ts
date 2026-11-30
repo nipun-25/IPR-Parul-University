@@ -19,12 +19,25 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '011_consent_and_attachment_remediation.sql',
     '012_auth_order_and_existence_oracle_remediation.sql',
     '013_self_registration_student_faculty.sql',
-    '014_admin_user_mgmt_legal_classification.sql'
+    '014_admin_user_mgmt_legal_classification.sql',
+    '015_admin_user_update_safeguards.sql'
   ];
 
-  it('should contain all 14 required migration files in the expected order', () => {
+  it('should contain all 15 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
+  });
+
+  it('015_admin_user_update_safeguards.sql: should enforce FORBIDDEN_LAST_ADMIN and ipr_definer security', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '015_admin_user_update_safeguards.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    expect(content).toContain('FORBIDDEN_LAST_ADMIN');
+    expect(content).toContain("'action_type', 'ADMIN_USER_UPDATED'");
+    expect(content).toContain("'outcome', 'SUCCESS'");
+    expect(content).toContain('ALTER FUNCTION auth_internal.admin_update_user_v1(JSONB, UUID, TEXT[], VARCHAR, VARCHAR) OWNER TO ipr_definer;');
+    expect(content).toContain('REVOKE ALL ON FUNCTION auth_internal.admin_update_user_v1(JSONB, UUID, TEXT[], VARCHAR, VARCHAR) FROM PUBLIC;');
+    expect(content).toContain('GRANT EXECUTE ON FUNCTION auth_internal.admin_update_user_v1(JSONB, UUID, TEXT[], VARCHAR, VARCHAR) TO ipr_app;');
   });
 
   it('014_admin_user_mgmt_legal_classification.sql: should enforce legal_classification, must_change_password, and ipr_definer security', () => {
@@ -35,7 +48,7 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     expect(content).toContain('must_change_password BOOLEAN NOT NULL DEFAULT FALSE');
     expect(content).toContain('PASSWORD_CHANGE_REQUIRED');
     for (const fn of [
-      'auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER)',
+      'auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER, VARCHAR)',
       'auth_internal.admin_provision_user_v1(JSONB, VARCHAR, VARCHAR, TEXT, TEXT[], VARCHAR)',
       'auth_internal.admin_update_user_v1(JSONB, UUID, TEXT[], VARCHAR, VARCHAR)',
       'auth_internal.change_password_v1(UUID, TEXT)'
