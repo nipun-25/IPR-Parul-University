@@ -34,8 +34,15 @@ ALTER TABLE public.portal_users
 ALTER TABLE public.portal_users
     ADD CONSTRAINT chk_portal_users_legal_classification
     CHECK (
-        ('Legal' = ANY(roles) AND legal_classification IN ('INTERNAL', 'EXTERNAL'))
-        OR (NOT ('Legal' = ANY(roles)) AND legal_classification IS NULL)
+        (
+            'Legal' = ANY(roles)
+            AND legal_classification IS NOT NULL
+            AND legal_classification IN ('INTERNAL', 'EXTERNAL')
+        )
+        OR (
+            NOT ('Legal' = ANY(roles))
+            AND legal_classification IS NULL
+        )
     );
 
 ALTER TABLE auth_internal.user_credentials
