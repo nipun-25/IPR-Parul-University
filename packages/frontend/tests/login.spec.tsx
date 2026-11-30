@@ -7,13 +7,15 @@ import LoginPage from '../src/app/login/page';
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const pushMock = vi.fn();
+const replaceMock = vi.fn();
+const mockRouter = {
+  push: pushMock,
+  replace: replaceMock,
+  prefetch: vi.fn(),
+  back: vi.fn()
+};
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({
-    push: pushMock,
-    replace: vi.fn(),
-    prefetch: vi.fn(),
-    back: vi.fn()
-  })
+  useRouter: () => mockRouter
 }));
 
 describe('Stage 2F.3 — Frontend Login Component', () => {
@@ -285,5 +287,68 @@ describe('Stage 2F.3 — Frontend Login Component', () => {
 
     // Idle state restored
     expect(container.querySelector('[data-testid="login-form"]')).not.toBeNull();
+  });
+
+  it('redirects temporary-password users to /change-password and hides dashboard links', async () => {
+    pushMock.mockClear();
+    replaceMock.mockClear();
+
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url.includes('/api/v1/auth/csrf')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ csrfToken: mockCsrfToken })
+        };
+      }
+      if (url.includes('/api/v1/auth/login')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            success: true,
+            csrfToken: mockCsrfToken,
+            user: {
+              id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+              email: 'admin.temp@paruluniversity.ac.in',
+              fullName: 'Temp Admin',
+              activeRoles: ['Administrator'],
+              mustChangePassword: true
+            }
+          })
+        };
+      }
+      throw new Error(`Unexpected url: ${url}`);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await act(async () => {
+      root = createRoot(container);
+      root.render(<LoginPage />);
+    });
+
+    const emailInput = container.querySelector('[data-testid="email-input"]') as HTMLInputElement;
+    const passwordInput = container.querySelector('[data-testid="password-input"]') as HTMLInputElement;
+    const form = container.querySelector('[data-testid="login-form"]') as HTMLFormElement;
+
+    await act(async () => {
+      emailInput.value = 'admin.temp@paruluniversity.ac.in';
+      emailInput.dispatchEvent(new Event('input', { bubbles: true }));
+      (emailInput as unknown as { _valueTracker?: { setValue: (v: string) => void } })._valueTracker?.setValue('');
+      emailInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+      passwordInput.value = 'TempPass123!';
+      passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+      (passwordInput as unknown as { _valueTracker?: { setValue: (v: string) => void } })._valueTracker?.setValue('');
+      passwordInput.dispatchEvent(new Event('change', { bubbles: true }));
+
+      form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    expect(replaceMock).toHaveBeenCalledWith('/change-password');
+    expect(pushMock).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-testid="dashboard-link"]')).toBeNull();
+    expect(container.querySelector('[data-testid="role-selection"]')).toBeNull();
+    expect(container.querySelector('[data-testid="password-change-redirect-notice"]')).not.toBeNull();
   });
 });

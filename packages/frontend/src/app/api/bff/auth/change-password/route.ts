@@ -23,23 +23,57 @@ export async function POST(request: NextRequest): Promise<Response> {
     forwardHeaders['Origin'] = origin;
   }
 
-  const body = await request.arrayBuffer();
-  const backendRes = await fetch(targetUrl, {
-    method: 'POST',
-    headers: forwardHeaders,
-    body
-  });
+  try {
+    const body = await request.arrayBuffer();
+    const backendRes = await fetch(targetUrl, {
+      method: 'POST',
+      headers: forwardHeaders,
+      body,
+      cache: 'no-store',
+      redirect: 'manual'
+    });
 
-  const responseBody = await backendRes.arrayBuffer();
-  const responseHeaders = new Headers();
-  backendRes.headers.forEach((val, key) => {
-    if (!key.toLowerCase().startsWith('x-bff-')) {
-      responseHeaders.set(key, val);
+    const responseBody = await backendRes.arrayBuffer();
+    const responseHeaders = new Headers({
+      'Cache-Control': 'no-store'
+    });
+    backendRes.headers.forEach((val, key) => {
+      const lower = key.toLowerCase();
+      if (!lower.startsWith('x-bff-') && lower !== 'set-cookie') {
+        responseHeaders.set(key, val);
+      }
+    });
+
+    const getSetCookie = (backendRes.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie;
+    const setCookies = typeof getSetCookie === 'function' ? getSetCookie.call(backendRes.headers) : [];
+    if (setCookies.length > 0) {
+      for (const c of setCookies) {
+        responseHeaders.append('Set-Cookie', c);
+      }
+    } else {
+      const setCookie = backendRes.headers.get('set-cookie');
+      if (setCookie) {
+        responseHeaders.set('Set-Cookie', setCookie);
+      }
     }
-  });
 
-  return new Response(responseBody, {
-    status: backendRes.status,
-    headers: responseHeaders
-  });
+    return new Response(responseBody, {
+      status: backendRes.status,
+      headers: responseHeaders
+    });
+  } catch {
+    return new Response(
+      JSON.stringify({
+        code: 'AUTH_SERVICE_UNAVAILABLE',
+        message: 'Unable to contact the authentication service.'
+      }),
+      {
+        status: 503,
+        headers: {
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-store'
+        }
+      }
+    );
+  }
 }

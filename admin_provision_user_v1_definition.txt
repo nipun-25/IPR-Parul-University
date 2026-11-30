@@ -1,0 +1,125 @@
+CREATE OR REPLACE FUNCTION auth_internal.admin_provision_user_v1(p_assertion jsonb, p_email character varying, p_full_name character varying, p_password_hash text, p_roles text[], p_legal_classification character varying DEFAULT NULL::character varying)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'auth_internal', 'public', 'pg_temp'
+AS $function$
+DECLARE
+    v_actor_id UUID;
+    v_user_id UUID;
+    v_email VARCHAR(255);
+    v_full_name VARCHAR(255);
+    v_roles TEXT[];
+    v_classification VARCHAR(20);
+    v_is_legal BOOLEAN;
+BEGIN
+    v_actor_id := auth_internal.verify_and_consume_request_assertion_v1(p_assertion, 'OP_ADMIN_MANAGE_USERS');
+    PERFORM auth_internal.verify_actor_role_context(v_actor_id, 'Administrator');
+
+    v_email := lower(btrim(COALESCE(p_email, '')));
+    v_full_name := btrim(COALESCE(p_full_name, ''));
+    v_classification := NULLIF(upper(btrim(COALESCE(p_legal_classification, ''))), '');
+
+    IF v_email = '' OR v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' THEN
+        RAISE EXCEPTION 'INVALID_EMAIL: A valid email address is required';
+    END IF;
+
+    IF v_full_name = '' THEN
+        RAISE EXCEPTION 'INVALID_FULL_NAME: Full name is required';
+    END IF;
+
+    IF p_password_hash IS NULL OR p_password_hash NOT LIKE '$argon2id$%' THEN
+        RAISE EXCEPTION 'INVALID_PASSWORD_HASH: Password must be hashed with Argon2id';
+    END IF;
+
+    SELECT ARRAY(SELECT DISTINCT r FROM unnest(COALESCE(p_roles, ARRAY[]::TEXT[])) AS r ORDER BY r)
+    INTO v_roles;
+
+    IF array_length(v_roles, 1) IS NULL OR array_length(v_roles, 1) = 0 THEN
+        RAISE EXCEPTION 'INVALID_ROLES: At least one institutional role is required';
+    END IF;
+
+    IF NOT (v_roles <@ ARRAY['Student', 'Faculty', 'Legal', 'Administrator']::TEXT[]) THEN
+        RAISE EXCEPTION 'INVALID_ROLES: Unsupported role in provisioning request';
+    END IF;
+
+    v_is_legal := 'Legal' = ANY(v_roles);
+
+    IF v_is_legal THEN
+        IF v_classification IS NULL OR v_classification NOT IN ('INTERNAL', 'EXTERNAL') THEN
+            RAISE EXCEPTION 'INVALID_LEGAL_CLASSIFICATION: Legal accounts require INTERNAL or EXTERNAL classification';
+        END IF;
+    ELSE
+        IF v_classification IS NOT NULL THEN
+            RAISE EXCEPTION 'INVALID_LEGAL_CLASSIFICATION: Non-Legal accounts must not have a legal classification';
+        END IF;
+    END IF;
+
+    -- Institutional email enforcement for non-external accounts
+    IF NOT (v_is_legal AND v_classification = 'EXTERNAL') THEN
+        IF v_email !~ '^[^@]+@paruluniversity[.]ac[.]in$' THEN
+            RAISE EXCEPTION 'INVALID_INSTITUTIONAL_EMAIL: Internal accounts require @paruluniversity.ac.in email';
+        END IF;
+    END IF;
+
+    IF EXISTS (SELECT 1 FROM public.portal_users WHERE lower(email) = v_email)
+       OR EXISTS (SELECT 1 FROM auth_internal.pending_registrations WHERE lower(email) = v_email) THEN
+        RAISE EXCEPTION 'EMAIL_ALREADY_EXISTS: An account with this email already exists';
+    END IF;
+
+    INSERT INTO public.portal_users (
+        email,
+        full_name,
+        roles,
+        legal_classification,
+        status
+    )
+    VALUES (
+        v_email,
+        v_full_name,
+        v_roles,
+        v_classification,
+        'ACTIVE'
+    )
+    RETURNING id INTO v_user_id;
+
+    INSERT INTO auth_internal.user_credentials (
+        user_id,
+        password_hash,
+        must_change_password,
+        temp_password_issued_at
+    )
+    VALUES (
+        v_user_id,
+        p_password_hash,
+        TRUE,
+        clock_timestamp()
+    );
+
+    INSERT INTO public.outbox_messages (
+        event_type,
+        aggregate_type,
+        aggregate_id,
+        payload,
+        created_at
+    )
+    VALUES (
+        'ADMIN_USER_PROVISIONED',
+        'PORTAL_USER',
+        v_user_id,
+        jsonb_build_object(
+            'user_id', v_user_id,
+            'email', v_email,
+            'roles', v_roles,
+            'legal_classification', v_classification,
+            'provisioned_by', v_actor_id,
+            'must_change_password', TRUE,
+            'provisioned_at', clock_timestamp()
+        ),
+        clock_timestamp()
+    );
+
+    RETURN v_user_id;
+END;
+$function$
+

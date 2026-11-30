@@ -26,6 +26,7 @@ export default function LoginPage() {
     fullName: string;
     email: string;
     activeRoles: string[];
+    mustChangePassword: boolean;
   } | null>(null);
   const [activeCsrfToken, setActiveCsrfToken] = useState<string>('');
 
@@ -91,8 +92,22 @@ export default function LoginPage() {
           return;
         }
 
-        setLoggedInUser(data.user);
+        const mustChangePassword = Boolean(data.user.mustChangePassword);
+
+        setLoggedInUser({
+          fullName: data.user.fullName,
+          email: data.user.email,
+          activeRoles: roles,
+          mustChangePassword
+        });
+        setPassword('');
+
         setStatus('success');
+
+        if (mustChangePassword) {
+          router.replace('/change-password');
+          return;
+        }
 
         if (roles.length === 1) {
           const target = ROLE_DASHBOARD_MAP[roles[0]];
@@ -176,7 +191,11 @@ export default function LoginPage() {
               <p className="text-xs text-gray-600 mt-1">Active Roles: {loggedInUser.activeRoles.join(', ')}</p>
             </div>
 
-            {loggedInUser.activeRoles.length > 1 ? (
+            {loggedInUser.mustChangePassword ? (
+              <p className="text-sm font-medium text-amber-700" data-testid="password-change-redirect-notice">
+                Password change required. Redirecting to update your temporary password...
+              </p>
+            ) : loggedInUser.activeRoles.length > 1 ? (
               <div className="space-y-2 text-left" data-testid="role-selection">
                 <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
                   Select Active Portal

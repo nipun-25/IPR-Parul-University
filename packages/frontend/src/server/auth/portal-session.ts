@@ -37,6 +37,9 @@ export async function requirePortalRole(requiredRole: PortalRole): Promise<BffSe
   if (!session) {
     redirect('/login');
   }
+  if (session.mustChangePassword) {
+    redirect('/change-password');
+  }
   if (!session.roles.includes(requiredRole)) {
     redirect('/unauthorized');
   }
