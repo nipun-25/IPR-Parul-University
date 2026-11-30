@@ -16,6 +16,7 @@ export const OPERATION_SCOPES = [
   'OP_LEGAL_CLEARANCE',
   'OP_CREATE_PATENT_APPLICATION',
   'OP_ASSIGN_LEGAL_OFFICER',
+  'OP_ADMIN_LEGAL_TAKEOVER',
   'OP_TRANSITION_PATENT_STAGE',
   'OP_ADMIN_MANAGE_USERS'
 ] as const;
@@ -105,8 +106,8 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
   OP_LEGAL_CLEARANCE: {
     scope: 'OP_LEGAL_CLEARANCE',
     permittedMethods: ['POST'],
-    permittedRoles: ['Legal'],
-    description: 'Submit legal search clearance and patentability assessment by legal officer'
+    permittedRoles: ['Legal', 'Administrator'],
+    description: 'Submit legal search clearance and patentability assessment by assigned legal officer or institutional administrator'
   },
   OP_CREATE_PATENT_APPLICATION: {
     scope: 'OP_CREATE_PATENT_APPLICATION',
@@ -118,7 +119,13 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
     scope: 'OP_ASSIGN_LEGAL_OFFICER',
     permittedMethods: ['POST'],
     permittedRoles: ['Administrator'],
-    description: 'Institutional administrative assignment of legal officer to patent application'
+    description: 'Institutional administrative assignment of legal officer to disclosure or patent application'
+  },
+  OP_ADMIN_LEGAL_TAKEOVER: {
+    scope: 'OP_ADMIN_LEGAL_TAKEOVER',
+    permittedMethods: ['POST'],
+    permittedRoles: ['Administrator'],
+    description: 'Institutional administrative legal takeover of a disclosure'
   },
   OP_TRANSITION_PATENT_STAGE: {
     scope: 'OP_TRANSITION_PATENT_STAGE',

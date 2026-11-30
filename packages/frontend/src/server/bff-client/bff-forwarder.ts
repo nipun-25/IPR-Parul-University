@@ -137,6 +137,30 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/legal-clearance`
   },
   {
+    regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/legal-assignment$/,
+    method: 'POST',
+    scope: 'OP_ASSIGN_LEGAL_OFFICER',
+    mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/legal-assignment`
+  },
+  {
+    regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/legal-takeover$/,
+    method: 'POST',
+    scope: 'OP_ADMIN_LEGAL_TAKEOVER',
+    mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/legal-takeover`
+  },
+  {
+    regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/legal-assignment-history$/,
+    method: 'GET',
+    scope: 'OP_VIEW_DISCLOSURE',
+    mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/legal-assignment-history`
+  },
+  {
+    regex: /^\/patents$/,
+    method: 'GET',
+    scope: 'OP_VIEW_DISCLOSURE',
+    mapToBackendPath: () => '/api/v1/patents'
+  },
+  {
     regex: /^\/patents$/,
     method: 'POST',
     scope: 'OP_CREATE_PATENT_APPLICATION',

@@ -20,12 +20,39 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '012_auth_order_and_existence_oracle_remediation.sql',
     '013_self_registration_student_faculty.sql',
     '014_admin_user_mgmt_legal_classification.sql',
-    '015_admin_user_update_safeguards.sql'
+    '015_admin_user_update_safeguards.sql',
+    '016_disclosure_legal_assignments_and_admin_oversight.sql'
   ];
 
-  it('should contain all 15 required migration files in the expected order', () => {
+  it('should contain all 16 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
+  });
+
+  it('016_disclosure_legal_assignments_and_admin_oversight.sql: should enforce partial unique index, Legal assignment scope, and ipr_definer security', () => {
+    const content = fs.readFileSync(
+      path.join(migrationsDir, '016_disclosure_legal_assignments_and_admin_oversight.sql'),
+      'utf-8'
+    );
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    expect(content).toContain('idx_disclosure_legal_assignments_one_active');
+    expect(content).toContain("WHERE status = 'ACTIVE'");
+    for (const fn of [
+      'public.assign_disclosure_legal_v1(JSONB, UUID, UUID, VARCHAR, TEXT)',
+      'public.admin_takeover_disclosure_legal_v1(JSONB, UUID, TEXT)',
+      'public.get_disclosure_legal_assignment_history_v1(JSONB, UUID)',
+      'public.record_legal_clearance_v1(JSONB, UUID, VARCHAR, TEXT)',
+      'public.list_disclosures_v1(JSONB)',
+      'public.get_disclosure_v1(JSONB, UUID)',
+      'public.create_patent_application_v1(JSONB, UUID, UUID)',
+      'public.assign_patent_legal_officer_v1(JSONB, UUID, UUID)',
+      'public.list_patent_applications_v1(JSONB, VARCHAR, UUID, INTEGER, INTEGER)'
+    ]) {
+      expect(content).toContain(`ALTER FUNCTION ${fn} OWNER TO ipr_definer;`);
+      expect(content).toContain(`REVOKE ALL ON FUNCTION ${fn} FROM PUBLIC;`);
+      expect(content).toContain(`GRANT EXECUTE ON FUNCTION ${fn} TO ipr_app;`);
+    }
   });
 
   it('015_admin_user_update_safeguards.sql: should enforce FORBIDDEN_LAST_ADMIN and ipr_definer security', () => {

@@ -34,7 +34,12 @@ import {
   recordLegalClearanceHandler,
   createPatentApplicationHandler,
   recordPatentStageTransitionHandler,
-  getPatentApplicationHandler
+  getPatentApplicationHandler,
+  assignDisclosureLegalHandler,
+  adminTakeoverDisclosureLegalHandler,
+  getDisclosureLegalAssignmentHistoryHandler,
+  assignPatentLegalOfficerHandler,
+  listPatentApplicationsHandler
 } from './controllers/legal.controller.js';
 import {
   getReportingSummaryHandler,
@@ -257,9 +262,14 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   // Reviewer Assignment (Administrator - Gate P2 Stage 2G.4)
   protectedApiRouter.post('/disclosures/:id/assign-reviewer', assignDisclosureReviewerHandler(options?.dbPool));
 
-  // Legal Clearance & Patent Applications (Legal Officer & Administrator - Gate P2 Step 4)
+  // Legal Clearance, Disclosure Legal Assignment/Takeover & Patent Applications
   protectedApiRouter.post('/disclosures/:id/legal-clearance', recordLegalClearanceHandler(options?.dbPool));
+  protectedApiRouter.post('/disclosures/:id/legal-assignment', assignDisclosureLegalHandler(options?.dbPool));
+  protectedApiRouter.post('/disclosures/:id/legal-takeover', adminTakeoverDisclosureLegalHandler(options?.dbPool));
+  protectedApiRouter.get('/disclosures/:id/legal-assignment-history', getDisclosureLegalAssignmentHistoryHandler(options?.dbPool));
+  protectedApiRouter.get('/patents', listPatentApplicationsHandler(options?.dbPool));
   protectedApiRouter.post('/patents', createPatentApplicationHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/assign-legal', assignPatentLegalOfficerHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/stage-transition', recordPatentStageTransitionHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id', getPatentApplicationHandler(options?.dbPool));
 
