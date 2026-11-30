@@ -33,6 +33,7 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     expect(content).toContain('BEGIN;');
     expect(content).toContain('COMMIT;');
     expect(content).toContain('FORBIDDEN_LAST_ADMIN');
+    expect(content).toContain("pg_advisory_xact_lock(hashtext('auth_internal.active_administrators'))");
     expect(content).toContain("'action_type', 'ADMIN_USER_UPDATED'");
     expect(content).toContain("'outcome', 'SUCCESS'");
     expect(content).toContain('ALTER FUNCTION auth_internal.admin_update_user_v1(JSONB, UUID, TEXT[], VARCHAR, VARCHAR) OWNER TO ipr_definer;');
