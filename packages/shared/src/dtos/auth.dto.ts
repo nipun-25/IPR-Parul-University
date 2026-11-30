@@ -65,11 +65,7 @@ export const LoginSchema = z.object({
     .string({ required_error: 'Email is required' })
     .trim()
     .toLowerCase()
-    .email('Invalid email address')
-    .refine(
-      (val) => STUDENT_EMAIL_REGEX.test(val),
-      { message: 'Login is restricted strictly to @paruluniversity.ac.in institutional emails' }
-    ),
+    .email('Invalid email address'),
   password: z
     .string({ required_error: 'Password is required' })
     .min(1, 'Password is required')
@@ -77,6 +73,15 @@ export const LoginSchema = z.object({
 }).strict();
 
 export type LoginDto = z.infer<typeof LoginSchema>;
+
+export const LEGAL_CLASSIFICATIONS = ['INTERNAL', 'EXTERNAL'] as const;
+export type LegalClassification = (typeof LEGAL_CLASSIFICATIONS)[number];
+
+export const ADMIN_PROVISIONABLE_ROLES = ['Student', 'Faculty', 'Legal', 'Administrator'] as const;
+export type AdminProvisionableRole = (typeof ADMIN_PROVISIONABLE_ROLES)[number];
+
+export const ACCOUNT_STATUSES = ['ACTIVE', 'SUSPENDED', 'DEACTIVATED'] as const;
+export type AccountStatus = (typeof ACCOUNT_STATUSES)[number];
 
 export interface SessionResponseDto {
   authenticated: boolean;
@@ -88,6 +93,8 @@ export interface SessionResponseDto {
     email: string;
     fullName: string;
     activeRoles: PortalRole[];
+    legalClassification?: LegalClassification | null;
+    mustChangePassword?: boolean;
   };
 }
 
@@ -125,6 +132,8 @@ export interface UserProfileDto {
   email: string;
   fullName: string;
   activeRoles: PortalRole[];
+  legalClassification?: LegalClassification | null;
+  mustChangePassword?: boolean;
   isActive: boolean;
 }
 
@@ -136,4 +145,115 @@ export interface LoginResponseDto {
 export interface RegisterUserDto {
   inviteToken: string;
   fullName: string;
+}
+
+export const AdminProvisionUserSchema = z.object({
+  email: z
+    .string({ required_error: 'Email is required' })
+    .trim()
+    .toLowerCase()
+    .email('Invalid email address')
+    .max(255, 'Email cannot exceed 255 characters'),
+  fullName: z
+    .string({ required_error: 'Full name is required' })
+    .trim()
+    .min(2, 'Full name must be at least 2 characters')
+    .max(255, 'Full name cannot exceed 255 characters'),
+  temporaryPassword: z
+    .string({ required_error: 'Temporary password is required' })
+    .min(8, 'Temporary password must be between 8 and 128 characters')
+    .max(128, 'Temporary password must be between 8 and 128 characters')
+    .regex(
+      PASSWORD_REGEX,
+      'Temporary password must include at least one uppercase letter, one lowercase letter, and one number or symbol'
+    ),
+  roles: z
+    .array(z.enum(ADMIN_PROVISIONABLE_ROLES))
+    .min(1, 'At least one institutional role is required'),
+  legalClassification: z.enum(LEGAL_CLASSIFICATIONS).nullable().optional()
+}).strict().superRefine((data, ctx) => {
+  const isLegal = data.roles.includes('Legal');
+  if (isLegal) {
+    if (!data.legalClassification) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Legal accounts require legalClassification (INTERNAL or EXTERNAL)',
+        path: ['legalClassification']
+      });
+    }
+  } else if (data.legalClassification !== undefined && data.legalClassification !== null) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Non-Legal accounts must not specify legalClassification',
+      path: ['legalClassification']
+    });
+  }
+
+  const isExternalLegal = isLegal && data.legalClassification === 'EXTERNAL';
+  if (!isExternalLegal && !STUDENT_EMAIL_REGEX.test(data.email)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Internal accounts require a valid @paruluniversity.ac.in email address',
+      path: ['email']
+    });
+  }
+});
+
+export type AdminProvisionUserDto = z.infer<typeof AdminProvisionUserSchema>;
+
+export const AdminUpdateUserSchema = z.object({
+  roles: z
+    .array(z.enum(ADMIN_PROVISIONABLE_ROLES))
+    .min(1, 'At least one institutional role is required')
+    .optional(),
+  legalClassification: z.enum(LEGAL_CLASSIFICATIONS).nullable().optional(),
+  status: z.enum(ACCOUNT_STATUSES).optional()
+}).strict().refine(
+  (data) => data.roles !== undefined || data.legalClassification !== undefined || data.status !== undefined,
+  { message: 'At least one field (roles, legalClassification, or status) must be provided' }
+);
+
+export type AdminUpdateUserDto = z.infer<typeof AdminUpdateUserSchema>;
+
+export interface AdminUserListItemDto {
+  id: string;
+  email: string;
+  fullName: string;
+  roles: PortalRole[];
+  legalClassification: LegalClassification | null;
+  status: AccountStatus;
+  mustChangePassword: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminProvisionUserResponseDto {
+  success: boolean;
+  userId: string;
+  mustChangePassword: boolean;
+  message: string;
+}
+
+export const ChangePasswordSchema = z.object({
+  currentPassword: z
+    .string({ required_error: 'Current password is required' })
+    .min(1, 'Current password is required')
+    .max(128, 'Password cannot exceed 128 characters'),
+  newPassword: z
+    .string({ required_error: 'New password is required' })
+    .min(8, 'Password must be between 8 and 128 characters')
+    .max(128, 'Password must be between 8 and 128 characters')
+    .regex(
+      PASSWORD_REGEX,
+      'Password must include at least one uppercase letter, one lowercase letter, and one number or symbol'
+    )
+}).strict();
+
+export type ChangePasswordDto = z.infer<typeof ChangePasswordSchema>;
+
+export interface ChangePasswordResponseDto {
+  success: boolean;
+  message: string;
+  user: UserProfileDto;
+  csrfToken: string;
 }

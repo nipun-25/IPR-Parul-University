@@ -342,4 +342,80 @@ describe('Next.js BFF Security Boundary & Forwarder (Gate A2)', () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
   });
+
+  describe('Admin User Management & Mandatory Password Change Enforcement', () => {
+    it('forwards GET /admin/users and POST /admin/users with OP_ADMIN_MANAGE_USERS for Administrator', async () => {
+      const adminProvider = {
+        getSession: vi.fn().mockResolvedValue({
+          actorId: 'admin-actor-1',
+          roles: ['Administrator' as const],
+          legalClassification: null,
+          mustChangePassword: false,
+          sessionId: mockSession.sessionId,
+          expiresAt: mockSession.expiresAt
+        })
+      };
+      const localFetchMock = vi.fn().mockImplementation(
+        () => Promise.resolve(new Response(JSON.stringify({ success: true, users: [] }), { status: 200 }))
+      );
+      vi.stubGlobal('fetch', localFetchMock);
+
+      const adminForwarder = new BffForwarder({
+        backendOrigin: 'http://localhost:4000',
+        sharedSecretHex: secretHex,
+        csrfSecret,
+        sessionProvider: adminProvider
+      });
+
+      const getRes = await adminForwarder.forwardRequest(
+        new Request('http://localhost:3000/api/bff/admin/users?role=Legal', { method: 'GET' }),
+        '/admin/users'
+      );
+      expect(getRes.status).toBe(200);
+      expect(localFetchMock.mock.calls[0][1].headers['X-BFF-Operation-Scope']).toBe('OP_ADMIN_MANAGE_USERS');
+
+      const csrfToken = generateCsrfToken(mockSession.sessionId, csrfSecret);
+      const postRes = await adminForwarder.forwardRequest(
+        new Request('http://localhost:3000/api/bff/admin/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+          body: JSON.stringify({ email: 'counsel@lawfirm.com' })
+        }),
+        '/admin/users'
+      );
+      expect(postRes.status).toBe(200);
+      expect(localFetchMock.mock.calls[1][1].headers['X-BFF-Operation-Scope']).toBe('OP_ADMIN_MANAGE_USERS');
+    });
+
+    it('rejects protected BFF requests with 403 PASSWORD_CHANGE_REQUIRED when mustChangePassword is true', async () => {
+      const tempProvider = {
+        getSession: vi.fn().mockResolvedValue({
+          actorId: 'legal-actor-1',
+          roles: ['Legal' as const],
+          legalClassification: 'EXTERNAL' as const,
+          mustChangePassword: true,
+          sessionId: mockSession.sessionId,
+          expiresAt: mockSession.expiresAt
+        })
+      };
+      const localFetchMock = vi.fn();
+      vi.stubGlobal('fetch', localFetchMock);
+
+      const tempForwarder = new BffForwarder({
+        backendOrigin: 'http://localhost:4000',
+        sharedSecretHex: secretHex,
+        csrfSecret,
+        sessionProvider: tempProvider
+      });
+
+      const res = await tempForwarder.forwardRequest(
+        new Request('http://localhost:3000/api/bff/disclosures', { method: 'GET' }),
+        '/disclosures'
+      );
+      expect(res.status).toBe(403);
+      const body = await res.json();
+      expect(body.code).toBe('PASSWORD_CHANGE_REQUIRED');
+      expect(localFetchMock).not.toHaveBeenCalled();
+    });
+  });
 });

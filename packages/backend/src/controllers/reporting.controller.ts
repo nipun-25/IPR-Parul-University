@@ -2,7 +2,11 @@ import type { Request, Response, NextFunction } from 'express';
 import type { Pool } from 'pg';
 import type { DisclosureListItemDto, ReportingSummaryDto } from '@ipr/shared';
 import { AppError } from '../middleware/error-handler.middleware.js';
-import { isDatabaseUnavailable } from '../utils/db-error.util.js';
+import {
+  isDatabaseUnavailable,
+  isPasswordChangeRequired,
+  createPasswordChangeRequiredError
+} from '../utils/db-error.util.js';
 
 function escapeCsvField(value: unknown): string {
   if (value === null || value === undefined) {
@@ -88,6 +92,10 @@ export function getReportingSummaryHandler(dbPool?: Pool) {
     } catch (err: unknown) {
       const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
       const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
@@ -220,6 +228,10 @@ export function exportDisclosuresCsvHandler(dbPool?: Pool) {
     } catch (err: unknown) {
       const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
       const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({

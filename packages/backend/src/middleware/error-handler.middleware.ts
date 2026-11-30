@@ -54,12 +54,18 @@ export function globalErrorHandler(
   let detail = 'An unexpected internal error occurred.';
 
   const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
+  const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
 
   if (err instanceof AppError) {
     status = err.statusCode;
     code = err.code;
     title = err.title;
     detail = err.detail;
+  } else if (errRecord.code === 'PASSWORD_CHANGE_REQUIRED' || errMsg.includes('PASSWORD_CHANGE_REQUIRED')) {
+    status = 403;
+    code = 'PASSWORD_CHANGE_REQUIRED';
+    title = 'Password Change Required';
+    detail = 'You must change your temporary password before accessing protected operations.';
   } else if (typeof errRecord.code === 'string' && KNOWN_SQLSTATE_MAP[errRecord.code]) {
     const mapped = KNOWN_SQLSTATE_MAP[errRecord.code];
     status = mapped.status;

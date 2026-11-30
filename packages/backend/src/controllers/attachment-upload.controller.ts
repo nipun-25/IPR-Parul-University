@@ -4,7 +4,11 @@ import { Request, Response, NextFunction } from 'express';
 import type { Pool } from 'pg';
 import type { IQuarantineStorageAdapter } from '@ipr/shared';
 import { AppError } from '../middleware/error-handler.middleware.js';
-import { isDatabaseUnavailable } from '../utils/db-error.util.js';
+import {
+  isDatabaseUnavailable,
+  isPasswordChangeRequired,
+  createPasswordChangeRequiredError
+} from '../utils/db-error.util.js';
 import { AntivirusScannerService } from '../services/scanner.service.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -137,6 +141,10 @@ export function uploadAttachmentContentHandler(
 
         const errRecord = (typeof dbErr === 'object' && dbErr !== null) ? (dbErr as Record<string, unknown>) : {};
         const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
+
+        if (isPasswordChangeRequired(dbErr)) {
+          throw createPasswordChangeRequiredError();
+        }
 
         if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
           throw new AppError({
@@ -357,6 +365,10 @@ export function abandonAttachmentHandler(
       } catch (dbErr: unknown) {
         const errRecord = (typeof dbErr === 'object' && dbErr !== null) ? (dbErr as Record<string, unknown>) : {};
         const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
+
+        if (isPasswordChangeRequired(dbErr)) {
+          throw createPasswordChangeRequiredError();
+        }
 
         if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
           throw new AppError({

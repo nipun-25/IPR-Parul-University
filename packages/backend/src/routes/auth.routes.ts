@@ -8,7 +8,8 @@ import {
   resendVerificationHandler,
   loginHandler,
   sessionHandler,
-  logoutHandler
+  logoutHandler,
+  changePasswordHandler
 } from '../controllers/auth.controller.js';
 import { createCsrfBootstrapHandler } from '../controllers/csrf.controller.js';
 import { createRateLimiter } from '../middleware/rate-limiter.middleware.js';
@@ -128,6 +129,13 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     originValidator,
     preAuthCsrfMiddleware,
     logoutHandler(options.dbPool, options.authService, options.isProduction ?? false)
+  );
+
+  router.post(
+    '/change-password',
+    originValidator,
+    loginRateLimiter,
+    changePasswordHandler(options.dbPool, options.authService, options.csrfSecret, options.isProduction ?? false)
   );
 
   return router;

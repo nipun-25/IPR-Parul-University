@@ -12,7 +12,11 @@ import {
   AttachmentItemDto
 } from '@ipr/shared';
 import { AppError } from '../middleware/error-handler.middleware.js';
-import { isDatabaseUnavailable } from '../utils/db-error.util.js';
+import {
+  isDatabaseUnavailable,
+  isPasswordChangeRequired,
+  createPasswordChangeRequiredError
+} from '../utils/db-error.util.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -109,6 +113,10 @@ export function getDisclosureHandler(dbPool?: Pool) {
           title: 'Resource Not Found',
           detail: `Disclosure "${req.params.id}" does not exist.`
         }));
+      }
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
       }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
@@ -220,6 +228,10 @@ export function listDisclosuresHandler(dbPool?: Pool) {
       const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
       const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
 
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
+
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
           statusCode: 403,
@@ -307,6 +319,10 @@ export function getDisclosureConsentsHandler(dbPool?: Pool) {
         }));
       }
 
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
+
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
           statusCode: 403,
@@ -391,6 +407,10 @@ export function getDisclosureAttachmentsHandler(dbPool?: Pool) {
         }));
       }
 
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
+
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
           statusCode: 403,
@@ -472,6 +492,10 @@ export function createAttachmentHandler(dbPool?: Pool) {
     } catch (err: unknown) {
       const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
       const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
@@ -589,6 +613,10 @@ export function createConsentRequestHandler(dbPool?: Pool) {
         }));
       }
 
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
+
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
           statusCode: 403,
@@ -670,6 +698,10 @@ export function revokeConsentHandler(dbPool?: Pool) {
     } catch (err: unknown) {
       const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
       const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
@@ -753,6 +785,10 @@ export function cancelConsentInvitationHandler(dbPool?: Pool) {
     } catch (err: unknown) {
       const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
       const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
@@ -838,6 +874,10 @@ export function verifyConsentHandler(dbPool?: Pool) {
     } catch (err: unknown) {
       const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
       const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
@@ -964,6 +1004,10 @@ export function assignDisclosureReviewerHandler(dbPool?: Pool) {
 
       const errRecord = (typeof err === 'object' && err !== null) ? (err as Record<string, unknown>) : {};
       const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         const isTargetReviewer = errMsg.includes('Reviewer') && (errMsg.includes('does not possess') || errMsg.includes('role'));

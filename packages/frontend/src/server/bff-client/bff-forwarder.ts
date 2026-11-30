@@ -171,6 +171,24 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     method: 'GET',
     scope: 'OP_VIEW_DISCLOSURE',
     mapToBackendPath: () => '/api/v1/reports/export/disclosures.csv'
+  },
+  {
+    regex: /^\/admin\/users$/,
+    method: 'GET',
+    scope: 'OP_ADMIN_MANAGE_USERS',
+    mapToBackendPath: () => '/api/v1/admin/users'
+  },
+  {
+    regex: /^\/admin\/users$/,
+    method: 'POST',
+    scope: 'OP_ADMIN_MANAGE_USERS',
+    mapToBackendPath: () => '/api/v1/admin/users'
+  },
+  {
+    regex: /^\/admin\/users\/([a-zA-Z0-9-]+)$/,
+    method: 'PATCH',
+    scope: 'OP_ADMIN_MANAGE_USERS',
+    mapToBackendPath: (m) => `/api/v1/admin/users/${m[1]}`
   }
 ];
 
@@ -262,6 +280,16 @@ export class BffForwarder {
         'UNAUTHENTICATED',
         'Authentication Required',
         'No valid active session found. Please log in.',
+        url.pathname
+      );
+    }
+
+    if (session.mustChangePassword) {
+      return createProblemResponse(
+        403,
+        'PASSWORD_CHANGE_REQUIRED',
+        'Password Change Required',
+        'You must change your temporary password before accessing protected operations.',
         url.pathname
       );
     }

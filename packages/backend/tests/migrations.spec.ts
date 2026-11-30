@@ -18,12 +18,33 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '010_disclosure_queries.sql',
     '011_consent_and_attachment_remediation.sql',
     '012_auth_order_and_existence_oracle_remediation.sql',
-    '013_self_registration_student_faculty.sql'
+    '013_self_registration_student_faculty.sql',
+    '014_admin_user_mgmt_legal_classification.sql'
   ];
 
-  it('should contain all 13 required migration files in the expected order', () => {
+  it('should contain all 14 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
+  });
+
+  it('014_admin_user_mgmt_legal_classification.sql: should enforce legal_classification, must_change_password, and ipr_definer security', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '014_admin_user_mgmt_legal_classification.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    expect(content).toContain('chk_portal_users_legal_classification');
+    expect(content).toContain('must_change_password BOOLEAN NOT NULL DEFAULT FALSE');
+    expect(content).toContain('PASSWORD_CHANGE_REQUIRED');
+    for (const fn of [
+      'auth_internal.list_portal_users_v1(JSONB, TEXT, VARCHAR, VARCHAR, INTEGER, INTEGER)',
+      'auth_internal.admin_provision_user_v1(JSONB, VARCHAR, VARCHAR, TEXT, TEXT[], VARCHAR)',
+      'auth_internal.admin_update_user_v1(JSONB, UUID, TEXT[], VARCHAR, VARCHAR)',
+      'auth_internal.change_password_v1(UUID, TEXT)'
+    ]) {
+      expect(content).toContain(`ALTER FUNCTION ${fn} OWNER TO ipr_definer;`);
+      expect(content).toContain(`REVOKE ALL ON FUNCTION ${fn} FROM PUBLIC;`);
+      expect(content).toContain(`GRANT EXECUTE ON FUNCTION ${fn} TO ipr_app;`);
+    }
+    expect(content).toContain('REVOKE CREATE ON SCHEMA auth_internal FROM ipr_definer;');
   });
 
   it('013_self_registration_student_faculty.sql: should restrict self-registration to Student/Faculty with ipr_definer security', () => {

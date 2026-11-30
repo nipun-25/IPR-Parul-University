@@ -1,8 +1,10 @@
-import { PortalRole } from '@ipr/shared';
+import { PortalRole, LegalClassification } from '@ipr/shared';
 
 export interface BffSession {
   readonly actorId: string;
   readonly roles: readonly PortalRole[];
+  readonly legalClassification?: LegalClassification | null;
+  readonly mustChangePassword?: boolean;
   readonly sessionId: string;
   readonly expiresAt: Date;
 }

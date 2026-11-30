@@ -6,7 +6,11 @@ import {
   RecordPatentStageTransitionSchema
 } from '@ipr/shared';
 import { AppError } from '../middleware/error-handler.middleware.js';
-import { isDatabaseUnavailable } from '../utils/db-error.util.js';
+import {
+  isDatabaseUnavailable,
+  isPasswordChangeRequired,
+  createPasswordChangeRequiredError
+} from '../utils/db-error.util.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -105,6 +109,10 @@ export function recordLegalClearanceHandler(dbPool?: Pool) {
             detail: errMsg
           })
         );
+      }
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
       }
 
       if (
@@ -227,6 +235,10 @@ export function createPatentApplicationHandler(dbPool?: Pool) {
             detail: errMsg
           })
         );
+      }
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
       }
 
       if (
@@ -358,6 +370,10 @@ export function recordPatentStageTransitionHandler(dbPool?: Pool) {
         );
       }
 
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
+      }
+
       if (
         errMsg.includes('FORBIDDEN') ||
         errRecord.code === '42501' ||
@@ -461,6 +477,10 @@ export function getPatentApplicationHandler(dbPool?: Pool) {
             detail: `Patent application "${req.params.id}" does not exist.`
           })
         );
+      }
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
       }
 
       if (

@@ -40,6 +40,11 @@ import {
   getReportingSummaryHandler,
   exportDisclosuresCsvHandler
 } from './controllers/reporting.controller.js';
+import {
+  listPortalUsersHandler,
+  adminProvisionUserHandler,
+  adminUpdateUserHandler
+} from './controllers/admin.controller.js';
 import { AntivirusScannerService } from './services/scanner.service.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { EmailService } from './services/email.service.js';
@@ -261,6 +266,11 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   // Reporting & Role-Enforced CSV Export (Gate P2 Step 5)
   protectedApiRouter.get('/reports/summary', getReportingSummaryHandler(options?.dbPool));
   protectedApiRouter.get('/reports/export/disclosures.csv', exportDisclosuresCsvHandler(options?.dbPool));
+
+  // Administrator User Management (Migration 014)
+  protectedApiRouter.get('/admin/users', listPortalUsersHandler(options?.dbPool));
+  protectedApiRouter.post('/admin/users', adminProvisionUserHandler(options?.dbPool, options?.authService));
+  protectedApiRouter.patch('/admin/users/:id', adminUpdateUserHandler(options?.dbPool));
 
   // Public Authentication Endpoints (Registration & Email Verification - Gate P2 Stage 2F)
   let csrfSecret: string;

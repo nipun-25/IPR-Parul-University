@@ -451,7 +451,8 @@ describe('Stage 2G.3 — Complete Student Portal End-to-End Workflow & Business 
       const csrfToken = csrfRes.body.csrfToken;
       const csrfCookie = csrfRes.headers['set-cookie']?.[0] || '';
 
-      // 1. External email domains are strictly barred by LoginSchema (400 SCHEMA_VALIDATION_FAILED)
+      // 1. External inventors without provisioned credentials are rejected at authentication (401 INVALID_CREDENTIALS)
+      mockPool.query.mockResolvedValueOnce({ rows: [] }); // get_login_credentials_v1 returns empty
       const externalDomainRes = await request(app)
         .post('/api/v1/auth/login')
         .set('Origin', 'http://localhost:3000')
@@ -462,9 +463,8 @@ describe('Stage 2G.3 — Complete Student Portal End-to-End Workflow & Business 
           password: 'ExternalPassword123!'
         });
 
-      expect(externalDomainRes.status).toBe(400);
-      expect(externalDomainRes.body.code).toBe('SCHEMA_VALIDATION_FAILED');
-      expect(externalDomainRes.body.invalidParams?.[0]?.reason).toContain('@paruluniversity.ac.in');
+      expect(externalDomainRes.status).toBe(401);
+      expect(externalDomainRes.body.code).toBe('INVALID_CREDENTIALS');
 
       // 2. Even with institutional format, external inventors lack portal accounts in portal_users (401 INVALID_CREDENTIALS)
       mockPool.query.mockResolvedValueOnce({ rows: [] }); // get_login_credentials_v1 returns empty

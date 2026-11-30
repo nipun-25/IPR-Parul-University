@@ -2,7 +2,11 @@ import { Request, Response, NextFunction } from 'express';
 import type { Pool } from 'pg';
 import { CreateDraftDisclosureSchema, UpdateDraftDisclosureSchema, SubmitDisclosureSchema } from '@ipr/shared';
 import { AppError } from '../middleware/error-handler.middleware.js';
-import { isDatabaseUnavailable } from '../utils/db-error.util.js';
+import {
+  isDatabaseUnavailable,
+  isPasswordChangeRequired,
+  createPasswordChangeRequiredError
+} from '../utils/db-error.util.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -148,6 +152,10 @@ export function updateDraftHandler(dbPool?: Pool) {
           title: 'Invalid Workflow State',
           detail: errMsg || 'Only DRAFT disclosures can be updated.'
         }));
+      }
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
       }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
@@ -303,6 +311,10 @@ export function submitDraftHandler(dbPool?: Pool) {
           title: 'Validation Failed',
           detail: errMsg || 'Submission validation requirements were not met.'
         }));
+      }
+
+      if (isPasswordChangeRequired(err)) {
+        return next(createPasswordChangeRequiredError());
       }
 
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {

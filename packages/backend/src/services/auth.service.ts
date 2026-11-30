@@ -12,6 +12,8 @@ import {
   UserProfileDto,
   SessionResponseDto,
   PortalRole,
+  LegalClassification,
+  ChangePasswordDto,
   computeSha256,
   generateCsrfToken
 } from '@ipr/shared';
@@ -314,10 +316,12 @@ export class AuthService {
       email: string;
       full_name: string;
       roles: string[];
+      legal_classification: LegalClassification | null;
       account_status: string;
       password_hash: string;
       failed_login_attempts: number;
       locked_until: string | null;
+      must_change_password: boolean;
     } | null = null;
 
     try {
@@ -326,12 +330,14 @@ export class AuthService {
         email: string;
         full_name: string;
         roles: string[];
+        legal_classification: LegalClassification | null;
         account_status: string;
         password_hash: string;
         failed_login_attempts: number;
         locked_until: string | null;
+        must_change_password: boolean;
       }>(
-        'SELECT user_id, email, full_name, roles, account_status, password_hash, failed_login_attempts, locked_until FROM auth_internal.get_login_credentials_v1($1::varchar)',
+        'SELECT user_id, email, full_name, roles, legal_classification, account_status, password_hash, failed_login_attempts, locked_until, must_change_password FROM auth_internal.get_login_credentials_v1($1::varchar)',
         [normalizedEmail]
       );
       userRow = result.rows[0] ?? null;
@@ -451,6 +457,8 @@ export class AuthService {
         email: userRow.email,
         fullName: userRow.full_name,
         activeRoles: userRow.roles as PortalRole[],
+        legalClassification: userRow.legal_classification ?? null,
+        mustChangePassword: Boolean(userRow.must_change_password),
         isActive: true
       },
       rawSessionToken,
@@ -481,9 +489,11 @@ export class AuthService {
         email: string;
         full_name: string;
         roles: string[];
+        legal_classification: LegalClassification | null;
+        must_change_password: boolean;
         expires_at: string;
       }>(
-        'SELECT session_id, user_id, email, full_name, roles, expires_at FROM auth_internal.validate_user_session_v1($1::varchar)',
+        'SELECT session_id, user_id, email, full_name, roles, legal_classification, must_change_password, expires_at FROM auth_internal.validate_user_session_v1($1::varchar)',
         [sessionTokenHash]
       );
 
@@ -503,7 +513,9 @@ export class AuthService {
           id: row.user_id,
           email: row.email,
           fullName: row.full_name,
-          activeRoles: row.roles as PortalRole[]
+          activeRoles: row.roles as PortalRole[],
+          legalClassification: row.legal_classification ?? null,
+          mustChangePassword: Boolean(row.must_change_password)
         }
       };
     } catch (err: unknown) {
@@ -544,6 +556,141 @@ export class AuthService {
         });
       }
       logger.error({ err }, 'Failed to revoke session during logout');
+    }
+  }
+
+  /**
+   * Changes the authenticated user's password (including mandatory first-login temporary password change):
+   * 1. Verifies current/temporary password via Argon2id.
+   * 2. Rejects reuse of the current/temporary password.
+   * 3. Hashes new password with Argon2id and clears must_change_password in PostgreSQL.
+   * 4. Revokes all prior sessions and issues a fresh rotated session + CSRF token.
+   */
+  public async changePassword(
+    dbPool: Pool,
+    userId: string,
+    userEmail: string,
+    dto: ChangePasswordDto,
+    csrfSecret: string
+  ): Promise<{
+    user: UserProfileDto;
+    rawSessionToken: string;
+    sessionExpiresAt: Date;
+    csrfToken: string;
+  }> {
+    let credRow: {
+      user_id: string;
+      email: string;
+      full_name: string;
+      roles: string[];
+      legal_classification: LegalClassification | null;
+      account_status: string;
+      password_hash: string;
+    } | null = null;
+
+    try {
+      const result = await dbPool.query<{
+        user_id: string;
+        email: string;
+        full_name: string;
+        roles: string[];
+        legal_classification: LegalClassification | null;
+        account_status: string;
+        password_hash: string;
+      }>(
+        'SELECT user_id, email, full_name, roles, legal_classification, account_status, password_hash FROM auth_internal.get_login_credentials_v1($1::varchar)',
+        [userEmail.trim().toLowerCase()]
+      );
+      credRow = result.rows[0] ?? null;
+    } catch (err: unknown) {
+      if (isDatabaseUnavailable(err)) {
+        throw new AppError({
+          statusCode: 503,
+          code: 'DATABASE_UNAVAILABLE',
+          title: 'Database Unavailable',
+          detail: 'Database connection failed or service is temporarily unavailable.'
+        });
+      }
+      throw err;
+    }
+
+    if (!credRow || credRow.user_id !== userId || credRow.account_status !== 'ACTIVE') {
+      throw new AppError({
+        statusCode: 401,
+        code: 'UNAUTHENTICATED',
+        title: 'Authentication Required',
+        detail: 'Active authenticated account is required to change password.'
+      });
+    }
+
+    const isCurrentValid = await argon2.verify(credRow.password_hash, dto.currentPassword);
+    if (!isCurrentValid) {
+      throw new AppError({
+        statusCode: 401,
+        code: 'INVALID_CURRENT_PASSWORD',
+        title: 'Invalid Current Password',
+        detail: 'The supplied current or temporary password is incorrect.'
+      });
+    }
+
+    const isReuse = dto.newPassword === dto.currentPassword || (await argon2.verify(credRow.password_hash, dto.newPassword));
+    if (isReuse) {
+      throw new AppError({
+        statusCode: 400,
+        code: 'PASSWORD_REUSE_FORBIDDEN',
+        title: 'Password Reuse Not Allowed',
+        detail: 'New password must be different from your current or temporary password.'
+      });
+    }
+
+    const newPasswordHash = await this.hashPassword(dto.newPassword);
+
+    try {
+      await dbPool.query(
+        'SELECT auth_internal.change_password_v1($1::uuid, $2::text)',
+        [userId, newPasswordHash]
+      );
+
+      const rawSessionToken = crypto.randomBytes(32).toString('hex');
+      const sessionTokenHash = computeSha256(rawSessionToken);
+      const sessionExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      const sessionRes = await dbPool.query<{ session_id: string }>(
+        'SELECT auth_internal.create_user_session_v1($1::uuid, $2::varchar, $3::timestamptz) AS session_id',
+        [userId, sessionTokenHash, sessionExpiresAt]
+      );
+      const sessionId = sessionRes.rows[0]?.session_id;
+      if (!sessionId) {
+        throw new Error('Database gateway did not return rotated session ID');
+      }
+
+      const csrfToken = generateCsrfToken(sessionId, csrfSecret);
+
+      return {
+        user: {
+          id: credRow.user_id,
+          puUid: credRow.user_id,
+          email: credRow.email,
+          fullName: credRow.full_name,
+          activeRoles: credRow.roles as PortalRole[],
+          legalClassification: credRow.legal_classification ?? null,
+          mustChangePassword: false,
+          isActive: true
+        },
+        rawSessionToken,
+        sessionExpiresAt,
+        csrfToken
+      };
+    } catch (err: unknown) {
+      if (isDatabaseUnavailable(err)) {
+        throw new AppError({
+          statusCode: 503,
+          code: 'DATABASE_UNAVAILABLE',
+          title: 'Database Unavailable',
+          detail: 'Database connection failed or service is temporarily unavailable.'
+        });
+      }
+      throw err;
     }
   }
 }

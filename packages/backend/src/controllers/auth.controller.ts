@@ -5,7 +5,9 @@ import {
   VerifyEmailSchema,
   ResendVerificationEmailSchema,
   LoginSchema,
-  parseCookies
+  ChangePasswordSchema,
+  parseCookies,
+  verifyCsrfToken
 } from '@ipr/shared';
 import { AppError } from '../middleware/error-handler.middleware.js';
 import { AuthService } from '../services/auth.service.js';
@@ -255,6 +257,92 @@ export function logoutHandler(
       res.status(200).json({
         success: true,
         message: 'Logged out successfully.'
+      });
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+export function changePasswordHandler(
+  dbPool?: Pool,
+  authService: AuthService = new AuthService(),
+  csrfSecret?: string,
+  isProduction: boolean = false
+) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!dbPool) {
+        throw new AppError({
+          statusCode: 503,
+          code: 'DATABASE_UNAVAILABLE',
+          title: 'Database Unavailable',
+          detail: 'Database connection pool is not configured.'
+        });
+      }
+
+      if (!csrfSecret) {
+        throw new AppError({
+          statusCode: 500,
+          code: 'INTERNAL_SERVER_ERROR',
+          title: 'Security Configuration Error',
+          detail: 'CSRF secret is not configured.'
+        });
+      }
+
+      const cookies = parseCookies(req.headers.cookie);
+      const sessionToken = cookies[SESSION_COOKIE_NAME];
+      if (!sessionToken) {
+        throw new AppError({
+          statusCode: 401,
+          code: 'UNAUTHENTICATED',
+          title: 'Authentication Required',
+          detail: 'Active session cookie is required to change password.'
+        });
+      }
+
+      const session = await authService.validateSession(dbPool, sessionToken, csrfSecret);
+      if (!session) {
+        clearSessionCookie(res, isProduction);
+        throw new AppError({
+          statusCode: 401,
+          code: 'UNAUTHENTICATED',
+          title: 'Session Invalid',
+          detail: 'Session is invalid or has expired.'
+        });
+      }
+
+      const csrfHeader = req.headers['x-csrf-token'];
+      const csrfTokenValue = typeof csrfHeader === 'string' ? csrfHeader.trim() : '';
+      if (!csrfTokenValue || !verifyCsrfToken(csrfTokenValue, session.sessionId, csrfSecret)) {
+        throw new AppError({
+          statusCode: 403,
+          code: 'CSRF_TOKEN_INVALID',
+          title: 'Invalid CSRF Token',
+          detail: 'A valid session-bound X-CSRF-Token header is required.'
+        });
+      }
+
+      const parseResult = ChangePasswordSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        throw parseResult.error;
+      }
+
+      const result = await authService.changePassword(
+        dbPool,
+        session.user.id,
+        session.user.email,
+        parseResult.data,
+        csrfSecret
+      );
+
+      setSessionCookie(res, result.rawSessionToken, isProduction, result.sessionExpiresAt);
+
+      res.status(200).json({
+        success: true,
+        message: 'Password updated successfully.',
+        user: result.user,
+        csrfToken: result.csrfToken
       });
     } catch (err) {
       next(err);

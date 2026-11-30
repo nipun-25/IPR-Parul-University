@@ -59,6 +59,8 @@ export class CookieSessionProvider implements ISessionProvider {
       return {
         actorId: data.user.id,
         roles: (data.user.activeRoles || []) as readonly PortalRole[],
+        legalClassification: data.user.legalClassification ?? null,
+        mustChangePassword: Boolean(data.user.mustChangePassword),
         sessionId: data.sessionId,
         expiresAt: new Date(data.expiresAt)
       };

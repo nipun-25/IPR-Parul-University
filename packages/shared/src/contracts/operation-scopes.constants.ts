@@ -16,7 +16,8 @@ export const OPERATION_SCOPES = [
   'OP_LEGAL_CLEARANCE',
   'OP_CREATE_PATENT_APPLICATION',
   'OP_ASSIGN_LEGAL_OFFICER',
-  'OP_TRANSITION_PATENT_STAGE'
+  'OP_TRANSITION_PATENT_STAGE',
+  'OP_ADMIN_MANAGE_USERS'
 ] as const;
 
 export type OperationScope = (typeof OPERATION_SCOPES)[number];
@@ -124,6 +125,12 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
     permittedMethods: ['POST'],
     permittedRoles: ['Legal', 'Administrator'],
     description: 'Transition patent application through formal prosecution lifecycle stages by assigned legal officer or institutional administrator'
+  },
+  OP_ADMIN_MANAGE_USERS: {
+    scope: 'OP_ADMIN_MANAGE_USERS',
+    permittedMethods: ['GET', 'POST', 'PATCH'],
+    permittedRoles: ['Administrator'],
+    description: 'Institutional administrative user directory listing, provisioning, role/classification updates, and account status management'
   }
 };
 
