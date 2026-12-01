@@ -5,7 +5,8 @@ export interface ProvisionalPIDCSInventor {
   readonly externalEmail: string | null;
   readonly externalOrganization: string | null;
   readonly isPrimary: boolean;
-  readonly shareBasisPoints: number; // 0..10000 basis points for draft; 1..10000 for submission
+  /** Legacy ownership metadata; not collected or required by the Student Disclosure Form. */
+  readonly shareBasisPoints?: number;
 }
 
 export interface ProvisionalPIDCSAttachment {

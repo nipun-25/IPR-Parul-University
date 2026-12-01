@@ -14,8 +14,9 @@ export const ProvisionalPIDCSInventorSchema = z.object({
   externalEmail: z.string().email().nullable(),
   externalOrganization: z.string().min(1).max(255).nullable(),
   isPrimary: z.boolean(),
-  // Drafts permit 0 for unallocated inventors; final submission enforces >= 1
-  shareBasisPoints: z.number().int().min(0).max(10000)
+  // Ownership shares are not part of the Student Disclosure Form workflow.
+  // Keep the field optional so previously stored snapshots remain readable.
+  shareBasisPoints: z.number().int().min(0).max(10000).optional()
 }).refine((inv) => {
   // Exactly-one identity mode: internal or external
   const isInternal = inv.portalUserId !== null && inv.externalName === null && inv.externalEmail === null && inv.externalOrganization === null;
@@ -64,19 +65,10 @@ function validateSingleInternalPrimary(data: { inventors: Array<z.infer<typeof P
 }
 
 /**
- * Draft Save Snapshot Schema:
- * Permits intermediate/incomplete share allocations (< 10,000 basis points),
- * but forbids over-allocation (> 10,000 basis points).
- * Strictly enforces mutual exclusivity, duplicate prevention, and internal primary inventor.
+ * Draft Save Snapshot Schema. Ownership shares are intentionally not part of
+ * the approved Student Disclosure Form contract.
  */
 export const ProvisionalPIDCSDraftSnapshotSchema = z.object(basePIDCSSchemaShape)
-  .refine((data) => {
-    const totalShares = data.inventors.reduce((sum, inv) => sum + inv.shareBasisPoints, 0);
-    return totalShares <= 10000;
-  }, {
-    message: 'Total inventor shares in a draft cannot exceed 10,000 basis points',
-    path: ['inventors']
-  })
   .refine(validateNoDuplicateInventors, {
     message: 'Duplicate inventors detected in disclosure roster',
     path: ['inventors']
@@ -87,26 +79,10 @@ export const ProvisionalPIDCSDraftSnapshotSchema = z.object(basePIDCSSchemaShape
   });
 
 /**
- * Final Submission Snapshot Schema:
- * Strictly enforces that every inventor has at least 1 basis point (min >= 1),
- * and the sum of all shares equals exactly 10,000 basis points (100.00%).
- * Strictly enforces mutual exclusivity, duplicate prevention, and internal primary inventor.
+ * Final Submission Snapshot Schema. It preserves inventor identity and primary
+ * inventor invariants without requiring ownership allocations.
  */
 export const ProvisionalPIDCSSubmissionSnapshotSchema = z.object(basePIDCSSchemaShape)
-  .refine((data) => {
-    // Every inventor must have at least 1 basis point upon submission
-    return data.inventors.every((inv) => inv.shareBasisPoints >= 1);
-  }, {
-    message: 'Every inventor must have at least 1 share basis point upon final submission',
-    path: ['inventors']
-  })
-  .refine((data) => {
-    const totalShares = data.inventors.reduce((sum, inv) => sum + inv.shareBasisPoints, 0);
-    return totalShares === 10000;
-  }, {
-    message: 'Inventor shares must total exactly 10,000 basis points (100.00%) upon final submission',
-    path: ['inventors']
-  })
   .refine(validateNoDuplicateInventors, {
     message: 'Duplicate inventors detected in disclosure roster',
     path: ['inventors']

@@ -441,11 +441,9 @@ describe('POST /api/v1/drafts/:id/submit — Submit Draft Disclosure Controller'
     expect(res.body.detail).toContain('All inventor consents must be institutional VERIFIED');
   });
 
-  // 14. Invalid share distribution returns 422
-  it('rejects submission when total inventor shares do not equal 10,000 basis points (422 VALIDATION_FAILED)', async () => {
-    mockPool.query.mockRejectedValueOnce(
-      new Error('VALIDATION_FAILED: Total inventor share must equal exactly 10,000 basis points (100%), found 9000')
-    );
+  // 14. Student workflow does not require ownership shares
+  it('submits without inventor-share percentages', async () => {
+    mockPool.query.mockResolvedValueOnce({ rows: [{ tracking_number: 'IPR-202612001-NOS' }] });
 
     const payload = {};
     const headers = makeSubmitBffHeaders({ body: payload });
@@ -454,10 +452,10 @@ describe('POST /api/v1/drafts/:id/submit — Submit Draft Disclosure Controller'
       .post(`/api/v1/drafts/${sampleDraftId}/submit`)
       .set(headers)
       .send(payload)
-      .expect(422);
+      .expect(200);
 
-    expect(res.body.code).toBe('VALIDATION_FAILED');
-    expect(res.body.detail).toContain('must equal exactly 10,000 basis points');
+    expect(res.body.success).toBe(true);
+    expect(res.body.trackingNumber).toBe('IPR-202612001-NOS');
   });
 
   // 15. Missing specification attachment returns 422

@@ -8,7 +8,6 @@ export const KNOWN_SQLSTATE_MAP: Record<string, { status: number; code: string; 
   IPR03: { status: 422, code: 'CONSENT_REVOKED_TERMINAL', title: 'Consent Revoked', detail: 'Revoked consent is terminal and cannot be re-verified.' },
   IPR04: { status: 404, code: 'RESOURCE_NOT_FOUND', title: 'Resource Not Found', detail: 'The requested resource was not found.' },
   IPR05: { status: 422, code: 'INVALID_WORKFLOW_STATE', title: 'Invalid Workflow State', detail: 'The resource is not in the required workflow status.' },
-  IPR09: { status: 422, code: 'SUBMIT_SHARE_INVALID', title: 'Invalid Shares', detail: 'Inventor shares must total exactly 10,000 basis points.' },
   IPR11: { status: 403, code: 'REVIEWER_CONFLICT_OF_INTEREST', title: 'Conflict of Interest', detail: 'Reviewer is a named inventor on this disclosure.' },
   IPR12: { status: 403, code: 'WORKER_AUTH_DENIED', title: 'Worker Authorization Denied', detail: 'Caller lacks required worker credentials.' },
   IPR13: { status: 404, code: 'TASK_NOT_FOUND', title: 'Task Not Found', detail: 'Specified outbox task does not exist.' },

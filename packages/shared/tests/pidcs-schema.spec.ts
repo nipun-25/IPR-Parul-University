@@ -44,98 +44,15 @@ describe('Provisional PIDCS Schemas (Gate A1 Validation)', () => {
     ]
   };
 
-  describe('Draft vs. Submission Share Separation', () => {
-    it('draft schema accepts incomplete share allocations (< 10,000 basis points)', () => {
-      const incompleteDraft = {
+  describe('Student Disclosure inventor invariants', () => {
+    it('does not require ownership shares in either draft or submission snapshots', () => {
+      const withoutShares = {
         ...baseValidSnapshot,
-        inventors: [
-          { ...baseValidSnapshot.inventors[0], shareBasisPoints: 3000 },
-          { ...baseValidSnapshot.inventors[1], shareBasisPoints: 2000 }
-        ] // Total = 5000 bps (< 10,000)
+        inventors: baseValidSnapshot.inventors.map(({ shareBasisPoints: _ignored, ...inventor }) => inventor)
       };
-
-      const draftResult = ProvisionalPIDCSDraftSnapshotSchema.safeParse(incompleteDraft);
-      expect(draftResult.success).toBe(true);
-
-      const submissionResult = ProvisionalPIDCSSubmissionSnapshotSchema.safeParse(incompleteDraft);
-      expect(submissionResult.success).toBe(false);
-      if (!submissionResult.success) {
-        expect(submissionResult.error.issues[0].message).toContain('10,000 basis points');
-      }
-    });
-
-    it('draft schema accepts unallocated inventor shares (0 basis points)', () => {
-      const unallocatedDraft = {
-        ...baseValidSnapshot,
-        inventors: [
-          { ...baseValidSnapshot.inventors[0], shareBasisPoints: 5000 },
-          { ...baseValidSnapshot.inventors[1], shareBasisPoints: 0 }
-        ]
-      };
-
-      const draftResult = ProvisionalPIDCSDraftSnapshotSchema.safeParse(unallocatedDraft);
-      expect(draftResult.success).toBe(true);
-
-      const submissionResult = ProvisionalPIDCSSubmissionSnapshotSchema.safeParse(unallocatedDraft);
-      expect(submissionResult.success).toBe(false);
-    });
-
-    it('draft schema rejects over-allocated shares (> 10,000 basis points)', () => {
-      const overAllocatedDraft = {
-        ...baseValidSnapshot,
-        inventors: [
-          { ...baseValidSnapshot.inventors[0], shareBasisPoints: 7000 },
-          { ...baseValidSnapshot.inventors[1], shareBasisPoints: 4000 }
-        ] // Total = 11,000 bps
-      };
-
-      const draftResult = ProvisionalPIDCSDraftSnapshotSchema.safeParse(overAllocatedDraft);
-      expect(draftResult.success).toBe(false);
-      if (!draftResult.success) {
-        expect(draftResult.error.issues[0].message).toContain('cannot exceed 10,000 basis points');
-      }
-    });
-
-    it('submission schema accepts exactly 10,000 basis points', () => {
-      const validSubmission = baseValidSnapshot; // 6000 + 4000 = 10,000 bps
-      const result = ProvisionalPIDCSSubmissionSnapshotSchema.safeParse(validSubmission);
-      expect(result.success).toBe(true);
-
-      // Verify backward-compatible alias behavior
-      const aliasResult = ProvisionalPIDCSSnapshotSchema.safeParse(validSubmission);
-      expect(aliasResult.success).toBe(true);
-    });
-
-    it('submission schema rejects incomplete shares (< 10,000 basis points)', () => {
-      const invalidSubmission = {
-        ...baseValidSnapshot,
-        inventors: [
-          { ...baseValidSnapshot.inventors[0], shareBasisPoints: 5000 },
-          { ...baseValidSnapshot.inventors[1], shareBasisPoints: 4999 }
-        ] // Total = 9999 bps
-      };
-
-      const result = ProvisionalPIDCSSubmissionSnapshotSchema.safeParse(invalidSubmission);
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain('10,000 basis points');
-      }
-    });
-
-    it('submission schema rejects an inventor with 0 basis points even if total is 10,000', () => {
-      const zeroShareSubmission = {
-        ...baseValidSnapshot,
-        inventors: [
-          { ...baseValidSnapshot.inventors[0], shareBasisPoints: 10000 },
-          { ...baseValidSnapshot.inventors[1], shareBasisPoints: 0 }
-        ]
-      };
-
-      const result = ProvisionalPIDCSSubmissionSnapshotSchema.safeParse(zeroShareSubmission);
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues[0].message).toContain('at least 1 share basis point');
-      }
+      expect(ProvisionalPIDCSDraftSnapshotSchema.safeParse(withoutShares).success).toBe(true);
+      expect(ProvisionalPIDCSSubmissionSnapshotSchema.safeParse(withoutShares).success).toBe(true);
+      expect(ProvisionalPIDCSSnapshotSchema.safeParse(withoutShares).success).toBe(true);
     });
   });
 

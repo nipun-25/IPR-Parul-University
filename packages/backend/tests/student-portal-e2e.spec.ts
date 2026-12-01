@@ -590,10 +590,8 @@ describe('Stage 2G.3 — Complete Student Portal End-to-End Workflow & Business 
       expect(res.body.consentId).toBe('c1111111-2222-3333-4444-555555555555');
     });
 
-    it('rejects submission when total shares do not equal 10,000 basis points (422)', async () => {
-      mockPool.query.mockRejectedValueOnce(
-        new Error('VALIDATION_FAILED: Total inventor share must equal exactly 10,000 basis points (100%), found 9000')
-      );
+    it('submits a disclosure without inventor-share percentages', async () => {
+      mockPool.query.mockResolvedValueOnce({ rows: [{ tracking_number: 'IPR-202612004-NOS' }] });
 
       const submitHeaders = makeBffHeaders({
         method: 'POST',
@@ -607,9 +605,9 @@ describe('Stage 2G.3 — Complete Student Portal End-to-End Workflow & Business 
         .set(submitHeaders)
         .send({});
 
-      expect(res.status).toBe(422);
-      expect(res.body.code).toBe('VALIDATION_FAILED');
-      expect(res.body.detail).toContain('10,000 basis points');
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.trackingNumber).toBe('IPR-202612004-NOS');
     });
 
     it('rejects submission when any inventor consent is unverified (422)', async () => {

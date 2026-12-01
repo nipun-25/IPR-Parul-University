@@ -172,7 +172,8 @@ export type CreateAttachmentDto = z.infer<typeof CreateAttachmentSchema>;
 
 export const CreateConsentRequestSchema = z.object({
   disclosureId: z.string().uuid(),
-  shareBasisPoints: z.number().int().min(1).max(10000),
+  // Legacy consent metadata is optional; the Student Disclosure Form does not collect ownership shares.
+  shareBasisPoints: z.number().int().min(1).max(10000).optional(),
   userId: z.string().uuid().optional(),
   isExternal: z.boolean().default(false),
   externalName: z.string().min(1).max(255).optional(),

@@ -4,6 +4,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import FacultyDashboard from '../src/app/faculty/dashboard/page';
 import FacultyDisclosuresPage from '../src/app/faculty/disclosures/page';
 import FacultyCreateDisclosurePage from '../src/app/faculty/create/page';
+import StudentCreateDisclosurePage from '../src/app/student/create/page';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -145,77 +146,44 @@ describe('Faculty Portal Integration Tests', () => {
     expect(container.textContent).toContain('Research Invention Title');
   });
 
-  it('Faculty Create Disclosure Page handles form submission to /api/bff/drafts', async () => {
-    let draftRequestBody: string | null = null;
-    const fetchMock = vi.fn().mockImplementation(async (url: string, opts?: RequestInit) => {
-      if (url.includes('/api/v1/auth/session')) {
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            authenticated: true,
-            user: { fullName: 'Dr. Ramesh Patel', email: 'dr.ramesh.patel@paruluniversity.ac.in', activeRoles: ['Faculty'] },
-            csrfToken: 'test-csrf-123'
-          })
-        };
-      }
-      if (url.includes('/api/bff/drafts')) {
-        draftRequestBody = opts?.body as string;
-        return {
-          ok: true,
-          status: 201,
-          json: async () => ({ success: true, id: 'new-draft-id-123' })
-        };
-      }
-      return { ok: false, status: 404, json: async () => ({}) };
+  it('Faculty Create Disclosure Page uses the shared four-step form without Enrollment Number', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        authenticated: true,
+        user: { id: 'faculty-user-id', fullName: 'Dr. Ramesh Patel', email: 'dr.ramesh.patel@paruluniversity.ac.in', activeRoles: ['Faculty'] },
+        csrfToken: 'test-csrf-123'
+      })
     });
     vi.stubGlobal('fetch', fetchMock);
 
     await act(async () => {
       root = createRoot(container);
       root.render(<FacultyCreateDisclosurePage />);
-    });
-
-    await act(async () => {
       await flushPromises();
     });
 
-    // Fill in required form inputs
-    const inputs = container.querySelectorAll('input');
-    const textareas = container.querySelectorAll('textarea');
-    const form = container.querySelector('form');
+    expect(container.textContent).toContain('1. First Inventor Details');
+    expect(container.textContent).toContain('Details of the Invention');
+    expect(container.textContent).not.toContain('Enrollment Number');
+    expect(container.querySelectorAll('button').length).toBeGreaterThan(4);
+  });
 
-    expect(inputs.length).toBeGreaterThanOrEqual(2);
-    expect(textareas.length).toBeGreaterThanOrEqual(2);
-    expect(form).not.toBeNull();
-
-    function setNativeValue(element: HTMLInputElement | HTMLTextAreaElement, value: string) {
-      element.value = value;
-      element.dispatchEvent(new Event('input', { bubbles: true }));
-      (element as unknown as { _valueTracker?: { setValue: (v: string) => void } })._valueTracker?.setValue('');
-      element.dispatchEvent(new Event('change', { bubbles: true }));
-    }
+  it('Student Create Disclosure Page still includes Enrollment Number', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ authenticated: true, user: { id: 'student-user-id', fullName: 'Student User', email: 'student@paruluniversity.ac.in' }, csrfToken: 'test-csrf-123' })
+    }));
 
     await act(async () => {
-      // Title
-      setNativeValue(inputs[0], 'Advanced Perovskite Tandem Solar Cell Architecture');
-      // Field
-      setNativeValue(inputs[1], 'Photovoltaics & Materials Science');
-      // Abstract
-      setNativeValue(textareas[0], 'High efficiency 32% tandem solar cell using graded bandgap.');
-      // Detailed Description
-      setNativeValue(textareas[1], 'Fabrication steps including atomic layer deposition of passivating oxide layers.');
-    });
-
-    await act(async () => {
-      form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+      root?.unmount();
+      root = createRoot(container);
+      root.render(<StudentCreateDisclosurePage />);
       await flushPromises();
     });
 
-    expect(draftRequestBody).not.toBeNull();
-    const parsed = JSON.parse(draftRequestBody || '{}');
-    expect(parsed.title).toBe('Advanced Perovskite Tandem Solar Cell Architecture');
-    expect(parsed.pidcsData.fieldOfInvention).toBe('Photovoltaics & Materials Science');
-    expect(parsed.pidcsData.abstract).toBe('High efficiency 32% tandem solar cell using graded bandgap.');
+    expect(container.textContent).toContain('Enrollment Number');
   });
 });

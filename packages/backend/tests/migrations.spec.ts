@@ -21,12 +21,22 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '013_self_registration_student_faculty.sql',
     '014_admin_user_mgmt_legal_classification.sql',
     '015_admin_user_update_safeguards.sql',
-    '016_disclosure_legal_assignments_and_admin_oversight.sql'
+    '016_disclosure_legal_assignments_and_admin_oversight.sql',
+    '017_remove_student_disclosure_share_gate.sql'
   ];
 
-  it('should contain all 16 required migration files in the expected order', () => {
+  it('should contain all 17 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
+  });
+
+  it('017_remove_student_disclosure_share_gate.sql: should remove share gating while retaining submission security', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '017_remove_student_disclosure_share_gate.sql'), 'utf-8');
+    expect(content).toContain('ALTER COLUMN share_basis_points DROP NOT NULL');
+    expect(content).toContain('DROP CONSTRAINT IF EXISTS chk_inventor_consents_share');
+    expect(content).toContain('auth_internal.verify_and_consume_request_assertion_v1');
+    expect(content).toContain('Only the primary inventor may submit this disclosure');
+    expect(content).not.toContain('Total inventor share must equal exactly 10,000');
   });
 
   it('016_disclosure_legal_assignments_and_admin_oversight.sql: should enforce partial unique index, Legal assignment scope, and ipr_definer security', () => {
