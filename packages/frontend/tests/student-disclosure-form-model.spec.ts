@@ -1,0 +1,274 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { CreateDraftDisclosureSchema, UpdateDraftDisclosureSchema, ProvisionalPIDCSDraftSnapshotSchema } from '@ipr/shared';
+import {
+  applyUpload,
+  buildDraftPayload,
+  checkFile,
+  emptyInventor,
+  hydrateForm,
+  initialFormState,
+  reconcileAttachments,
+  resolveMimeType,
+  uncleanFiles,
+  uploadAttachment,
+  validateForDraft,
+  validateForSubmit,
+  validateStep,
+  PayloadError,
+  type FormState,
+  type UploadedFile
+} from '../src/components/student/disclosure-form-model';
+
+const USER_ID = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+const SHA = 'a'.repeat(64);
+const upload = (id: string, category = 'Graph', scanStatus = 'CLEAN'): UploadedFile => ({
+  attachmentId: id,
+  fileName: `${category}.pdf`,
+  fileSizeBytes: 2048,
+  mimeType: 'application/pdf',
+  sha256Checksum: SHA,
+  category,
+  scanStatus
+});
+
+function completeForm(): FormState {
+  const f = initialFormState();
+  const primary = {
+    ...f.inventors[0],
+    portalUserId: USER_ID,
+    enrollmentNumber: '2203031050001',
+    firstName: 'Rahul',
+    middleName: 'K',
+    lastName: 'Patel',
+    institute: 'PIET',
+    email: 'rahul@paruluniversity.ac.in',
+    mobile: '9876543210',
+    cityState: 'Vadodara, Gujarat',
+    signature: upload('11111111-1111-4111-8111-111111111111', 'Inventor Signature')
+  };
+  const internalCo = { ...emptyInventor('internal'), enrollmentNumber: '2203031050002', firstName: 'Asha', lastName: 'Shah', email: 'asha@paruluniversity.ac.in', mobile: '9876500000', institute: 'PIT', signature: upload('22222222-2222-4222-8222-222222222222', 'Inventor Signature') };
+  const external = { ...emptyInventor('external'), firstName: 'John', lastName: 'Doe', email: 'john@example.org', mobile: '+44 7700 900000', institute: 'Example Labs', designation: 'Scientist', cityState: 'London', activeMou: 'yes' as const, signature: upload('33333333-3333-4333-8333-333333333333', 'Inventor Signature') };
+  return {
+    ...f,
+    inventors: [primary, internalCo, external],
+    title: 'Smart Irrigation Controller',
+    modeOfFiling: 'Provisional Patent',
+    sourceOfInvention: 'UG',
+    inventionRelatedTo: 'Product',
+    industrialApplication: 'Agriculture',
+    publicDisclosure: 'no',
+    objective: 'Save water',
+    novelty: 'Adaptive soil model',
+    keywords: 'irrigation, IoT',
+    trlLevel: 'TRL 4',
+    background: 'Farms waste water',
+    results: '30% less water',
+    priorArt: { Patent: 'US123' },
+    documents: [upload('44444444-4444-4444-8444-444444444444', 'Specification / Write-up')],
+    royaltyUsed: 'no'
+  };
+}
+
+describe('buildDraftPayload', () => {
+  it('passes the shared create, update and draft-snapshot schemas with internal and external co-inventors', () => {
+    const payload = buildDraftPayload(completeForm(), 'Student');
+    expect(CreateDraftDisclosureSchema.safeParse(payload).success).toBe(true);
+    expect(UpdateDraftDisclosureSchema.safeParse(payload).success).toBe(true);
+    const snapshot = ProvisionalPIDCSDraftSnapshotSchema.safeParse(payload.pidcsData);
+    expect(snapshot.success, JSON.stringify(snapshot.success ? null : snapshot.error.issues)).toBe(true);
+  });
+
+  it('persists every inventor detail, not just identity fields', () => {
+    const inventors = buildDraftPayload(completeForm(), 'Student').pidcsData.inventors as Array<Record<string, unknown>>;
+    expect(inventors[0]).toMatchObject({ portalUserId: USER_ID, isPrimary: true, externalName: null, enrollmentNumber: '2203031050001', firstName: 'Rahul', middleName: 'K', lastName: 'Patel', mobile: '9876543210', institute: 'PIET', cityState: 'Vadodara, Gujarat', inventorType: 'internal' });
+    expect((inventors[0].signature as UploadedFile).attachmentId).toBe('11111111-1111-4111-8111-111111111111');
+    expect(inventors[1]).toMatchObject({ portalUserId: null, externalName: 'Asha Shah', externalOrganization: 'PIT', inventorType: 'internal', enrollmentNumber: '2203031050002' });
+    expect(inventors[2]).toMatchObject({ portalUserId: null, externalName: 'John Doe', externalOrganization: 'Example Labs', inventorType: 'external', designation: 'Scientist', activeMou: 'yes' });
+  });
+
+  it('drops the enrollment number for Faculty', () => {
+    const inventors = buildDraftPayload(completeForm(), 'Faculty').pidcsData.inventors as Array<Record<string, unknown>>;
+    expect(inventors.every((i) => i.enrollmentNumber === '')).toBe(true);
+  });
+
+  it('lists every uploaded file (documents and signatures) as PIDCS attachments', () => {
+    const attachments = buildDraftPayload(completeForm(), 'Student').pidcsData.attachments as Array<{ id: string }>;
+    expect(attachments.map((a) => a.id).sort()).toEqual([
+      '11111111-1111-4111-8111-111111111111',
+      '22222222-2222-4222-8222-222222222222',
+      '33333333-3333-4333-8333-333333333333',
+      '44444444-4444-4444-8444-444444444444'
+    ]);
+  });
+
+  it('produces a valid payload for a partial draft (title only)', () => {
+    const f = initialFormState();
+    f.inventors[0].portalUserId = USER_ID;
+    f.title = 'Early idea';
+    const payload = buildDraftPayload(f, 'Faculty');
+    expect(CreateDraftDisclosureSchema.safeParse(payload).success).toBe(true);
+    expect(payload.pidcsData).not.toHaveProperty('abstract');
+  });
+
+  it('refuses to build a payload without a session user for the primary inventor', () => {
+    const f = completeForm();
+    f.inventors[0].portalUserId = '';
+    expect(() => buildDraftPayload(f, 'Student')).toThrow(PayloadError);
+  });
+
+  it('refuses a co-inventor with no name or email instead of sending an all-null inventor', () => {
+    const f = completeForm();
+    f.inventors.push(emptyInventor('internal'));
+    expect(() => buildDraftPayload(f, 'Student')).toThrow(/Inventor 4/);
+  });
+});
+
+describe('hydrateForm', () => {
+  it('round-trips a saved payload without losing data', () => {
+    const original = completeForm();
+    const { pidcsData, title } = buildDraftPayload(original, 'Student');
+    const { form, droppedFileNames } = hydrateForm(JSON.parse(JSON.stringify(pidcsData)), title);
+    expect(droppedFileNames).toEqual([]);
+    expect(form.inventors.map((i) => ({ ...i }))).toEqual(original.inventors.map((i, idx) => ({ ...i, designation: idx === 2 ? i.designation : '', activeMou: idx === 2 ? i.activeMou : '' })));
+    expect(form.priorArt).toEqual(original.priorArt);
+    expect(form.documents).toEqual(original.documents);
+    // Re-saving the rehydrated form still passes the schema.
+    expect(CreateDraftDisclosureSchema.safeParse(buildDraftPayload(form, 'Student')).success).toBe(true);
+  });
+
+  it('rehydrates a legacy snapshot (identity-only inventors, filename-only files) without throwing', () => {
+    const legacy = {
+      title: 'Old draft',
+      objective: 'Obj',
+      inventors: [
+        { id: '55555555-5555-4555-8555-555555555555', portalUserId: USER_ID, externalName: null, externalEmail: null, externalOrganization: null, isPrimary: true },
+        { id: '66666666-6666-4666-8666-666666666666', portalUserId: null, externalName: 'Jane Q Public', externalEmail: 'jane@example.org', externalOrganization: 'ACME', isPrimary: false }
+      ],
+      documents: [{ fileName: 'diagram.svg', fileSizeBytes: 10, category: 'Graph' }],
+      priorArt: { Blog: 'x' }
+    };
+    const { form, droppedFileNames } = hydrateForm(legacy, 'Old draft');
+    expect(droppedFileNames).toEqual(['diagram.svg']);
+    expect(form.documents).toEqual([]);
+    expect(form.inventors[0]).toMatchObject({ type: 'internal', portalUserId: USER_ID, firstName: '', email: '' });
+    expect(form.inventors[1]).toMatchObject({ type: 'external', firstName: 'Jane', middleName: 'Q', lastName: 'Public', email: 'jane@example.org', institute: 'ACME' });
+    expect(() => validateStep(form, 1)).not.toThrow();
+    expect(form.priorArt).toEqual({ Blog: 'x' });
+  });
+
+  it('puts the primary inventor first', () => {
+    const { form } = hydrateForm({ inventors: [
+      { id: '66666666-6666-4666-8666-666666666666', portalUserId: null, externalName: 'A B', externalEmail: 'a@b.co', externalOrganization: 'X', isPrimary: false },
+      { id: '55555555-5555-4555-8555-555555555555', portalUserId: USER_ID, externalName: null, externalEmail: null, externalOrganization: null, isPrimary: true }
+    ] }, 't');
+    expect(form.inventors[0].portalUserId).toBe(USER_ID);
+  });
+});
+
+describe('reconcileAttachments', () => {
+  it('applies server scan status and drops abandoned or unknown files', () => {
+    const f = completeForm();
+    f.documents.push(upload('77777777-7777-4777-8777-777777777777'));
+    const next = reconcileAttachments(f, [
+      { id: '11111111-1111-4111-8111-111111111111', scanStatus: 'CLEAN' },
+      { id: '22222222-2222-4222-8222-222222222222', scanStatus: 'PENDING_SCAN' },
+      { id: '44444444-4444-4444-8444-444444444444', scanStatus: 'ABANDONED' },
+      { id: '77777777-7777-4777-8777-777777777777', scanStatus: 'INFECTED' }
+    ]);
+    expect(next.documents.map((d) => d.attachmentId)).toEqual(['77777777-7777-4777-8777-777777777777']);
+    expect(next.inventors[1].signature?.scanStatus).toBe('PENDING_SCAN');
+    expect(next.inventors[2].signature).toBeNull();
+    expect(uncleanFiles(next).map((u) => u.attachmentId).sort()).toEqual(['22222222-2222-4222-8222-222222222222', '77777777-7777-4777-8777-777777777777']);
+  });
+});
+
+describe('validation', () => {
+  it('accepts a complete form for submission only once confirmed', () => {
+    expect(validateForSubmit(completeForm(), false)).toMatchObject({ step: 4 });
+    expect(validateForSubmit(completeForm(), true)).toBeNull();
+  });
+
+  it('checks every stage on submit, not just stage 2', () => {
+    const f = completeForm();
+    f.inventors[1].mobile = '';
+    expect(validateForSubmit(f, true)).toMatchObject({ step: 1 });
+    const g = completeForm();
+    g.background = '';
+    expect(validateForSubmit(g, true)).toMatchObject({ step: 3 });
+  });
+
+  it('requires a supporting document and inventor signatures, counting queued files', () => {
+    const f = completeForm();
+    f.documents = [];
+    f.inventors[0].signature = null;
+    expect(validateStep(f, 3).documents).toBeDefined();
+    expect(validateStep(f, 1)['inventor-0-signature']).toBeDefined();
+    const file = new File(['x'], 'spec.pdf', { type: 'application/pdf' });
+    const pending = [
+      { key: 'a', file, target: { kind: 'document' as const, category: 'Graph' } },
+      { key: 'b', file, target: { kind: 'signature' as const, inventorId: f.inventors[0].id } }
+    ];
+    expect(validateStep(f, 3, pending).documents).toBeUndefined();
+    expect(validateStep(f, 1, pending)['inventor-0-signature']).toBeUndefined();
+  });
+
+  it('rejects duplicate inventor emails', () => {
+    const f = completeForm();
+    f.inventors[2].email = f.inventors[1].email.toUpperCase();
+    expect(validateStep(f, 1).inventors).toBeDefined();
+  });
+
+  it('needs only a title and identifiable co-inventors to save a draft', () => {
+    const f = initialFormState();
+    expect(validateForDraft(f).title).toBeDefined();
+    f.title = 'x';
+    expect(validateForDraft(f)).toEqual({});
+  });
+});
+
+describe('file rules', () => {
+  it('match the backend whitelist and 25 MB limit', () => {
+    expect(resolveMimeType('a.ZIP')).toBe('application/zip');
+    expect(resolveMimeType('a.svg')).toBeNull();
+    expect(checkFile({ name: 'clip.mp4', size: 10 }, { kind: 'prototype' })).toMatch(/not a permitted type/);
+    expect(checkFile({ name: 'a.pdf', size: 26214401 }, { kind: 'document', category: 'Graph' })).toMatch(/25 MB/);
+    expect(checkFile({ name: 'a.zip', size: 10 }, { kind: 'signature', inventorId: 'x' })).toMatch(/signature/i);
+    expect(checkFile({ name: 'a.jpeg', size: 10 }, { kind: 'signature', inventorId: 'x' })).toBeNull();
+  });
+});
+
+describe('uploadAttachment', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('registers metadata, uploads the bytes and returns the server attachment ID and scan status', async () => {
+    const calls: Array<{ url: string; init: RequestInit }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      if (url === '/api/bff/attachments') return new Response(JSON.stringify({ attachmentId: '88888888-8888-4888-8888-888888888888' }), { status: 201 });
+      return new Response(JSON.stringify({ scanStatus: 'CLEAN' }), { status: 200 });
+    }));
+    const file = new File(['hello'], 'spec.zip', { type: 'application/x-zip-compressed' });
+    const result = await uploadAttachment(file, '99999999-9999-4999-8999-999999999999', 'Graph', 'csrf-1');
+
+    expect(result).toMatchObject({ attachmentId: '88888888-8888-4888-8888-888888888888', mimeType: 'application/zip', scanStatus: 'CLEAN', category: 'Graph' });
+    expect(result.sha256Checksum).toBe('2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824');
+    const reg = JSON.parse(String(calls[0].init.body));
+    expect(reg).toMatchObject({ disclosureId: '99999999-9999-4999-8999-999999999999', fileName: 'spec.zip', fileSizeBytes: 5, mimeType: 'application/zip', sha256Hash: result.sha256Checksum });
+    expect(calls[1].url).toBe('/api/bff/attachments/88888888-8888-4888-8888-888888888888/upload');
+    expect((calls[1].init.headers as Record<string, string>)['Content-Type']).toBe('application/zip');
+    expect((calls[1].init.headers as Record<string, string>)['X-CSRF-Token']).toBe('csrf-1');
+  });
+
+  it('surfaces the server error and never invents an attachment ID', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ detail: 'Only primary inventor may upload attachments' }), { status: 403 })));
+    const file = new File(['x'], 'a.pdf');
+    await expect(uploadAttachment(file, '99999999-9999-4999-8999-999999999999', 'Graph', '')).rejects.toThrow('Only primary inventor');
+  });
+
+  it('applyUpload places signatures on the right inventor', () => {
+    const f = completeForm();
+    const next = applyUpload(f, { kind: 'signature', inventorId: f.inventors[1].id }, upload('99999999-9999-4999-8999-999999999999', 'Inventor Signature'));
+    expect(next.inventors[1].signature?.attachmentId).toBe('99999999-9999-4999-8999-999999999999');
+    expect(next.inventors[0].signature?.attachmentId).toBe('11111111-1111-4111-8111-111111111111');
+  });
+});

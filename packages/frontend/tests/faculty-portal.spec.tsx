@@ -128,7 +128,7 @@ describe('Faculty Portal Integration Tests', () => {
     expect(container.textContent).toContain('SUBMITTED');
   });
 
-  it('Faculty Disclosures Page renders and filters disclosures', async () => {
+  it('Faculty Disclosures Page shows an error state instead of mock rows when fetch fails', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('unauthenticated'));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -142,8 +142,8 @@ describe('Faculty Portal Integration Tests', () => {
     });
 
     expect(container.textContent).toContain('My Research Disclosures');
-    expect(container.textContent).toContain('Tracking No.');
-    expect(container.textContent).toContain('Research Invention Title');
+    expect(container.textContent).toContain('Network error while loading your disclosures');
+    expect(container.textContent).not.toContain('Tracking No.');
   });
 
   it('Faculty Create Disclosure Page uses the shared four-step form without Enrollment Number', async () => {
