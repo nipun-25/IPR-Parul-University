@@ -11,13 +11,16 @@ import {
   LoginSchema
 } from '@ipr/shared';
 import { createApp } from '../src/app.js';
+import type { EmailService } from '../src/services/email.service.js';
 import { BackendEnv } from '../src/config/env.config.js';
 
 describe('Migration 014 — Admin User Management, Legal Classification & First-Login Password Change', () => {
   const secretHex = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
   const csrfSecret = 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
   let nonceStore: InMemoryNonceStore;
-  let mockPool: { query: ReturnType<typeof vi.fn> };
+  let mockPool: { query: ReturnType<typeof vi.fn>; connect: ReturnType<typeof vi.fn> };
+  let mockClient: { query: ReturnType<typeof vi.fn>; release: ReturnType<typeof vi.fn> };
+  let sendEmail: ReturnType<typeof vi.fn>;
   let app: ReturnType<typeof createApp>;
 
   const testEnv: BackendEnv = {
@@ -81,11 +84,21 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
 
   beforeEach(() => {
     nonceStore = new InMemoryNonceStore();
-    mockPool = { query: vi.fn() };
+    mockPool = { query: vi.fn(), connect: vi.fn() };
+    // Provisioning runs on a dedicated client inside BEGIN/COMMIT; gateway calls on
+    // that client are answered by mockPool.query so existing expectations still apply.
+    mockClient = {
+      query: vi.fn((sql: string, params?: unknown[]) =>
+        /^(BEGIN|COMMIT|ROLLBACK)$/.test(sql) ? Promise.resolve({ rows: [] }) : mockPool.query(sql, params)),
+      release: vi.fn()
+    };
+    mockPool.connect.mockResolvedValue(mockClient);
+    sendEmail = vi.fn().mockResolvedValue(undefined);
     app = createApp(testEnv, {
       nonceStore,
       dbPool: mockPool as unknown as Pool,
-      csrfSecret
+      csrfSecret,
+      emailService: { sendEmail } as unknown as EmailService
     });
   });
 
@@ -176,7 +189,6 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
       const postBody = {
         email: 'legal.internal@paruluniversity.ac.in',
         fullName: 'Internal Legal',
-        temporaryPassword: 'TempPassword123!',
         roles: ['Legal'],
         legalClassification: 'INTERNAL'
       };
@@ -202,7 +214,6 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
     const internalBody = {
       email: 'internal.legal@paruluniversity.ac.in',
       fullName: 'Internal Legal Officer',
-      temporaryPassword: 'TempPassword123!',
       roles: ['Legal'],
       legalClassification: 'INTERNAL'
     };
@@ -220,14 +231,28 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
 
     expect(res1.status).toBe(201);
     expect(res1.body.mustChangePassword).toBe(true);
+    expect(res1.body.temporaryPasswordEmailed).toBe(true);
     const hashPassed1 = mockPool.query.mock.calls[0][1][3] as string;
     expect(hashPassed1.startsWith('$argon2id$')).toBe(true);
-    expect(hashPassed1).not.toContain('TempPassword123!');
+
+    // The generated password is emailed to the new officer and matches the stored hash.
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    const [to1, subject1, text1] = sendEmail.mock.calls[0] as [string, string, string];
+    expect(to1).toBe('internal.legal@paruluniversity.ac.in');
+    expect(subject1).toContain('IPR Portal');
+    expect(text1).toContain('Internal Legal officer');
+    expect(text1).toContain('http://localhost:3000/login');
+    const emailedPassword = /Temporary password: (\S+)/.exec(text1)?.[1] ?? '';
+    expect(LoginSchema.safeParse({ email: to1, password: emailedPassword }).success).toBe(true);
+    expect(await argon2.verify(hashPassed1, emailedPassword)).toBe(true);
+    // ...but never returned to the Administrator.
+    expect(JSON.stringify(res1.body)).not.toContain(emailedPassword);
+    expect(mockClient.query.mock.calls.map((c) => c[0])).toEqual(['BEGIN', expect.stringContaining('admin_provision_user_v1'), 'COMMIT']);
+    expect(mockClient.release).toHaveBeenCalled();
 
     const externalBody = {
       email: 'counsel@externalfirm.com',
       fullName: 'External Patent Counsel',
-      temporaryPassword: 'TempPassword456!',
       roles: ['Legal'],
       legalClassification: 'EXTERNAL'
     };
@@ -245,7 +270,37 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
 
     expect(res2.status).toBe(201);
     expect(res2.body.mustChangePassword).toBe(true);
-    expect(LoginSchema.safeParse({ email: 'counsel@externalfirm.com', password: 'TempPassword456!' }).success).toBe(true);
+    const text2 = sendEmail.mock.calls[1][2] as string;
+    expect(text2).toContain('External Legal officer');
+    const password2 = /Temporary password: (\S+)/.exec(text2)?.[1] ?? '';
+    expect(password2).not.toBe(/Temporary password: (\S+)/.exec(sendEmail.mock.calls[0][2] as string)?.[1]);
+  });
+
+  it('rolls back the new account when the welcome email cannot be sent (no account without a delivered password)', async () => {
+    mockPool.query.mockResolvedValueOnce({ rows: [{ user_id: legalId }] });
+    sendEmail.mockRejectedValueOnce(new Error('EMAIL_DELIVERY_FAILED'));
+    const body = { email: 'counsel@externalfirm.com', fullName: 'External Patent Counsel', roles: ['Legal'], legalClassification: 'EXTERNAL' };
+    const res = await request(app)
+      .post('/api/v1/admin/users')
+      .set(signHeaders({ method: 'POST', path: '/api/v1/admin/users', scope: 'OP_ADMIN_MANAGE_USERS', actorId: adminId, roles: ['Administrator'], body }))
+      .send(body);
+    expect(res.status).toBe(502);
+    expect(res.body.code).toBe('EMAIL_DELIVERY_FAILED');
+    const statements = mockClient.query.mock.calls.map((c) => c[0]);
+    expect(statements).toContain('ROLLBACK');
+    expect(statements).not.toContain('COMMIT');
+    expect(mockClient.release).toHaveBeenCalled();
+  });
+
+  it('rejects an Administrator-supplied password (the server always generates it)', async () => {
+    const body = { email: 'counsel@externalfirm.com', fullName: 'External Patent Counsel', roles: ['Legal'], legalClassification: 'EXTERNAL', temporaryPassword: 'TempPassword123!' };
+    const res = await request(app)
+      .post('/api/v1/admin/users')
+      .set(signHeaders({ method: 'POST', path: '/api/v1/admin/users', scope: 'OP_ADMIN_MANAGE_USERS', actorId: adminId, roles: ['Administrator'], body }))
+      .send(body);
+    expect(res.status).toBe(400);
+    expect(mockPool.connect).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it('Rejects invalid role/classification combinations and internal non-university emails (400)', async () => {
@@ -254,14 +309,12 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
       {
         email: 'legal@paruluniversity.ac.in',
         fullName: 'Legal Missing Class',
-        temporaryPassword: 'TempPassword123!',
         roles: ['Legal']
       },
       // Faculty with classification
       {
         email: 'faculty@paruluniversity.ac.in',
         fullName: 'Faculty With Class',
-        temporaryPassword: 'TempPassword123!',
         roles: ['Faculty'],
         legalClassification: 'INTERNAL'
       },
@@ -269,7 +322,6 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
       {
         email: 'internal@gmail.com',
         fullName: 'Internal Gmail',
-        temporaryPassword: 'TempPassword123!',
         roles: ['Legal'],
         legalClassification: 'INTERNAL'
       },
@@ -277,7 +329,6 @@ describe('Migration 014 — Admin User Management, Legal Classification & First-
       {
         email: 'rev@paruluniversity.ac.in',
         fullName: 'Deprecated Reviewer',
-        temporaryPassword: 'TempPassword123!',
         roles: ['Reviewer']
       }
     ];

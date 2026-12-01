@@ -380,7 +380,7 @@ describe('Legal Portal Integration Tests', () => {
               status: 201,
               application: {
                 id: 'pat-docket-new-001',
-                currentStage: 'FILING_PREPARATION'
+                currentStage: 'CELL_REVIEW'
               }
             })
           };
@@ -480,7 +480,7 @@ describe('Legal Portal Integration Tests', () => {
         applicationNumber: '202621004567',
         cbrNumber: 'CBR-2026-999',
         jurisdiction: 'IN',
-        currentStage: 'FILING_PREPARATION',
+        currentStage: 'CELL_REVIEW',
         assignedLegalOfficerId: 'usr-legal-1111',
         createdAt: '2026-11-27T10:00:00.000Z',
         updatedAt: '2026-11-27T10:00:00.000Z',
@@ -493,7 +493,7 @@ describe('Legal Portal Integration Tests', () => {
         stageHistory: [
           {
             id: 'sh-1',
-            toStage: 'FILING_PREPARATION',
+            toStage: 'CELL_REVIEW',
             transitionReason: 'Initial docket creation',
             transitionedAt: '2026-11-27T10:00:00.000Z'
           }
@@ -525,7 +525,7 @@ describe('Legal Portal Integration Tests', () => {
               status: 200,
               data: {
                 id: 'pat-live-1234',
-                toStage: 'FORMALITIES_CHECK',
+                toStage: 'DRAFTING',
                 reason: 'Formal filing submitted to IPO Mumbai'
               }
             })
@@ -555,7 +555,7 @@ describe('Legal Portal Integration Tests', () => {
       });
 
       expect(container.textContent).toContain('Application No: 202621004567');
-      expect(container.textContent).toContain('FILING PREPARATION');
+      expect(container.textContent).toContain('CELL REVIEW');
       expect(container.textContent).toContain('Live Patent Application Record');
       expect(container.textContent).toContain('LIVE GATEWAY');
 
@@ -575,9 +575,9 @@ describe('Legal Portal Integration Tests', () => {
       });
 
       expect(postedHeaders['X-CSRF-Token']).toBe('csrf-stage-transition-token');
-      expect(postedTransitionBody.toStage).toBe('FORMALITIES_CHECK');
+      expect(postedTransitionBody.toStage).toBe('DRAFTING');
       expect(postedTransitionBody.transitionReason).toBe('Formal filing submitted to IPO Mumbai');
-      expect(container.textContent).toContain('Patent stage advanced successfully to FORMALITIES_CHECK');
+      expect(container.textContent).toContain('Patent stage advanced successfully to DRAFTING');
     });
 
     it('renders 403 Access Denied when Legal Officer is not assigned to the patent case', async () => {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PatentStage } from '../constants/stages.constants.js';
+import { PATENT_STAGES, PatentStage } from '../constants/stages.constants.js';
 
 export interface PatentStageHistoryDto {
   id: string;
@@ -30,8 +30,10 @@ export const CreatePatentApplicationSchema = z.object({
 export type CreatePatentApplicationDto = z.infer<typeof CreatePatentApplicationSchema>;
 
 export const RecordPatentStageTransitionSchema = z.object({
-  toStage: z.string().min(1).max(50),
-  transitionReason: z.string().min(1).max(2000)
+  toStage: z.enum(PATENT_STAGES, {
+    errorMap: () => ({ message: `toStage must be one of: ${PATENT_STAGES.join(', ')}` })
+  }),
+  transitionReason: z.string().trim().min(1, 'A note explaining the stage change is required').max(2000)
 }).strict();
 
 export type RecordPatentStageTransitionInputDto = z.infer<typeof RecordPatentStageTransitionSchema>;
@@ -81,6 +83,25 @@ export interface DisclosureLegalAssignmentDto {
   endedById: string | null;
   endedAt: string | null;
   notes: string | null;
+}
+
+/**
+ * One row of the submitter's own tracking view (public.list_my_patent_tracking_v1).
+ * Deliberately excludes Legal identities, transition notes and other inventors' data.
+ */
+export interface MyPatentTrackingItemDto {
+  disclosureId: string;
+  trackingNumber: string | null;
+  title: string;
+  disclosureStatus: string;
+  submittedAt: string | null;
+  patentApplicationId: string | null;
+  /** null until the Administrator assigns Legal (or takes the case over). */
+  currentStage: PatentStage | null;
+  stageUpdatedAt: string | null;
+  /** True while a Legal officer or the Administrator is actively handling the case. */
+  handlerAssigned: boolean;
+  stageHistory: Array<{ stage: PatentStage; at: string }>;
 }
 
 export interface PatentApplicationListItemDto extends PatentApplicationDto {

@@ -22,12 +22,53 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '014_admin_user_mgmt_legal_classification.sql',
     '015_admin_user_update_safeguards.sql',
     '016_disclosure_legal_assignments_and_admin_oversight.sql',
-    '017_remove_student_disclosure_share_gate.sql'
+    '017_remove_student_disclosure_share_gate.sql',
+    '018_patent_workflow_cell_review_stages.sql'
   ];
 
-  it('should contain all 17 required migration files in the expected order', () => {
+  it('should contain all 18 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
+  });
+
+  it('018_patent_workflow_cell_review_stages.sql: approved 7-stage lifecycle, Cell Review on assignment, submitter tracking', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '018_patent_workflow_cell_review_stages.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    // Stage vocabulary and strict order
+    expect(content).toContain("current_stage IN ('CELL_REVIEW', 'DRAFTING', 'FILING', 'PUBLISHING', 'FER', 'HEARING', 'GRANTED', 'REJECTED', 'ABANDONED')");
+    expect(content).toContain("SET DEFAULT 'CELL_REVIEW'");
+    for (const [from, to] of [['CELL_REVIEW', 'DRAFTING'], ['DRAFTING', 'FILING'], ['FILING', 'PUBLISHING'], ['PUBLISHING', 'FER'], ['FER', 'HEARING'], ['HEARING', 'GRANTED']]) {
+      expect(content).toMatch(new RegExp(String.raw`\('${from}',\s*'${to}'\)`));
+    }
+    expect(content).not.toMatch(/\('FER',\s*'GRANTED'\)/);
+    // Legacy mapping is audited
+    expect(content).toContain('PATENT_STAGE_VOCABULARY_MIGRATED');
+    // Cell Review replaces legal clearance; assignment starts the case
+    expect(content).not.toContain('CLEARED legal clearance');
+    expect(content).toContain('auth_internal.start_patent_cell_review_v1(');
+    expect(content).toContain("Legal can only be assigned to SUBMITTED disclosures");
+    // Legal stage changes require the active assignment
+    expect(content).toContain('auth_internal.is_active_legal_assignee_v1(v_app.disclosure_id, v_actor_id)');
+    // Submitter tracking: own disclosures only, existing scope, least privilege
+    expect(content).toContain('public.list_my_patent_tracking_v1(p_assertion JSONB)');
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_VIEW_DISCLOSURE')");
+    expect(content).toContain("ARRAY['Student', 'Faculty']");
+    expect(content).toContain('WHERE d.primary_inventor_id = v_actor_id');
+    expect(content).toContain('REVOKE ALL ON FUNCTION auth_internal.start_patent_cell_review_v1(UUID, UUID, UUID, TEXT) FROM PUBLIC;');
+    expect(content).not.toMatch(/GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+auth_internal\.start_patent_cell_review_v1[^;]*TO\s+ipr_app/i);
+    for (const fn of [
+      'public.assign_disclosure_legal_v1(JSONB, UUID, UUID, VARCHAR, TEXT)',
+      'public.admin_takeover_disclosure_legal_v1(JSONB, UUID, TEXT)',
+      'public.create_patent_application_v1(JSONB, UUID, UUID)',
+      'public.record_patent_stage_transition_v2(JSONB, UUID, VARCHAR, TEXT)',
+      'public.list_my_patent_tracking_v1(JSONB)'
+    ]) {
+      expect(content).toContain(`ALTER FUNCTION ${fn} OWNER TO ipr_definer;`);
+      expect(content).toContain(`REVOKE ALL ON FUNCTION ${fn} FROM PUBLIC;`);
+      expect(content).toContain(`GRANT EXECUTE ON FUNCTION ${fn} TO ipr_app;`);
+    }
+    expect(content).not.toMatch(/GRANT\s+(SELECT|INSERT|UPDATE|DELETE)\s+ON\s+(TABLE\s+)?[^\n;]*TO\s+ipr_app/i);
   });
 
   it('017_remove_student_disclosure_share_gate.sql: should remove share gating while retaining submission security', () => {

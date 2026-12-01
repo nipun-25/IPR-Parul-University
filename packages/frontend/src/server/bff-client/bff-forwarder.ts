@@ -185,6 +185,13 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     mapToBackendPath: (m) => `/api/v1/patents/${m[1]}`
   },
   {
+    // Submitter's own disclosures and current patent stage (migration 018).
+    regex: /^\/tracking\/mine$/,
+    method: 'GET',
+    scope: 'OP_VIEW_DISCLOSURE',
+    mapToBackendPath: () => '/api/v1/tracking/mine'
+  },
+  {
     regex: /^\/reports\/summary$/,
     method: 'GET',
     scope: 'OP_VIEW_DISCLOSURE',

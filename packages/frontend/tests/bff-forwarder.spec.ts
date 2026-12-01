@@ -72,6 +72,27 @@ describe('Next.js BFF Security Boundary & Forwarder (Gate A2)', () => {
     expect(calledInit.headers['X-BFF-Signature']).toBeDefined();
   });
 
+  it('forwards GET /tracking/mine to the backend tracking route with OP_VIEW_DISCLOSURE and refuses other methods', async () => {
+    const res = await forwarder.forwardRequest(
+      new Request('http://localhost:3000/api/bff/tracking/mine', { method: 'GET' }),
+      '/tracking/mine'
+    );
+    expect(res.status).toBe(200);
+    const [calledUrl, calledInit] = fetchMock.mock.calls[0];
+    expect(calledUrl).toBe('http://localhost:4000/api/v1/tracking/mine');
+    expect(calledInit.headers['X-BFF-Operation-Scope']).toBe('OP_VIEW_DISCLOSURE');
+    expect(calledInit.headers['X-BFF-Signature']).toBeDefined();
+
+    fetchMock.mockClear();
+    const csrfToken = generateCsrfToken(mockSession.sessionId, csrfSecret);
+    const post = await forwarder.forwardRequest(
+      new Request('http://localhost:3000/api/bff/tracking/mine', { method: 'POST', headers: { 'X-CSRF-Token': csrfToken, 'Content-Type': 'application/json' }, body: '{}' }),
+      '/tracking/mine'
+    );
+    expect(post.status).toBeGreaterThanOrEqual(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('rejects state-changing POST request when CSRF token is missing (403 Forbidden)', async () => {
     const req = new Request('http://localhost:3000/api/bff/drafts/a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11/submit', {
       method: 'POST',

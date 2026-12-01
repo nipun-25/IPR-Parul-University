@@ -7,6 +7,7 @@ import {
   AssignDisclosureLegalSchema,
   AdminLegalTakeoverSchema,
   AssignPatentLegalOfficerSchema,
+  INITIAL_PATENT_STAGE,
   type DisclosureLegalAssignmentDto,
   type PatentApplicationListItemDto
 } from '@ipr/shared';
@@ -202,7 +203,7 @@ export function createPatentApplicationHandler(dbPool?: Pool) {
           id: applicationId,
           disclosureId: parsed.data.disclosureId,
           assignedLegalOfficerId: parsed.data.assignedLegalOfficerId || null,
-          currentStage: 'FILING_PREPARATION'
+          currentStage: INITIAL_PATENT_STAGE
         }
       });
     } catch (err: unknown) {

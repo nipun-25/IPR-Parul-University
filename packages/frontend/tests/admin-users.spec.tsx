@@ -360,15 +360,11 @@ describe('AdminUsersPage (Task 2B-1)', () => {
 
     const nameInput = container.querySelector('[data-testid="prov-fullname-input"]') as HTMLInputElement;
     const emailInput = container.querySelector('[data-testid="prov-email-input"]') as HTMLInputElement;
-    const pwdInput = container.querySelector('[data-testid="prov-password-input"]') as HTMLInputElement;
-    const confirmInput = container.querySelector('[data-testid="prov-confirm-input"]') as HTMLInputElement;
     const submitBtn = container.querySelector('[data-testid="provision-submit-btn"]') as HTMLButtonElement;
 
     await act(async () => {
       setInputValue(nameInput, 'New Internal Legal');
       setInputValue(emailInput, 'new.internal@paruluniversity.ac.in');
-      setInputValue(pwdInput, 'TempPass!2026');
-      setInputValue(confirmInput, 'TempPass!2026');
     });
 
     await act(async () => {
@@ -381,18 +377,18 @@ describe('AdminUsersPage (Task 2B-1)', () => {
       legalClassification: 'INTERNAL',
       fullName: 'New Internal Legal',
       email: 'new.internal@paruluniversity.ac.in',
-      temporaryPassword: 'TempPass!2026',
     });
     expect(container.querySelector('[data-testid="provision-success-banner"]')?.textContent).toContain(
       'new.internal@paruluniversity.ac.in'
     );
+    expect(container.querySelector('[data-testid="provision-success-banner"]')?.textContent).toContain('emailed');
     expect(listCalls).toBe(2);
-    // Modal closed & password not rendered anywhere
+    // Modal closed; the Administrator is never asked for (or shown) a password
     expect(container.querySelector('[data-testid="provision-legal-dialog"]')).toBeNull();
-    expect(container.textContent).not.toContain('TempPass!2026');
+    expect(container.querySelector('input[type="password"]')).toBeNull();
   });
 
-  it('provisions External Legal officer and validates mismatch / server errors cleanly', async () => {
+  it('provisions External Legal officer and surfaces server errors cleanly', async () => {
     let postBody: Record<string, unknown> | null = null;
     const fetchMock = mockAdminSessionAndUsers(async (url, init) => {
       if (init?.method === 'POST' && url === '/api/bff/admin/users') {
@@ -449,26 +445,16 @@ describe('AdminUsersPage (Task 2B-1)', () => {
     const classSelect = container.querySelector('[data-testid="prov-classification-select"]') as HTMLSelectElement;
     const nameInput = container.querySelector('[data-testid="prov-fullname-input"]') as HTMLInputElement;
     const emailInput = container.querySelector('[data-testid="prov-email-input"]') as HTMLInputElement;
-    const pwdInput = container.querySelector('[data-testid="prov-password-input"]') as HTMLInputElement;
-    const confirmInput = container.querySelector('[data-testid="prov-confirm-input"]') as HTMLInputElement;
     const submitBtn = container.querySelector('[data-testid="provision-submit-btn"]') as HTMLButtonElement;
 
-    // 1. Mismatch password check
+    // 1. No password fields exist in the dialog
+    expect(container.querySelector('[data-testid="provision-legal-dialog"] input[type="password"]')).toBeNull();
+
+    // 2. Duplicate email server error
     await act(async () => {
       setInputValue(classSelect, 'EXTERNAL');
       setInputValue(nameInput, 'Outside Counsel');
       setInputValue(emailInput, 'duplicate@externalfirm.com');
-      setInputValue(pwdInput, 'TempPass!2026');
-      setInputValue(confirmInput, 'Mismatch!2026');
-      submitBtn.click();
-      await flushPromises();
-    });
-    expect(container.querySelector('[data-testid="provision-error"]')?.textContent).toContain('do not match');
-    expect(postBody).toBeNull();
-
-    // 2. Duplicate email server error
-    await act(async () => {
-      setInputValue(confirmInput, 'TempPass!2026');
       submitBtn.click();
       await flushPromises();
     });
@@ -485,7 +471,6 @@ describe('AdminUsersPage (Task 2B-1)', () => {
       legalClassification: 'EXTERNAL',
       fullName: 'Outside Counsel',
       email: 'outside@externalfirm.com',
-      temporaryPassword: 'TempPass!2026',
     });
     expect(container.querySelector('[data-testid="provision-success-banner"]')?.textContent).toContain(
       'outside@externalfirm.com'

@@ -25,7 +25,6 @@ import {
   FolderLock,
   History,
   BarChart3,
-  UserCheck,
   Building,
   Menu,
   X,
@@ -254,7 +253,6 @@ export function PortalShell({
       { name: 'Legal Officers', href: '/admin/legal', icon: Scale, section: 'Management' },
       { name: 'Disclosures', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
       { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations' },
-      { name: 'Reviewer Assignments', href: '/admin/assignments', icon: UserCheck, section: 'IPR Operations' },
       { name: 'Consent Verification', href: '/admin/consent-verification', icon: CheckSquare, section: 'IPR Operations', disabled: true, badge: 'Soon' },
       { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'Monitoring', disabled: true, badge: 'Soon' },
       { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'Monitoring' }

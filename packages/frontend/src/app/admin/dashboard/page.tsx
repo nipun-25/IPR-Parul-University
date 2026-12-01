@@ -144,11 +144,11 @@ export default function AdminDashboardPage() {
       user={user}
       actions={
         <Link
-          href="/admin/assignments"
+          href="/admin/disclosures"
           className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-sm transition focus:outline-none focus:ring-2 focus:ring-rose-500"
         >
           <UserCheck className="w-4 h-4" />
-          <span>Reviewer Assignments</span>
+          <span>Submitted Disclosures</span>
         </Link>
       }
     >
@@ -284,16 +284,13 @@ export default function AdminDashboardPage() {
                       <StatusBadge status={disc.status} size="sm" />
                     </div>
                     <p className="font-bold text-gray-900 text-sm truncate">{disc.title}</p>
-                    <p className="text-gray-500">
-                      Review: {disc.reviewStatus} &bull; Legal Clearance: {disc.legalClearanceStatus}
-                    </p>
                   </div>
                   <div className="shrink-0">
                     <Link
-                      href="/admin/assignments"
+                      href={`/admin/disclosures/${encodeURIComponent(disc.id)}`}
                       className="inline-block px-3 py-1.5 font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition"
                     >
-                      Review Queue
+                      Open
                     </Link>
                   </div>
                 </div>

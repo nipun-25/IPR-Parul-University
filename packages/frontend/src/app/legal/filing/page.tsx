@@ -16,6 +16,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 
+import { INITIAL_PATENT_STAGE } from '@ipr/shared/stages';
 interface DisclosureListItemDto {
   id: string;
   trackingNumber: string | null;
@@ -115,7 +116,7 @@ function LegalFilingContent() {
         } else {
           setCreatedDocket({
             id: resData.application?.id || resData.data?.id,
-            stage: resData.application?.currentStage || 'FILING_PREPARATION'
+            stage: resData.application?.currentStage || INITIAL_PATENT_STAGE
           });
         }
       } catch (err: unknown) {
@@ -129,7 +130,7 @@ function LegalFilingContent() {
       const simulatedId = 'pat-' + Math.random().toString(36).substring(2, 10);
       setCreatedDocket({
         id: simulatedId,
-        stage: 'FILING_PREPARATION'
+        stage: INITIAL_PATENT_STAGE
       });
       setSubmitting(false);
     }

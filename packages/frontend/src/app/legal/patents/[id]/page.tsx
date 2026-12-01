@@ -19,6 +19,7 @@ import {
   ShieldCheck
 } from 'lucide-react';
 
+import { ALLOWED_STAGE_TRANSITIONS, INITIAL_PATENT_STAGE } from '@ipr/shared/stages';
 interface PatentApplicationDto {
   id: string;
   disclosureId: string;
@@ -31,18 +32,8 @@ interface PatentApplicationDto {
   updatedAt: string;
 }
 
-const STATUTORY_ALLOWED_TRANSITIONS: Record<string, readonly string[]> = {
-  FILING_PREPARATION: ['FORMALITIES_CHECK', 'ABANDONED'],
-  FORMALITIES_CHECK: ['PUBLICATION_PENDING', 'ABANDONED'],
-  PUBLICATION_PENDING: ['EXAMINATION_REQUESTED', 'ABANDONED'],
-  EXAMINATION_REQUESTED: ['FIRST_EXAMINATION_REPORT', 'ABANDONED'],
-  FIRST_EXAMINATION_REPORT: ['RESPONSE_SUBMITTED', 'ABANDONED'],
-  RESPONSE_SUBMITTED: ['HEARING_SCHEDULED', 'GRANTED', 'REJECTED', 'ABANDONED'],
-  HEARING_SCHEDULED: ['GRANTED', 'REJECTED', 'ABANDONED'],
-  GRANTED: [],
-  REJECTED: [],
-  ABANDONED: []
-};
+// Shared lifecycle that mirrors migration 018 (strict order; Rejected/Abandoned from any open stage).
+const STATUTORY_ALLOWED_TRANSITIONS: Record<string, readonly string[]> = ALLOWED_STAGE_TRANSITIONS;
 
 export default function LegalPatentDetailPage() {
   const params = useParams();
@@ -56,7 +47,7 @@ export default function LegalPatentDetailPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Stage transition form state
-  const [currentStage, setCurrentStage] = useState<string>('FILING_PREPARATION');
+  const [currentStage, setCurrentStage] = useState<string>(INITIAL_PATENT_STAGE);
   const [targetStage, setTargetStage] = useState<string>('');
   const [stageRemarks, setStageRemarks] = useState('');
   const [isTransitioning, setIsTransitioning] = useState(false);

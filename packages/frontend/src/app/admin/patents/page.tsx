@@ -4,19 +4,21 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { PortalShell } from '../../../components/layout/PortalShell';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
+import { LegalAssignmentDialog } from '../../../components/admin/LegalAssignmentDialog';
 import type {
   AdminUserListItemDto,
   DisclosureLegalAssignmentDto,
-  PatentApplicationListItemDto
+  PatentApplicationListItemDto,
+  PatentStage
 } from '@ipr/shared';
+import { ALLOWED_STAGE_TRANSITIONS, PATENT_STAGES, PATENT_STAGE_LABELS, isPatentStage } from '@ipr/shared/stages';
 import {
-  Scale,
   AlertCircle,
   CheckCircle2,
   History,
   UserCheck,
   ShieldAlert,
-  FilePlus2,
+  Eye,
   X,
   RefreshCw,
   ArrowRightLeft
@@ -39,17 +41,9 @@ interface DisclosureRow {
   createdAt: string;
 }
 
-const PATENT_STAGES = [
-  'FILING_PREPARATION',
-  'FILED',
-  'PUBLISHED',
-  'FER_ISSUED',
-  'FER_RESPONDED',
-  'HEARING_SCHEDULED',
-  'GRANTED',
-  'REJECTED',
-  'ABANDONED'
-] as const;
+/** Allowed next stages for a case, from the shared lifecycle that mirrors migration 018. */
+const nextStagesFor = (stage: string): readonly PatentStage[] =>
+  isPatentStage(stage) ? ALLOWED_STAGE_TRANSITIONS[stage] : [];
 
 export default function AdminPatentsPage() {
   const router = useRouter();
@@ -64,7 +58,6 @@ export default function AdminPatentsPage() {
   const [loadError, setLoadError] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [clearanceFilter, setClearanceFilter] = useState('');
   const [stageFilter, setStageFilter] = useState('');
 
   const [actionBanner, setActionBanner] = useState('');
@@ -74,24 +67,15 @@ export default function AdminPatentsPage() {
   // Assignment / Takeover Modal
   const [assignModalDisclosure, setAssignModalDisclosure] = useState<DisclosureRow | null>(null);
   const [assignMode, setAssignMode] = useState<'ASSIGN' | 'TAKEOVER'>('ASSIGN');
-  const [selectedOfficerId, setSelectedOfficerId] = useState('');
-  const [assignNotes, setAssignNotes] = useState('');
-  const [currentActiveAssignment, setCurrentActiveAssignment] = useState<DisclosureLegalAssignmentDto | null>(null);
-  const [confirmAssignStep, setConfirmAssignStep] = useState(false);
 
   // History Modal
   const [historyDisclosure, setHistoryDisclosure] = useState<DisclosureRow | null>(null);
   const [assignmentHistory, setAssignmentHistory] = useState<DisclosureLegalAssignmentDto[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
-  // Legal Clearance Modal
-  const [clearanceDisclosure, setClearanceDisclosure] = useState<DisclosureRow | null>(null);
-  const [clearanceDecision, setClearanceDecision] = useState<'CLEARED' | 'REJECTED'>('CLEARED');
-  const [clearanceNotes, setClearanceNotes] = useState('');
-
   // Patent Stage Transition Modal
   const [transitionPatent, setTransitionPatent] = useState<PatentApplicationListItemDto | null>(null);
-  const [toStage, setToStage] = useState('FILED');
+  const [toStage, setToStage] = useState<string>('');
   const [transitionReason, setTransitionReason] = useState('');
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
@@ -156,7 +140,7 @@ export default function AdminPatentsPage() {
 
   const filteredDisclosures = useMemo(() => {
     return disclosures.filter((d) => {
-      if (clearanceFilter && d.legalClearanceStatus !== clearanceFilter) return false;
+      if (d.status === 'DRAFT') return false;
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase();
         const matchesTitle = d.title.toLowerCase().includes(q);
@@ -165,7 +149,7 @@ export default function AdminPatentsPage() {
       }
       return true;
     });
-  }, [clearanceFilter, disclosures, searchQuery]);
+  }, [disclosures, searchQuery]);
 
   const filteredPatents = useMemo(() => {
     return patents.filter((p) => {
@@ -180,27 +164,19 @@ export default function AdminPatentsPage() {
     });
   }, [patents, searchQuery, stageFilter]);
 
-  const openAssignmentModal = async (d: DisclosureRow, mode: 'ASSIGN' | 'TAKEOVER') => {
-    setActionError('');
-    setAssignModalDisclosure(d);
-    setAssignMode(mode);
-    setSelectedOfficerId(legalOfficers[0]?.id || '');
-    setAssignNotes('');
-    setConfirmAssignStep(false);
-    setCurrentActiveAssignment(null);
-
-    try {
-      const res = await fetch(`/api/bff/disclosures/${d.id}/legal-assignment-history`, {
-        credentials: 'include'
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && Array.isArray(data.history)) {
-        const active = data.history.find((h: DisclosureLegalAssignmentDto) => h.status === 'ACTIVE') || null;
-        setCurrentActiveAssignment(active);
-      }
-    } catch {
-      // Non-fatal preview lookup
+  const patentByDisclosure = useMemo(() => {
+    const map = new Map<string, PatentApplicationListItemDto>();
+    for (const p of patents) {
+      const prev = map.get(p.disclosureId);
+      if (!prev || p.createdAt > prev.createdAt) map.set(p.disclosureId, p);
     }
+    return map;
+  }, [patents]);
+
+  const openAssignmentModal = (d: DisclosureRow, mode: 'ASSIGN' | 'TAKEOVER') => {
+    setActionError('');
+    setAssignMode(mode);
+    setAssignModalDisclosure(d);
   };
 
   const openHistoryModal = async (d: DisclosureRow) => {
@@ -220,148 +196,14 @@ export default function AdminPatentsPage() {
     }
   };
 
-  const handleAssignOrTakeoverSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!assignModalDisclosure || submitting) return;
-    setActionError('');
-
-    if (assignMode === 'ASSIGN' && !selectedOfficerId) {
-      setActionError('Please select an active Legal officer.');
-      return;
-    }
-
-    if (!confirmAssignStep) {
-      setConfirmAssignStep(true);
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      if (assignMode === 'ASSIGN') {
-        const officer = legalOfficers.find((o) => o.id === selectedOfficerId);
-        const assignmentType = officer?.legalClassification === 'EXTERNAL' ? 'EXTERNAL_LEGAL' : 'INTERNAL_LEGAL';
-        const res = await fetch(`/api/bff/disclosures/${assignModalDisclosure.id}/legal-assignment`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': csrfToken
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            assignedUserId: selectedOfficerId,
-            assignmentType,
-            notes: assignNotes.trim() || undefined
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setConfirmAssignStep(false);
-          setActionError(data.detail || data.message || 'Failed to assign Legal officer.');
-          return;
-        }
-        setActionBanner(
-          `Assigned ${officer?.fullName || 'Legal Officer'} (${assignmentType}) to "${assignModalDisclosure.title}".`
-        );
-      } else {
-        const res = await fetch(`/api/bff/disclosures/${assignModalDisclosure.id}/legal-takeover`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': csrfToken
-          },
-          credentials: 'include',
-          body: JSON.stringify({
-            notes: assignNotes.trim() || undefined
-          })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setConfirmAssignStep(false);
-          setActionError(data.detail || data.message || 'Failed to record Administrator Legal takeover.');
-          return;
-        }
-        setActionBanner(`Administrator Legal takeover recorded for "${assignModalDisclosure.title}".`);
-      }
-      setAssignModalDisclosure(null);
-      await loadWorkspace();
-    } catch {
-      setConfirmAssignStep(false);
-      setActionError('Network error while updating Legal assignment.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleClearanceSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!clearanceDisclosure || submitting) return;
-    setActionError('');
-    if (!clearanceNotes.trim()) {
-      setActionError('Clearance notes are required.');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const res = await fetch(`/api/bff/disclosures/${clearanceDisclosure.id}/legal-clearance`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken
-        },
-        credentials: 'include',
-        body: JSON.stringify({
-          clearanceStatus: clearanceDecision,
-          clearanceNotes: clearanceNotes.trim()
-        })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setActionError(data.detail || data.message || 'Failed to record Legal clearance.');
-        return;
-      }
-      setActionBanner(`Recorded ${clearanceDecision} Legal clearance for "${clearanceDisclosure.title}".`);
-      setClearanceDisclosure(null);
-      await loadWorkspace();
-    } catch {
-      setActionError('Network error while recording Legal clearance.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleCreatePatent = async (disclosure: DisclosureRow) => {
-    if (submitting) return;
-    setActionError('');
-    setSubmitting(true);
-    try {
-      const res = await fetch('/api/bff/patents', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRF-Token': csrfToken
-        },
-        credentials: 'include',
-        body: JSON.stringify({ disclosureId: disclosure.id })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setActionError(data.detail || data.message || 'Failed to create patent application.');
-        return;
-      }
-      setActionBanner(`Created patent application docket for "${disclosure.title}".`);
-      await loadWorkspace();
-    } catch {
-      setActionError('Network error while creating patent application.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   const handleTransitionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!transitionPatent || submitting) return;
     setActionError('');
+    if (!isPatentStage(toStage) || !nextStagesFor(transitionPatent.currentStage).includes(toStage)) {
+      setActionError('Choose the next stage for this case.');
+      return;
+    }
     if (!transitionReason.trim()) {
       setActionError('Transition reason is required.');
       return;
@@ -385,7 +227,7 @@ export default function AdminPatentsPage() {
         setActionError(data.detail || data.message || 'Failed to transition patent stage.');
         return;
       }
-      setActionBanner(`Transitioned patent "${transitionPatent.disclosureTitle}" to ${toStage}.`);
+      setActionBanner(`Moved "${transitionPatent.disclosureTitle}" to ${isPatentStage(toStage) ? PATENT_STAGE_LABELS[toStage] : toStage}.`);
       setTransitionPatent(null);
       await loadWorkspace();
     } catch {
@@ -401,7 +243,7 @@ export default function AdminPatentsPage() {
       isBackendConnected={isBackendConnected}
       currentPath="/admin/patents"
       title="Legal Operations & Patent Portfolio Oversight"
-      subtitle="Institution-wide Legal clearance, Internal/External Legal assignment, Administrator takeover, and patent lifecycle management"
+      subtitle="Assign submitted disclosures to Internal or External Legal, take over cases, and move patents through their stages"
       actions={
         <button
           type="button"
@@ -429,7 +271,7 @@ export default function AdminPatentsPage() {
         </div>
       )}
 
-      {(loadError || actionError) && !assignModalDisclosure && !clearanceDisclosure && !transitionPatent && (
+      {(loadError || actionError) && !assignModalDisclosure && !transitionPatent && (
         <div
           role="alert"
           data-testid="admin-legal-error-banner"
@@ -452,18 +294,6 @@ export default function AdminPatentsPage() {
           className="flex-1 min-w-[220px] px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500"
         />
         <select
-          aria-label="Filter by Legal clearance status"
-          value={clearanceFilter}
-          onChange={(e) => setClearanceFilter(e.target.value)}
-          data-testid="oversight-clearance-filter"
-          className="px-3 py-2 border border-gray-300 rounded-xl bg-white"
-        >
-          <option value="">All Clearance Statuses</option>
-          <option value="PENDING">PENDING</option>
-          <option value="CLEARED">CLEARED</option>
-          <option value="REJECTED">REJECTED</option>
-        </select>
-        <select
           aria-label="Filter by patent stage"
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
@@ -472,7 +302,7 @@ export default function AdminPatentsPage() {
         >
           <option value="">All Patent Stages</option>
           {PATENT_STAGES.map((s) => (
-            <option key={s} value={s}>{s}</option>
+            <option key={s} value={s}>{PATENT_STAGE_LABELS[s]}</option>
           ))}
         </select>
       </section>
@@ -497,8 +327,8 @@ export default function AdminPatentsPage() {
                 <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase tracking-wider text-[11px]">
                   <th className="px-4 py-3 font-semibold">Tracking / Title</th>
                   <th className="px-4 py-3 font-semibold">Disclosure Status</th>
-                  <th className="px-4 py-3 font-semibold">Legal Clearance</th>
-                  <th className="px-4 py-3 font-semibold text-right">Administrator Legal Actions</th>
+                  <th className="px-4 py-3 font-semibold">Patent Stage</th>
+                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -513,14 +343,27 @@ export default function AdminPatentsPage() {
                     <td className="px-4 py-3">
                       <StatusBadge status={d.status} size="sm" />
                     </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={d.legalClearanceStatus} size="sm" />
+                    <td className="px-4 py-3" data-testid={`disclosure-stage-${d.id}`}>
+                      {patentByDisclosure.get(d.id) ? (
+                        <StatusBadge status={patentByDisclosure.get(d.id)!.currentStage} size="sm" />
+                      ) : (
+                        <span className="text-gray-400">Awaiting Legal assignment</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex flex-wrap justify-end gap-1.5">
                         <button
                           type="button"
-                          onClick={() => void openAssignmentModal(d, 'ASSIGN')}
+                          onClick={() => router.push(`/admin/disclosures/${d.id}`)}
+                          data-testid={`view-disclosure-${d.id}`}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openAssignmentModal(d, 'ASSIGN')}
                           data-testid={`assign-legal-${d.id}`}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition"
                         >
@@ -529,7 +372,7 @@ export default function AdminPatentsPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void openAssignmentModal(d, 'TAKEOVER')}
+                          onClick={() => openAssignmentModal(d, 'TAKEOVER')}
                           data-testid={`takeover-legal-${d.id}`}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition"
                         >
@@ -545,33 +388,6 @@ export default function AdminPatentsPage() {
                           <History className="w-3.5 h-3.5" />
                           <span>History</span>
                         </button>
-                        {(d.status === 'SUBMITTED' || d.status === 'APPROVED') && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActionError('');
-                              setClearanceDisclosure(d);
-                              setClearanceDecision('CLEARED');
-                              setClearanceNotes('');
-                            }}
-                            data-testid={`clearance-legal-${d.id}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition"
-                          >
-                            <Scale className="w-3.5 h-3.5" />
-                            <span>Clearance</span>
-                          </button>
-                        )}
-                        {d.legalClearanceStatus === 'CLEARED' && (
-                          <button
-                            type="button"
-                            onClick={() => void handleCreatePatent(d)}
-                            data-testid={`create-patent-${d.id}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition"
-                          >
-                            <FilePlus2 className="w-3.5 h-3.5" />
-                            <span>Create Patent</span>
-                          </button>
-                        )}
                       </div>
                     </td>
                   </tr>
@@ -629,12 +445,15 @@ export default function AdminPatentsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-right">
+                      {nextStagesFor(p.currentStage).length === 0 ? (
+                        <span className="text-xs text-gray-400" data-testid={`patent-closed-${p.id}`}>Case closed</span>
+                      ) : (
                       <button
                         type="button"
                         onClick={() => {
                           setActionError('');
                           setTransitionPatent(p);
-                          setToStage('FILED');
+                          setToStage(nextStagesFor(p.currentStage)[0] ?? '');
                           setTransitionReason('');
                         }}
                         data-testid={`transition-patent-${p.id}`}
@@ -643,6 +462,7 @@ export default function AdminPatentsPage() {
                         <ArrowRightLeft className="w-3.5 h-3.5" />
                         <span>Transition Stage</span>
                       </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -652,116 +472,19 @@ export default function AdminPatentsPage() {
         )}
       </section>
 
-      {/* Assign / Takeover Modal */}
       {assignModalDisclosure && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="assign-legal-title"
-          data-testid="assign-legal-dialog"
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-        >
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h2 id="assign-legal-title" className="text-base font-bold text-gray-900">
-                {assignMode === 'ASSIGN' ? 'Assign / Reassign Legal Officer' : 'Administrator Legal Takeover'}
-              </h2>
-              <button type="button" onClick={() => setAssignModalDisclosure(null)} aria-label="Close assignment dialog">
-                <X className="w-5 h-5 text-gray-400" />
-              </button>
-            </div>
-
-            <form onSubmit={handleAssignOrTakeoverSubmit} className="space-y-4">
-              <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-1">
-                <p className="font-semibold text-gray-900">{assignModalDisclosure.title}</p>
-                <p className="text-gray-600">
-                  Current Owner:{' '}
-                  <strong>
-                    {currentActiveAssignment
-                      ? `${currentActiveAssignment.assignedUserName} (${currentActiveAssignment.assignmentType})`
-                      : 'Unassigned'}
-                  </strong>
-                </p>
-              </div>
-
-              {assignMode === 'ASSIGN' && (
-                <div>
-                  <label htmlFor="assign-officer-select" className="block font-semibold text-gray-700 mb-1">
-                    Target Legal Officer
-                  </label>
-                  <select
-                    id="assign-officer-select"
-                    data-testid="assign-officer-select"
-                    value={selectedOfficerId}
-                    onChange={(e) => {
-                      setSelectedOfficerId(e.target.value);
-                      setConfirmAssignStep(false);
-                    }}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white"
-                  >
-                    {legalOfficers.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.fullName} ({o.legalClassification || 'LEGAL'}) — {o.email}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div>
-                <label htmlFor="assign-notes-input" className="block font-semibold text-gray-700 mb-1">
-                  Assignment / Oversight Notes (Optional)
-                </label>
-                <textarea
-                  id="assign-notes-input"
-                  rows={2}
-                  value={assignNotes}
-                  onChange={(e) => setAssignNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-xl"
-                />
-              </div>
-
-              {confirmAssignStep && (
-                <div
-                  role="alert"
-                  data-testid="assign-confirm-box"
-                  className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 space-y-1"
-                >
-                  <p className="font-semibold">Confirm Legal Ownership Change</p>
-                  <p>
-                    {currentActiveAssignment
-                      ? `Current active assignment (${currentActiveAssignment.assignedUserName} / ${currentActiveAssignment.assignmentType}) will be ended and preserved in history.`
-                      : 'A new active Legal assignment will be recorded.'}
-                  </p>
-                </div>
-              )}
-
-              {actionError && (
-                <div role="alert" data-testid="assign-dialog-error" className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700">
-                  {actionError}
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-                <button
-                  type="button"
-                  onClick={() => setAssignModalDisclosure(null)}
-                  className="px-4 py-2 font-medium text-gray-700 bg-gray-100 rounded-xl"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  data-testid={confirmAssignStep ? 'assign-confirm-btn' : 'assign-review-btn'}
-                  className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl disabled:opacity-50"
-                >
-                  {submitting ? 'Saving...' : confirmAssignStep ? 'Confirm Change' : 'Review Change'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <LegalAssignmentDialog
+          mode={assignMode}
+          disclosure={{ id: assignModalDisclosure.id, title: assignModalDisclosure.title }}
+          legalOfficers={legalOfficers}
+          csrfToken={csrfToken}
+          onClose={() => setAssignModalDisclosure(null)}
+          onCompleted={(message) => {
+            setAssignModalDisclosure(null);
+            setActionBanner(message);
+            void loadWorkspace();
+          }}
+        />
       )}
 
       {/* Assignment History Modal */}
@@ -812,76 +535,6 @@ export default function AdminPatentsPage() {
         </div>
       )}
 
-      {/* Legal Clearance Modal */}
-      {clearanceDisclosure && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="admin-clearance-title"
-          data-testid="admin-clearance-dialog"
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-        >
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
-              <h2 id="admin-clearance-title" className="text-base font-bold text-gray-900">
-                Record Legal Clearance (Administrator)
-              </h2>
-              <button type="button" onClick={() => setClearanceDisclosure(null)} aria-label="Close clearance dialog">
-                <X className="w-5 h-5 text-gray-400" />
-              </button>
-            </div>
-            <form onSubmit={handleClearanceSubmit} className="space-y-4">
-              <p className="font-semibold text-gray-800">{clearanceDisclosure.title}</p>
-              <div>
-                <label htmlFor="clearance-decision-select" className="block font-semibold text-gray-700 mb-1">
-                  Clearance Decision
-                </label>
-                <select
-                  id="clearance-decision-select"
-                  data-testid="clearance-decision-select"
-                  value={clearanceDecision}
-                  onChange={(e) => setClearanceDecision(e.target.value as 'CLEARED' | 'REJECTED')}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white"
-                >
-                  <option value="CLEARED">CLEARED (Eligible for Patent Filing)</option>
-                  <option value="REJECTED">REJECTED</option>
-                </select>
-              </div>
-              <div>
-                <label htmlFor="clearance-notes-input" className="block font-semibold text-gray-700 mb-1">
-                  Clearance Notes
-                </label>
-                <textarea
-                  id="clearance-notes-input"
-                  data-testid="clearance-notes-input"
-                  rows={3}
-                  value={clearanceNotes}
-                  onChange={(e) => setClearanceNotes(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-xl"
-                />
-              </div>
-              {actionError && (
-                <div role="alert" className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700">
-                  {actionError}
-                </div>
-              )}
-              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-                <button type="button" onClick={() => setClearanceDisclosure(null)} className="px-4 py-2 bg-gray-100 rounded-xl">
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  data-testid="clearance-submit-btn"
-                  className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl disabled:opacity-50"
-                >
-                  {submitting ? 'Submitting...' : 'Submit Clearance'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* Patent Stage Transition Modal */}
       {transitionPatent && (
@@ -913,8 +566,8 @@ export default function AdminPatentsPage() {
                   onChange={(e) => setToStage(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white"
                 >
-                  {PATENT_STAGES.map((s) => (
-                    <option key={s} value={s}>{s}</option>
+                  {transitionPatent && nextStagesFor(transitionPatent.currentStage).map((s) => (
+                    <option key={s} value={s}>{PATENT_STAGE_LABELS[s]}</option>
                   ))}
                 </select>
               </div>

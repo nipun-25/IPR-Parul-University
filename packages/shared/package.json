@@ -7,6 +7,10 @@
     ".": {
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
+    },
+    "./stages": {
+      "import": "./dist/constants/stages.constants.js",
+      "types": "./dist/constants/stages.constants.d.ts"
     }
   },
   "main": "./dist/index.js",

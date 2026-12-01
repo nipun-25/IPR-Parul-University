@@ -82,9 +82,10 @@ describe('Task 2B-3B — Admin Legal & Patent Oversight UI', () => {
     expect(pushMock).toHaveBeenCalledWith('/unauthorized');
   });
 
-  it('renders disclosures and patents, assigns Legal officer with confirmation, and performs takeover & clearance', async () => {
+  it('renders disclosures, assigns Internal or External Legal from a filtered list with confirmation, and performs takeover', async () => {
     const discId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const legalId = '22222222-2222-4222-8222-222222222222';
+    const externalLegalId = '33333333-3333-4333-8333-333333333333';
     const calls: Array<{ url: string; method: string; body?: unknown; csrf?: string }> = [];
 
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -150,6 +151,17 @@ describe('Task 2B-3B — Admin Legal & Patent Oversight UI', () => {
                 mustChangePassword: false,
                 createdAt: '2026-11-29T00:00:00Z',
                 updatedAt: '2026-11-29T00:00:00Z'
+              },
+              {
+                id: externalLegalId,
+                email: 'counsel@lawfirm.com',
+                fullName: 'Outside Counsel',
+                roles: ['Legal'],
+                legalClassification: 'EXTERNAL',
+                status: 'ACTIVE',
+                mustChangePassword: false,
+                createdAt: '2026-11-29T00:00:00Z',
+                updatedAt: '2026-11-29T00:00:00Z'
               }
             ]
           })
@@ -170,9 +182,25 @@ describe('Task 2B-3B — Admin Legal & Patent Oversight UI', () => {
 
     expect(container.textContent).toContain('Smart Grid Controller');
 
-    // 1. Assign Legal Officer with confirmation
+    // No separate Legal clearance step any more (Cell Review replaces it); View opens the detail page.
+    expect(container.querySelector(`[data-testid="clearance-legal-${discId}"]`)).toBeNull();
+    expect(container.querySelector(`[data-testid="view-disclosure-${discId}"]`)).not.toBeNull();
+    expect(container.querySelector(`[data-testid="disclosure-stage-${discId}"]`)?.textContent).toContain('Awaiting Legal assignment');
+
+    // 1. Assign Legal: choose Internal first -> only Internal officers are listed
     await act(async () => {
       (container.querySelector(`[data-testid="assign-legal-${discId}"]`) as HTMLButtonElement).click();
+      await flushPromises();
+    });
+    const officerOptions = () => Array.from((container.querySelector('[data-testid="assign-officer-select"]') as HTMLSelectElement).options).map((o) => o.textContent);
+    expect(officerOptions()).toEqual(['Internal Counsel — legal.internal@paruluniversity.ac.in']);
+    await act(async () => {
+      (container.querySelector('[data-testid="assign-type-EXTERNAL"]') as HTMLButtonElement).click();
+      await flushPromises();
+    });
+    expect(officerOptions()).toEqual(['Outside Counsel — counsel@lawfirm.com']);
+    await act(async () => {
+      (container.querySelector('[data-testid="assign-type-INTERNAL"]') as HTMLButtonElement).click();
       await flushPromises();
     });
     await act(async () => {
@@ -208,21 +236,5 @@ describe('Task 2B-3B — Admin Legal & Patent Oversight UI', () => {
     expect(calls[1].url).toBe(`/api/bff/disclosures/${discId}/legal-takeover`);
     expect(calls[1].csrf).toBe('admin-csrf-123');
 
-    // 3. Administrator Legal Clearance
-    await act(async () => {
-      (container.querySelector(`[data-testid="clearance-legal-${discId}"]`) as HTMLButtonElement).click();
-      await flushPromises();
-    });
-    await act(async () => {
-      setInputValue(container.querySelector('[data-testid="clearance-notes-input"]') as HTMLTextAreaElement, 'Prior art clear');
-      (container.querySelector('[data-testid="clearance-submit-btn"]') as HTMLButtonElement).click();
-      await flushPromises();
-    });
-    expect(calls[2]).toEqual({
-      url: `/api/bff/disclosures/${discId}/legal-clearance`,
-      method: 'POST',
-      csrf: 'admin-csrf-123',
-      body: { clearanceStatus: 'CLEARED', clearanceNotes: 'Prior art clear' }
-    });
   });
 });

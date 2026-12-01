@@ -193,7 +193,7 @@ describe('Legal Portal Backend Integration & Authorization Tests', () => {
       expect(res.status).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.application.id).toBe(patentApplicationId);
-      expect(res.body.application.currentStage).toBe('FILING_PREPARATION');
+      expect(res.body.application.currentStage).toBe('CELL_REVIEW');
     });
 
     it('rejects patent application creation if disclosure is not CLEARED (422 INVALID_WORKFLOW_STATE)', async () => {
@@ -218,8 +218,8 @@ describe('Legal Portal Backend Integration & Authorization Tests', () => {
       expect(res.body.code).toBe('INVALID_WORKFLOW_STATE');
     });
 
-    it('rejects duplicate patent application in FILING_PREPARATION with 409 DUPLICATE_APPLICATION', async () => {
-      const dbErr = new Error('DUPLICATE_APPLICATION: An active patent application is already in FILING_PREPARATION for disclosure');
+    it('rejects duplicate patent application in CELL_REVIEW with 409 DUPLICATE_APPLICATION', async () => {
+      const dbErr = new Error('DUPLICATE_APPLICATION: An active patent application is already in CELL_REVIEW for disclosure');
       mockPool.query.mockRejectedValueOnce(dbErr);
 
       const path = '/api/v1/patents';
@@ -246,7 +246,7 @@ describe('Legal Portal Backend Integration & Authorization Tests', () => {
       const mockApp = {
         id: patentApplicationId,
         disclosureId,
-        currentStage: 'FILING_PREPARATION',
+        currentStage: 'CELL_REVIEW',
         assignedLegalOfficerId: legalOfficerId,
         currentHistoryId: 'hist-1111-2222',
         filingDate: null,
@@ -267,7 +267,7 @@ describe('Legal Portal Backend Integration & Authorization Tests', () => {
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
       expect(res.body.application.id).toBe(patentApplicationId);
-      expect(res.body.application.currentStage).toBe('FILING_PREPARATION');
+      expect(res.body.application.currentStage).toBe('CELL_REVIEW');
     });
 
     it('rejects access when legal officer is not assigned to the patent case (403 PATENT_ACCESS_DENIED)', async () => {
@@ -299,7 +299,7 @@ describe('Legal Portal Backend Integration & Authorization Tests', () => {
 
       const path = `/api/v1/patents/${patentApplicationId}/stage-transition`;
       const body = {
-        toStage: 'FORMALITIES_CHECK',
+        toStage: 'DRAFTING',
         transitionReason: 'Form 1 and Form 2 filed online with CBR confirmation receipt'
       };
       const headers = makeBffHeaders({
@@ -316,12 +316,12 @@ describe('Legal Portal Backend Integration & Authorization Tests', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.success).toBe(true);
-      expect(res.body.data.toStage).toBe('FORMALITIES_CHECK');
+      expect(res.body.data.toStage).toBe('DRAFTING');
       expect(res.body.data.historyId).toBe(mockHistoryId);
     });
 
     it('rejects illegal stage transition violating institutional matrix with 422 INVALID_TRANSITION', async () => {
-      const dbErr = new Error('INVALID_TRANSITION: Stage transition from "FILING_PREPARATION" to "GRANTED" is not permitted by institutional matrix');
+      const dbErr = new Error('INVALID_TRANSITION: Stage transition from "CELL_REVIEW" to "GRANTED" is not permitted by institutional matrix');
       mockPool.query.mockRejectedValueOnce(dbErr);
 
       const path = `/api/v1/patents/${patentApplicationId}/stage-transition`;
@@ -351,7 +351,7 @@ describe('Legal Portal Backend Integration & Authorization Tests', () => {
 
       const path = `/api/v1/patents/${patentApplicationId}/stage-transition`;
       const body = {
-        toStage: 'FORMALITIES_CHECK',
+        toStage: 'DRAFTING',
         transitionReason: 'Attempt to reopen granted patent'
       };
       const headers = makeBffHeaders({

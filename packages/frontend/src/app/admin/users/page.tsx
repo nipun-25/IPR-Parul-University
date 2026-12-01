@@ -28,7 +28,6 @@ interface AdminSessionUser {
 }
 
 const INSTITUTIONAL_EMAIL_REGEX = /^[^@]+@paruluniversity\.ac\.in$/;
-const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[\d\W]).{8,128}$/;
 
 export default function AdminUsersPage() {
   const router = useRouter();
@@ -58,8 +57,6 @@ export default function AdminUsersPage() {
   const [provFullName, setProvFullName] = useState<string>('');
   const [provEmail, setProvEmail] = useState<string>('');
   const [provClassification, setProvClassification] = useState<LegalClassification>('INTERNAL');
-  const [provTempPassword, setProvTempPassword] = useState<string>('');
-  const [provConfirmPassword, setProvConfirmPassword] = useState<string>('');
   const [provisioning, setProvisioning] = useState<boolean>(false);
   const [provisionError, setProvisionError] = useState<string>('');
   const [provisionSuccess, setProvisionSuccess] = useState<string>('');
@@ -174,8 +171,6 @@ export default function AdminUsersPage() {
     setProvFullName('');
     setProvEmail('');
     setProvClassification('INTERNAL');
-    setProvTempPassword('');
-    setProvConfirmPassword('');
     setProvisionError('');
   };
 
@@ -302,16 +297,6 @@ export default function AdminUsersPage() {
       return;
     }
 
-    if (!PASSWORD_REGEX.test(provTempPassword)) {
-      setProvisionError('Temporary password must be 8–128 characters with uppercase, lowercase, and a number or symbol.');
-      return;
-    }
-
-    if (provTempPassword !== provConfirmPassword) {
-      setProvisionError('Temporary password and confirmation do not match.');
-      return;
-    }
-
     setProvisioning(true);
     setProvisionError('');
     setProvisionSuccess('');
@@ -327,7 +312,6 @@ export default function AdminUsersPage() {
         body: JSON.stringify({
           email: normalizedEmail,
           fullName: trimmedName,
-          temporaryPassword: provTempPassword,
           roles: ['Legal'],
           legalClassification: provClassification
         })
@@ -339,13 +323,10 @@ export default function AdminUsersPage() {
         return;
       }
 
-      // Clear temporary passwords from memory immediately
-      setProvTempPassword('');
-      setProvConfirmPassword('');
       setShowProvisionModal(false);
       resetProvisionForm();
       setProvisionSuccess(
-        `Provisioned ${provClassification} Legal account for ${normalizedEmail}. First-login password change is required.`
+        `Created ${provClassification === 'INTERNAL' ? 'Internal' : 'External'} Legal account for ${normalizedEmail}. A temporary password has been emailed to them; they must set their own password at first sign-in.`
       );
       setOffset(0);
       await fetchUsersDirectory(appliedSearch, roleFilter, classificationFilter, limit, 0);
@@ -794,7 +775,7 @@ export default function AdminUsersPage() {
                   Add Legal Officer
                 </h2>
                 <p className="text-gray-500 mt-0.5">
-                  Provision an Internal or External Legal account with a temporary password.
+                  Create an Internal or External Legal account. A temporary password is emailed to them.
                 </p>
               </div>
               <button
@@ -810,7 +791,7 @@ export default function AdminUsersPage() {
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-900">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <p>
-                The temporary password is not stored in plaintext or retrievable later. Communicate it securely to the Legal Officer outside the portal; they will be required to change it on first login.
+                The portal generates a one-time temporary password and emails it directly to this address; you will not see it. At first sign-in the Legal officer must set their own password, and only that new password works afterwards. If the email cannot be sent, the account is not created.
               </p>
             </div>
 
@@ -867,39 +848,6 @@ export default function AdminUsersPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="prov-temp-password" className="block font-semibold text-gray-700 mb-1">
-                    Temporary Password *
-                  </label>
-                  <input
-                    id="prov-temp-password"
-                    type="password"
-                    required
-                    autoComplete="new-password"
-                    value={provTempPassword}
-                    onChange={(e) => setProvTempPassword(e.target.value)}
-                    data-testid="prov-password-input"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="prov-confirm-password" className="block font-semibold text-gray-700 mb-1">
-                    Confirm Temporary Password *
-                  </label>
-                  <input
-                    id="prov-confirm-password"
-                    type="password"
-                    required
-                    autoComplete="new-password"
-                    value={provConfirmPassword}
-                    onChange={(e) => setProvConfirmPassword(e.target.value)}
-                    data-testid="prov-confirm-input"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600"
-                  />
-                </div>
-              </div>
-
               {provisionError && (
                 <div
                   role="alert"
@@ -925,7 +873,7 @@ export default function AdminUsersPage() {
                   data-testid="provision-submit-btn"
                   className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm disabled:opacity-50 transition"
                 >
-                  {provisioning ? 'Provisioning...' : 'Provision Legal Officer'}
+                  {provisioning ? 'Creating and emailing…' : 'Create and email password'}
                 </button>
               </div>
             </form>

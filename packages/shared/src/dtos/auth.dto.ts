@@ -159,14 +159,9 @@ export const AdminProvisionUserSchema = z.object({
     .trim()
     .min(2, 'Full name must be at least 2 characters')
     .max(255, 'Full name cannot exceed 255 characters'),
-  temporaryPassword: z
-    .string({ required_error: 'Temporary password is required' })
-    .min(8, 'Temporary password must be between 8 and 128 characters')
-    .max(128, 'Temporary password must be between 8 and 128 characters')
-    .regex(
-      PASSWORD_REGEX,
-      'Temporary password must include at least one uppercase letter, one lowercase letter, and one number or symbol'
-    ),
+  // No temporaryPassword: the server generates it and emails it to the new user
+  // (owner decision 2026-12-01). The Administrator never sees it; .strict() rejects
+  // a client-supplied password.
   roles: z
     .array(z.enum(ADMIN_PROVISIONABLE_ROLES))
     .min(1, 'At least one institutional role is required'),

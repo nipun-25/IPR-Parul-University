@@ -7,6 +7,9 @@ import {
 } from '@ipr/shared';
 import { AppError } from '../middleware/error-handler.middleware.js';
 import { AuthService } from '../services/auth.service.js';
+import type { EmailService } from '../services/email.service.js';
+import { logger } from '../config/logger.config.js';
+import { generateTemporaryPassword } from '../utils/temporary-password.util.js';
 import {
   isDatabaseUnavailable,
   isPasswordChangeRequired,
@@ -171,7 +174,44 @@ export function listPortalUsersHandler(dbPool?: Pool) {
   };
 }
 
-export function adminProvisionUserHandler(dbPool?: Pool, authService: AuthService = new AuthService()) {
+/** Plain-text welcome email carrying the one-time password. Never logged. */
+export function buildWelcomeEmail(params: { fullName: string; email: string; temporaryPassword: string; roles: string[]; legalClassification?: string | null; loginUrl: string }): { subject: string; text: string } {
+  const roleLabel = params.roles.includes('Legal')
+    ? `${params.legalClassification === 'EXTERNAL' ? 'External' : 'Internal'} Legal officer`
+    : params.roles.join(', ');
+  return {
+    subject: 'Your Parul University IPR Portal account',
+    text: [
+      `Dear ${params.fullName},`,
+      '',
+      `An account has been created for you on the Parul University IPR Portal as: ${roleLabel}.`,
+      '',
+      `Sign in at: ${params.loginUrl}`,
+      `Email: ${params.email}`,
+      `Temporary password: ${params.temporaryPassword}`,
+      '',
+      'This password works only once. Right after you sign in you will be asked to set your own password, and from then on only your new password will work.',
+      '',
+      'If you were not expecting this email, please contact the IPR Cell. Do not share this password with anyone.',
+      '',
+      'Parul University IPR & Patent Cell'
+    ].join('\n')
+  };
+}
+
+/**
+ * POST /api/v1/admin/users
+ * The server generates the temporary password, provisions the account and emails
+ * the password in ONE transaction: if the email cannot be handed to the mail
+ * server, the account is rolled back so no account exists with a password nobody
+ * received. The Administrator never sees the password.
+ */
+export function adminProvisionUserHandler(
+  dbPool?: Pool,
+  authService: AuthService = new AuthService(),
+  emailService?: EmailService,
+  loginUrl = 'http://localhost:3000/login'
+) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!dbPool) {
@@ -197,40 +237,75 @@ export function adminProvisionUserHandler(dbPool?: Pool, authService: AuthServic
         throw parsed.error;
       }
 
-      const { email, fullName, temporaryPassword, roles, legalClassification } = parsed.data;
+      if (!emailService) {
+        throw new AppError({
+          statusCode: 503,
+          code: 'EMAIL_SERVICE_UNAVAILABLE',
+          title: 'Email Not Configured',
+          detail: 'Accounts cannot be created because outgoing email is not configured. The temporary password must be emailed to the new user.'
+        });
+      }
+
+      const { email, fullName, roles, legalClassification } = parsed.data;
+      const temporaryPassword = generateTemporaryPassword();
       const passwordHash = await authService.hashPassword(temporaryPassword);
 
-      const result = await dbPool.query<{ user_id: string }>(
-        `SELECT auth_internal.admin_provision_user_v1(
-          $1::jsonb,
-          $2::varchar,
-          $3::varchar,
-          $4::text,
-          $5::text[],
-          $6::varchar
-        ) AS user_id`,
-        [
-          JSON.stringify(req.assertion),
-          email,
-          fullName,
-          passwordHash,
-          roles,
-          legalClassification ?? null
-        ]
-      );
+      const client = await dbPool.connect();
+      let userId: string | undefined;
+      try {
+        await client.query('BEGIN');
+        const result = await client.query<{ user_id: string }>(
+          `SELECT auth_internal.admin_provision_user_v1(
+            $1::jsonb,
+            $2::varchar,
+            $3::varchar,
+            $4::text,
+            $5::text[],
+            $6::varchar
+          ) AS user_id`,
+          [
+            JSON.stringify(req.assertion),
+            email,
+            fullName,
+            passwordHash,
+            roles,
+            legalClassification ?? null
+          ]
+        );
+        userId = result.rows[0]?.user_id;
+        if (!userId) {
+          throw new Error('Database gateway did not return provisioned user ID');
+        }
 
-      const userId = result.rows[0]?.user_id;
-      if (!userId) {
-        throw new Error('Database gateway did not return provisioned user ID');
+        const message = buildWelcomeEmail({ fullName, email, temporaryPassword, roles, legalClassification, loginUrl });
+        try {
+          await emailService.sendEmail(email, message.subject, message.text);
+        } catch {
+          throw new AppError({
+            statusCode: 502,
+            code: 'EMAIL_DELIVERY_FAILED',
+            title: 'Email Could Not Be Sent',
+            detail: 'The account was not created because the welcome email with the temporary password could not be sent. Check the address and the mail settings, then try again.'
+          });
+        }
+
+        await client.query('COMMIT');
+      } catch (txErr) {
+        await client.query('ROLLBACK').catch((rbErr: unknown) => logger.error({ err: rbErr }, 'Rollback after failed provisioning failed'));
+        throw txErr;
+      } finally {
+        client.release();
       }
 
       res.status(201).json({
         success: true,
         userId,
         mustChangePassword: true,
-        message: 'User account provisioned successfully. Temporary password change is required on first login.'
+        temporaryPasswordEmailed: true,
+        message: `Account created. A temporary password has been emailed to ${email}; it must be changed at first sign-in.`
       });
     } catch (err: unknown) {
+      if (err instanceof AppError) return next(err);
       mapAdminDbError(err, next);
     }
   };

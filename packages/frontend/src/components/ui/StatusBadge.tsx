@@ -1,4 +1,5 @@
 import React from 'react';
+import { PATENT_STAGE_LABELS, isPatentStage } from '@ipr/shared/stages';
 
 export type BadgeVariant =
   | 'DRAFT'
@@ -9,6 +10,11 @@ export type BadgeVariant =
   | 'PATENT_PENDING'
   | 'FILED'
   | 'EXAMINATION'
+  | 'CELL_REVIEW'
+  | 'DRAFTING'
+  | 'FILING'
+  | 'PUBLISHING'
+  | 'FER'
   | 'HEARING'
   | 'GRANTED'
   | 'ABANDONED'
@@ -41,7 +47,7 @@ export function StatusBadge({ status, size = 'md', className = '' }: StatusBadge
   } else if (norm === 'SUBMITTED') {
     styles = 'bg-blue-50 text-blue-700 border-blue-200';
     dotColor = 'bg-blue-500';
-  } else if (norm === 'UNDER_REVIEW' || norm === 'EXAMINATION') {
+  } else if (norm === 'UNDER_REVIEW' || norm === 'EXAMINATION' || norm === 'CELL_REVIEW' || norm === 'FER') {
     styles = 'bg-amber-50 text-amber-800 border-amber-300';
     dotColor = 'bg-amber-500 animate-pulse';
   } else if (norm === 'APPROVED' || norm === 'GRANTED' || norm === 'CLEAN' || norm === 'VERIFIED' || norm === 'ACTIVE' || norm === 'RESOLVED') {
@@ -50,7 +56,7 @@ export function StatusBadge({ status, size = 'md', className = '' }: StatusBadge
   } else if (norm === 'REJECTED' || norm === 'SCANNED_INFECTED' || norm === 'REVOKED' || norm === 'DISABLED' || norm === 'ABANDONED') {
     styles = 'bg-rose-50 text-rose-800 border-rose-300';
     dotColor = 'bg-rose-500';
-  } else if (norm === 'PATENT_PENDING' || norm === 'FILED') {
+  } else if (norm === 'PATENT_PENDING' || norm === 'FILED' || norm === 'DRAFTING' || norm === 'FILING' || norm === 'PUBLISHING') {
     styles = 'bg-indigo-50 text-indigo-700 border-indigo-200';
     dotColor = 'bg-indigo-500';
   } else if (norm === 'HEARING' || norm === 'QUARANTINED' || norm === 'PENDING' || norm === 'PENDING_RESPONSE') {
@@ -71,5 +77,9 @@ export function StatusBadge({ status, size = 'md', className = '' }: StatusBadge
 }
 
 function formatStatusLabel(status: string): string {
-  return status.toUpperCase().replace(/_/g, ' ');
+  const norm = status.toUpperCase();
+  // Patent stages use the approved names (e.g. "FER (First Examination Report)").
+  // Badges use the short form ("FER"); dropdowns show the full label.
+  if (isPatentStage(norm)) return PATENT_STAGE_LABELS[norm].split(' (')[0].toUpperCase();
+  return norm.replace(/_/g, ' ');
 }

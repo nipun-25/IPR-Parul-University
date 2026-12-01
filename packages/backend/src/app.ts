@@ -41,6 +41,7 @@ import {
   assignPatentLegalOfficerHandler,
   listPatentApplicationsHandler
 } from './controllers/legal.controller.js';
+import { listMyPatentTrackingHandler } from './controllers/tracking.controller.js';
 import {
   getReportingSummaryHandler,
   exportDisclosuresCsvHandler
@@ -79,6 +80,7 @@ export interface CreateAppOptions {
 export function createApp(env: BackendEnv, options?: CreateAppOptions): Express {
   const app: Express = express();
   const nonceStore = options?.nonceStore ?? new InMemoryNonceStore();
+  const emailService = options?.emailService ?? (env.SMTP_USER ? new EmailService(env) : undefined);
 
   // Configure Express Trust Proxy
   // Controls whether Express trusts X-Forwarded-* headers when resolving req.ip.
@@ -273,13 +275,19 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.post('/patents/:id/stage-transition', recordPatentStageTransitionHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id', getPatentApplicationHandler(options?.dbPool));
 
+  // Submitter tracking (migration 018): own disclosures and current patent stage
+  protectedApiRouter.get('/tracking/mine', listMyPatentTrackingHandler(options?.dbPool));
+
   // Reporting & Role-Enforced CSV Export (Gate P2 Step 5)
   protectedApiRouter.get('/reports/summary', getReportingSummaryHandler(options?.dbPool));
   protectedApiRouter.get('/reports/export/disclosures.csv', exportDisclosuresCsvHandler(options?.dbPool));
 
   // Administrator User Management (Migration 014)
   protectedApiRouter.get('/admin/users', listPortalUsersHandler(options?.dbPool));
-  protectedApiRouter.post('/admin/users', adminProvisionUserHandler(options?.dbPool, options?.authService));
+  protectedApiRouter.post(
+    '/admin/users',
+    adminProvisionUserHandler(options?.dbPool, options?.authService, emailService, `${env.CORS_ORIGIN.split(',')[0].trim().replace(/\/$/, '')}/login`)
+  );
   protectedApiRouter.patch('/admin/users/:id', adminUpdateUserHandler(options?.dbPool));
 
   // Public Authentication Endpoints (Registration & Email Verification - Gate P2 Stage 2F)
@@ -299,7 +307,7 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
 
   const authRouter = createAuthRouter({
     dbPool: options?.dbPool,
-    emailService: options?.emailService ?? (env.SMTP_USER ? new EmailService(env) : undefined),
+    emailService,
     corsOrigin: env.CORS_ORIGIN,
     authService: options?.authService,
     registerRateLimitMax: options?.registerRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 5),
