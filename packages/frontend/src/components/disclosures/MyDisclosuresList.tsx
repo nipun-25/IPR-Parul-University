@@ -163,14 +163,25 @@ export function MyDisclosuresList({ role, title, subtitle, createLabel }: MyDisc
             <span>Edit</span>
           </Link>
         ) : (
-          <Link
-            href={disclosureHref(role, disc)}
-            className={`p-1.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition ${theme.action}`}
-            title="Open Workspace"
-          >
-            <Eye className="w-4 h-4" />
-            <span>View</span>
-          </Link>
+          <div className="inline-flex items-center gap-2">
+            {disc.trackingNumber && (
+              <Link
+                href={`/${slug}/tracking?tracking=${encodeURIComponent(disc.trackingNumber)}`}
+                className="p-1.5 text-gray-600 hover:bg-gray-100 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition"
+                title="Track Patent Progress"
+              >
+                <span>Track</span>
+              </Link>
+            )}
+            <Link
+              href={disclosureHref(role, disc)}
+              className={`p-1.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition ${theme.action}`}
+              title="Open Workspace"
+            >
+              <Eye className="w-4 h-4" />
+              <span>View</span>
+            </Link>
+          </div>
         )
     }
   ];

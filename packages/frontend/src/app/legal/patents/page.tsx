@@ -1,129 +1,101 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { AlertCircle, ArrowRight, RefreshCw, Search } from 'lucide-react';
+import { PATENT_STAGES, PATENT_STAGE_LABELS, TERMINAL_PATENT_STAGES, isPatentStage } from '@ipr/shared/stages';
 import { PortalShell } from '../../../components/layout/PortalShell';
-import { DataTable } from '../../../components/ui/DataTable';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
-import { MOCK_PATENT_APPLICATIONS, type MockPatentApplication } from '../../../data/mock-portal-data';
-import { Scale, PlusCircle, Eye, AlertCircle, Search, ArrowRight } from 'lucide-react';
+import { legalTypeLabel, useLegalCases } from '../../../components/legal/useLegalCases';
 
-export default function LegalPatentsPage() {
-  const router = useRouter();
-  const [lookupId, setLookupId] = useState('');
+const fmt = (iso: string) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
 
-  const handleLookup = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (lookupId.trim()) {
-      router.push(`/legal/patents/${lookupId.trim()}`);
-    }
-  };
+/** Legal officer: the patent cases the Administrator has assigned to me. */
+export default function LegalPatentCasesPage() {
+  const { session, cases, reload } = useLegalCases();
+  const [query, setQuery] = useState('');
+  const [stage, setStage] = useState('');
+  const [showClosed, setShowClosed] = useState(false);
 
-  const columns = [
-    {
-      key: 'applicationNumber',
-      header: 'Application No.',
-      className: 'w-36 font-mono text-xs font-bold text-indigo-700'
-    },
-    {
-      key: 'title',
-      header: 'Patent Application Title',
-      render: (app: MockPatentApplication) => (
-        <div>
-          <Link
-            href={`/legal/patents/${app.id}`}
-            className="font-bold text-gray-900 hover:text-amber-600 transition"
-          >
-            {app.title}
-          </Link>
-          <p className="text-xs text-gray-400">Lead Inventor: {app.leadInventor} &bull; {app.department}</p>
-        </div>
-      )
-    },
-    {
-      key: 'currentStage',
-      header: 'Patent Stage',
-      className: 'w-32',
-      render: (app: MockPatentApplication) => <StatusBadge status={app.currentStage} size="sm" />
-    },
-    {
-      key: 'filingDate',
-      header: 'Filing Date',
-      className: 'w-28 text-xs text-gray-500'
-    },
-    {
-      key: 'actions',
-      header: 'Action',
-      className: 'w-24 text-right',
-      render: (app: MockPatentApplication) => (
-        <Link
-          href={`/legal/patents/${app.id}`}
-          className="p-1.5 text-amber-700 hover:bg-amber-50 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition"
-        >
-          <Eye className="w-4 h-4" />
-          <span>Manage</span>
-        </Link>
-      )
-    }
-  ];
+  const rows = useMemo(() => {
+    if (cases.kind !== 'ready') return [];
+    const q = query.trim().toLowerCase();
+    return cases.cases.filter((c) => {
+      const closed = isPatentStage(c.currentStage) && TERMINAL_PATENT_STAGES.includes(c.currentStage);
+      if (!showClosed && closed && !stage) return false;
+      if (stage && c.currentStage !== stage) return false;
+      if (q && !c.disclosureTitle.toLowerCase().includes(q) && !(c.disclosureTrackingNumber || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [cases, query, stage, showClosed]);
+
+  const user = session.status === 'ready' ? { fullName: session.user.fullName, email: session.user.email } : null;
 
   return (
     <PortalShell
       role="Legal"
       currentPath="/legal/patents"
-      title="Institutional Patent Portfolio"
-      subtitle="Complete register of Indian and international patent applications held by Parul University"
-      actions={
-        <Link
-          href="/legal/filing"
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>New Filing Entry</span>
-        </Link>
-      }
+      title="My Patent Cases"
+      subtitle={`Cases assigned to you · ${legalTypeLabel(session)}`}
+      isBackendConnected={session.status === 'ready'}
+      user={user}
+      actions={<button type="button" onClick={reload} className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl"><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>}
     >
-      <div className="space-y-6">
-        {/* Pending Migration Banner */}
-        <div className="flex items-center justify-between p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-800">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-            <span>
-              <strong>Gateway Status (Pending Migration):</strong> Comprehensive patent application portfolio listing gateway (<code>list_patent_applications_v1</code>) is pending migration approval. Direct individual docket inspection and stage advancement are live via <code>public.get_patent_application_v1</code>.
-            </span>
-          </div>
-          <span className="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-mono text-[10px] font-bold">
-            PREVIEW / PENDING GATEWAY
-          </span>
+      <section className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3 text-xs">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by title or tracking number…" aria-label="Search cases" data-testid="legal-case-search" className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-xl" />
         </div>
+        <select aria-label="Filter by stage" value={stage} onChange={(e) => setStage(e.target.value)} data-testid="legal-case-stage-filter" className="px-3 py-2 border border-gray-300 rounded-xl bg-white">
+          <option value="">All open stages</option>
+          {PATENT_STAGES.map((s) => <option key={s} value={s}>{PATENT_STAGE_LABELS[s]}</option>)}
+        </select>
+        <label className="inline-flex items-center gap-1.5 text-gray-600"><input type="checkbox" checked={showClosed} onChange={(e) => setShowClosed(e.target.checked)} data-testid="legal-case-show-closed" /> Include closed cases</label>
+      </section>
 
-        {/* Direct Docket UUID Lookup Bar */}
-        <form onSubmit={handleLookup} className="p-4 bg-white rounded-2xl border border-gray-200 shadow-sm flex items-center gap-3 text-xs">
-          <Search className="w-4 h-4 text-gray-400 shrink-0" />
-          <input
-            type="text"
-            placeholder="Inspect Live Patent Docket by UUID (e.g. 550e8400-e29b-41d4-a716-446655440000)..."
-            value={lookupId}
-            onChange={(e) => setLookupId(e.target.value)}
-            className="flex-1 font-mono text-xs focus:outline-none"
-          />
-          <button
-            type="submit"
-            className="px-4 py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl transition flex items-center gap-1 shrink-0"
-          >
-            <span>Open Docket</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
-        </form>
+      {(session.status === 'error' || cases.kind === 'error') && (
+        <div role="alert" data-testid="legal-cases-error" className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center gap-2 text-xs text-rose-700">
+          <AlertCircle className="w-4 h-4 shrink-0" />{session.status === 'error' ? session.message : cases.kind === 'error' ? cases.message : ''}
+        </div>
+      )}
 
-        <DataTable
-          columns={columns}
-          data={MOCK_PATENT_APPLICATIONS}
-          rowKey={(a) => a.id}
-          searchPlaceholder="Search demonstration portfolio by application number or title..."
-        />
-      </div>
+      <section className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden text-xs">
+        {session.status === 'loading' || cases.kind === 'loading' ? (
+          <div className="py-12 text-center text-gray-500" data-testid="legal-cases-loading">Loading your cases…</div>
+        ) : cases.kind === 'ready' && rows.length === 0 ? (
+          <div className="py-12 text-center text-gray-500" data-testid="legal-cases-empty">
+            {cases.cases.length === 0 ? 'No cases are assigned to you yet. The Administrator assigns cases from Submitted Disclosures.' : 'No cases match these filters.'}
+          </div>
+        ) : cases.kind === 'ready' ? (
+          <table className="w-full text-left" data-testid="legal-cases-table">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase tracking-wider text-[11px]">
+                <th className="px-4 py-3 font-semibold">Tracking No.</th>
+                <th className="px-4 py-3 font-semibold">Title</th>
+                <th className="px-4 py-3 font-semibold">Stage</th>
+                <th className="px-4 py-3 font-semibold">Last changed</th>
+                <th className="px-4 py-3 font-semibold text-right">Open</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {rows.map((c) => (
+                <tr key={c.id} className="hover:bg-gray-50/60" data-testid={`legal-case-row-${c.id}`}>
+                  <td className="px-4 py-3 font-mono text-[11px] font-semibold text-indigo-700">{c.disclosureTrackingNumber ?? '—'}</td>
+                  <td className="px-4 py-3 font-semibold text-gray-900">{c.disclosureTitle}</td>
+                  <td className="px-4 py-3"><StatusBadge status={c.currentStage} size="sm" /></td>
+                  <td className="px-4 py-3 text-gray-600">{fmt(c.updatedAt)}</td>
+                  <td className="px-4 py-3 text-right">
+                    <Link href={`/legal/patents/${encodeURIComponent(c.id)}`} data-testid={`legal-open-case-${c.id}`} className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200">Open <ArrowRight className="w-3.5 h-3.5" /></Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+      </section>
     </PortalShell>
   );
 }

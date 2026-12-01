@@ -211,6 +211,7 @@ export function PortalShell({
     Faculty: [
       { name: 'Dashboard', href: '/faculty/dashboard', icon: Layers },
       { name: 'Research Disclosures', href: '/faculty/disclosures', icon: BookOpen, badge: 3 },
+      { name: 'Patent Tracking', href: '/faculty/tracking', icon: Clock },
       { name: 'Create Disclosure', href: '/faculty/create', icon: PlusCircle },
       { name: 'Manage Drafts', href: '/faculty/drafts', icon: FileText },
       { name: 'Inventor Management', href: '/faculty/inventors', icon: Users },
@@ -235,15 +236,10 @@ export function PortalShell({
     ],
     Legal: [
       { name: 'Dashboard', href: '/legal/dashboard', icon: Layers },
-      { name: 'Reviewed Disclosures', href: '/legal/reviewed', icon: FileCheck, badge: 2 },
-      { name: 'Patent Applications', href: '/legal/patents', icon: Scale, badge: 4 },
-      { name: 'Patent Filing', href: '/legal/filing', icon: PlusCircle },
-      { name: 'Stage Tracking', href: '/legal/stages', icon: Clock },
-      { name: 'Patent Documents', href: '/legal/documents', icon: FolderLock },
-      { name: 'Application History', href: '/legal/history', icon: History },
+      { name: 'My Patent Cases', href: '/legal/patents', icon: Scale },
       { name: 'Reports', href: '/legal/reports', icon: BarChart3 },
-      { name: 'Notifications', href: '/legal/notifications', icon: Bell },
-      { name: 'Profile & Settings', href: '/legal/profile', icon: User }
+      { name: 'Notifications', href: '/legal/notifications', icon: Bell, disabled: true, badge: 'Soon' },
+      { name: 'Profile & Settings', href: '/legal/profile', icon: User, disabled: true, badge: 'Soon' }
     ],
     Administrator: [
       { name: 'Dashboard', href: '/admin', icon: Layers, section: 'Overview' },
