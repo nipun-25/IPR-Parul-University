@@ -37,6 +37,7 @@ describe('Backend Environment Configuration (Gate A1)', () => {
 
   const validProdCsrf = 'fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210';
   const validProdScannerPw = 'dedicated_scanner_production_secret_pw';
+  const validProdWorkerPw = 'dedicated_worker_production_secret_pw';
 
   it('defaults SCANNER_DB_USER to ipr_scanner', () => {
     const parsed = parseEnv(validBaseEnv);
@@ -88,7 +89,9 @@ describe('Backend Environment Configuration (Gate A1)', () => {
       DB_SSL_CA_PATH: 'package.json',
       TRUST_PROXY: 'loopback, 10.0.0.0/8',
       CSRF_SECRET: validProdCsrf,
-      SCANNER_DB_PASSWORD: validProdScannerPw
+      SCANNER_DB_PASSWORD: validProdScannerPw,
+      STORAGE_ROOT: '/srv/ipr/storage',
+      WORKER_DB_PASSWORD: validProdWorkerPw
     };
     const parsed = parseEnv(prodExplicitProxy);
     expect(parsed.TRUST_PROXY).toBe('loopback, 10.0.0.0/8');
@@ -156,11 +159,47 @@ describe('Backend Environment Configuration (Gate A1)', () => {
       DB_SSL: 'true',
       DB_SSL_CA_PATH: 'package.json',
       CSRF_SECRET: validProdCsrf,
-      SCANNER_DB_PASSWORD: validProdScannerPw
+      SCANNER_DB_PASSWORD: validProdScannerPw,
+      STORAGE_ROOT: '/srv/ipr/storage',
+      WORKER_DB_PASSWORD: validProdWorkerPw
     };
     const parsed = parseEnv(prodValidEnv);
     expect(parsed.CSRF_SECRET).toBe(validProdCsrf);
     expect(parsed.SCANNER_DB_PASSWORD).toBe(validProdScannerPw);
     expect(parsed.SCANNER_DB_USER).toBe('ipr_scanner');
+  });
+
+  describe('platform settings (migration 019)', () => {
+    const prod = () => ({
+      ...validBaseEnv,
+      NODE_ENV: 'production',
+      DB_SSL: 'true',
+      DB_SSL_CA_PATH: 'package.json',
+      CSRF_SECRET: validProdCsrf,
+      SCANNER_DB_PASSWORD: validProdScannerPw,
+      STORAGE_ROOT: '/srv/ipr/storage',
+      WORKER_DB_PASSWORD: validProdWorkerPw
+    });
+
+    it('refuses the test antivirus engine in production', () => {
+      expect(() => parseEnv({ ...prod(), ANTIVIRUS_ENGINE: 'test-signature' })).toThrow('not a real antivirus');
+    });
+
+    it('requires STORAGE_ROOT and WORKER_DB_PASSWORD in production', () => {
+      const { STORAGE_ROOT: _s, ...withoutStorage } = prod();
+      expect(() => parseEnv(withoutStorage)).toThrow('STORAGE_ROOT');
+      const { WORKER_DB_PASSWORD: _w, ...withoutWorker } = prod();
+      expect(() => parseEnv(withoutWorker)).toThrow('WORKER_DB_PASSWORD');
+    });
+
+    it('keeps the worker credential separate from the application and scanner credentials', () => {
+      expect(() => parseEnv({ ...prod(), WORKER_DB_PASSWORD: validProdScannerPw })).toThrow('WORKER_DB_PASSWORD must be different');
+    });
+
+    it('allows the test engine in development and defaults need no configuration', () => {
+      const parsed = parseEnv({ ...validBaseEnv, ANTIVIRUS_ENGINE: 'test-signature' });
+      expect(parsed.ANTIVIRUS_ENGINE).toBe('test-signature');
+      expect(parseEnv({ ...validBaseEnv }).ANTIVIRUS_ENGINE).toBeUndefined();
+    });
   });
 });

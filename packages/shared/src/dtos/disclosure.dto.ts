@@ -165,7 +165,8 @@ export const CreateAttachmentSchema = z.object({
   fileSizeBytes: z.number().int().positive(),
   mimeType: z.string().min(1).max(128),
   sha256Hash: z.string().regex(/^[0-9a-f]{64}$/i, 'Must be a 64-character hexadecimal SHA-256 hash'),
-  storagePath: z.string().min(1)
+  /** Ignored: the server generates the storage key. Accepted only so older clients keep working. */
+  storagePath: z.string().min(1).optional()
 }).strict();
 
 export type CreateAttachmentDto = z.infer<typeof CreateAttachmentSchema>;

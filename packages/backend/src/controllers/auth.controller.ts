@@ -17,6 +17,7 @@ import {
   clearSessionCookie,
   SESSION_COOKIE_NAME
 } from '../utils/cookie.util.js';
+import { recordAuthEvent } from './audit.controller.js';
 
 export function registerStudentHandler(
   dbPool?: Pool,
@@ -138,6 +139,7 @@ export function loginHandler(
   isProduction: boolean = false
 ) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    let attemptedEmail = '';
     try {
       if (!dbPool) {
         throw new AppError({
@@ -161,12 +163,15 @@ export function loginHandler(
       if (!parseResult.success) {
         throw parseResult.error;
       }
+      attemptedEmail = parseResult.data.email.trim().toLowerCase();
 
       const result = await authService.login(
         dbPool,
         parseResult.data,
         csrfSecret
       );
+
+      await recordAuthEvent(dbPool, 'AUTH_LOGIN_SUCCESS', attemptedEmail, result.user.id, req.ip);
 
       // Issue raw session token strictly via Secure, HttpOnly cookie
       setSessionCookie(res, result.rawSessionToken, isProduction, result.sessionExpiresAt);
@@ -177,6 +182,9 @@ export function loginHandler(
         csrfToken: result.csrfToken
       });
     } catch (err) {
+      if (attemptedEmail && err instanceof AppError && err.code === 'INVALID_CREDENTIALS') {
+        await recordAuthEvent(dbPool, 'AUTH_LOGIN_FAILED', attemptedEmail, null, req.ip);
+      }
       next(err);
     }
   };
@@ -335,6 +343,8 @@ export function changePasswordHandler(
         parseResult.data,
         csrfSecret
       );
+
+      await recordAuthEvent(dbPool, 'AUTH_PASSWORD_CHANGED', session.user.email, session.user.id, req.ip);
 
       setSessionCookie(res, result.rawSessionToken, isProduction, result.sessionExpiresAt);
 

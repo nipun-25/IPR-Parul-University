@@ -4,6 +4,7 @@ import type { Pool } from 'pg';
 import { createApp } from '../src/app.js';
 import { createScannerDatabasePool } from '../src/db/pool.js';
 import { BackendEnv } from '../src/config/env.config.js';
+import { TestSignatureEngine } from '../src/services/antivirus/test-signature-engine.js';
 import {
   InMemoryNonceStore,
   computeSha256,
@@ -207,6 +208,7 @@ describe('Dedicated Scanner Database Pool & Security Isolation', () => {
       const appWithScannerPool = createApp(baseTestEnv, {
         dbPool: mockAppPool as unknown as Pool,
         scannerPool: mockScannerPool as unknown as Pool,
+        antivirusEngine: new TestSignatureEngine(),
         quarantineStorage,
         nonceStore
       });

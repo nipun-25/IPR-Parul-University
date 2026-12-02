@@ -71,4 +71,9 @@ export interface IQuarantineStorageAdapter {
    * Safely deletes an isolated quarantine object upon abandonment or failed upload cleanup.
    */
   deleteQuarantineObject?(objectId: string): Promise<void>;
+
+  /**
+   * Removes an object from BOTH buckets (abandoned attachments that were already promoted).
+   */
+  deleteObject?(objectId: string): Promise<void>;
 }

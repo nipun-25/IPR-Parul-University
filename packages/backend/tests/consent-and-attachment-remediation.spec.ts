@@ -15,6 +15,7 @@ import {
 import { createApp } from '../src/app.js';
 import type { BackendEnv } from '../src/config/env.config.js';
 import { AntivirusScannerService } from '../src/services/scanner.service.js';
+import { TestSignatureEngine } from '../src/services/antivirus/test-signature-engine.js';
 
 describe('Stage 2G.7 — Student Portal E2E Defect Remediation Tests', () => {
   const secretHex = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
@@ -56,10 +57,7 @@ describe('Stage 2G.7 — Student Portal E2E Defect Remediation Tests', () => {
     mockPool = { query: vi.fn() };
     mockScannerPool = { query: vi.fn() };
     quarantineStorage = new InMemoryQuarantineStorage();
-    scannerService = new AntivirusScannerService(
-      mockScannerPool as unknown as Pool,
-      quarantineStorage
-    );
+    scannerService = new AntivirusScannerService(mockScannerPool as unknown as Pool, quarantineStorage, new TestSignatureEngine());
 
     app = createApp(testEnv, {
       dbPool: mockPool as unknown as Pool,

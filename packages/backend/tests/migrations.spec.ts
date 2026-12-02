@@ -23,10 +23,11 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '015_admin_user_update_safeguards.sql',
     '016_disclosure_legal_assignments_and_admin_oversight.sql',
     '017_remove_student_disclosure_share_gate.sql',
-    '018_patent_workflow_cell_review_stages.sql'
+    '018_patent_workflow_cell_review_stages.sql',
+    '019_platform_foundations.sql'
   ];
 
-  it('should contain all 18 required migration files in the expected order', () => {
+  it('should contain all 19 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
   });
@@ -69,6 +70,55 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
       expect(content).toContain(`GRANT EXECUTE ON FUNCTION ${fn} TO ipr_app;`);
     }
     expect(content).not.toMatch(/GRANT\s+(SELECT|INSERT|UPDATE|DELETE)\s+ON\s+(TABLE\s+)?[^\n;]*TO\s+ipr_app/i);
+  });
+
+  it('019_platform_foundations.sql: notifications, append-only audit log, event triggers, download authorization', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '019_platform_foundations.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    expect(content).not.toContain('SPLICE');
+
+    // Tables are owned by ipr_admin and never granted to the application role
+    for (const table of ['public.notifications', 'public.audit_log']) {
+      expect(content).toContain(`ALTER TABLE ${table} OWNER TO ipr_admin;`);
+      expect(content).not.toMatch(new RegExp(`GRANT[^;]*ON TABLE ${table.replace('.', '\\.')}[^;]*TO ipr_app`, 'i'));
+    }
+    // Audit log is append-only
+    expect(content).toContain('BEFORE UPDATE OR DELETE ON public.audit_log');
+    expect(content).toContain('BEFORE TRUNCATE ON public.audit_log');
+    expect(content).toContain('AUDIT_LOG_IMMUTABLE');
+
+    // Events are wired by triggers and queue emails in the outbox
+    for (const trigger of ['trg_disclosure_submitted', 'trg_patent_stage_changed', 'trg_legal_assignment_created', 'trg_legal_assignment_ended', 'trg_user_created', 'trg_user_updated', 'trg_attachment_registered', 'trg_attachment_scanned']) {
+      expect(content).toContain(`CREATE TRIGGER ${trigger}`);
+    }
+    expect(content).toContain("'SEND_EMAIL'");
+    expect(content).toContain("pg_notify('ipr_events'");
+    expect(content).toContain("set_config('ipr.actor_id', v_actor_id::text, true)");
+
+    // New gateways: scoped, owned by ipr_definer, executable by ipr_app only
+    const gateways: Array<[string, string]> = [
+      ['public.list_my_notifications_v1(JSONB, INTEGER, INTEGER, BOOLEAN)', 'OP_VIEW_NOTIFICATIONS'],
+      ['public.mark_notification_read_v1(JSONB, UUID)', 'OP_MANAGE_NOTIFICATIONS'],
+      ['public.mark_all_notifications_read_v1(JSONB)', 'OP_MANAGE_NOTIFICATIONS'],
+      ['public.delete_notification_v1(JSONB, UUID)', 'OP_MANAGE_NOTIFICATIONS'],
+      ['public.list_audit_log_v1(JSONB, VARCHAR, VARCHAR, VARCHAR, TIMESTAMPTZ, TIMESTAMPTZ, INTEGER, INTEGER)', 'OP_VIEW_AUDIT_LOG'],
+      ['public.authorize_attachment_download_v1(JSONB, UUID)', 'OP_DOWNLOAD_ATTACHMENT']
+    ];
+    for (const [fn, scope] of gateways) {
+      expect(content).toContain(`ALTER FUNCTION ${fn} OWNER TO ipr_definer;`);
+      expect(content).toContain(`REVOKE ALL ON FUNCTION ${fn} FROM PUBLIC;`);
+      expect(content).toContain(`GRANT EXECUTE ON FUNCTION ${fn} TO ipr_app;`);
+      expect(content).toContain(`'${scope}'`);
+    }
+    expect(content).toContain("auth_internal.verify_actor_role_context(v_actor_id, 'Administrator')");
+    // Helpers are internal: never granted to ipr_app
+    expect(content).not.toMatch(/GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+auth_internal\.(notify_user_v1|write_audit_v1|queue_email_v1)[^;]*TO\s+ipr_app/i);
+    // Downloads: CLEAN only, audited, Legal only while actively assigned
+    expect(content).toContain("v_att.scan_status <> 'CLEAN'");
+    expect(content).toContain("'ATTACHMENT_DOWNLOADED'");
+    expect(content).toContain('auth_internal.is_active_legal_assignee_v1(');
+    expect(content).not.toMatch(/assigned_legal_officer_id\s*=\s*v_actor_id/);
   });
 
   it('017_remove_student_disclosure_share_gate.sql: should remove share gating while retaining submission security', () => {

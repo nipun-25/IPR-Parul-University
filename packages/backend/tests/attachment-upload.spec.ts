@@ -13,6 +13,7 @@ import {
 import { createApp } from '../src/app.js';
 import { BackendEnv } from '../src/config/env.config.js';
 import { AntivirusScannerService, EICAR_SIGNATURE } from '../src/services/scanner.service.js';
+import { TestSignatureEngine } from '../src/services/antivirus/test-signature-engine.js';
 
 describe('Stage 2G.2 — Attachment Upload & Quarantine Pipeline Endpoints', () => {
   const secretHex = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
@@ -52,10 +53,7 @@ describe('Stage 2G.2 — Attachment Upload & Quarantine Pipeline Endpoints', () 
     mockPool = { query: vi.fn() };
     mockScannerPool = { query: vi.fn() };
     quarantineStorage = new InMemoryQuarantineStorage();
-    scannerService = new AntivirusScannerService(
-      mockScannerPool as unknown as Pool,
-      quarantineStorage
-    );
+    scannerService = new AntivirusScannerService(mockScannerPool as unknown as Pool, quarantineStorage, new TestSignatureEngine());
 
     app = createApp(testEnv, {
       dbPool: mockPool as unknown as Pool,

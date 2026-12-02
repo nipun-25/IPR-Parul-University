@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Request, Response, NextFunction } from 'express';
 import type { Pool } from 'pg';
 import {
@@ -459,7 +460,9 @@ export function createAttachmentHandler(dbPool?: Pool) {
         throw parseResult.error;
       }
 
-      const { disclosureId, fileName, fileSizeBytes, mimeType, sha256Hash, storagePath } = parseResult.data;
+      const { disclosureId, fileName, fileSizeBytes, mimeType, sha256Hash } = parseResult.data;
+      // The storage key is always chosen by the server; any client-supplied path is ignored.
+      const storagePath = `disclosures/${disclosureId}/${crypto.randomUUID()}`;
 
       const result = await dbPool.query<{
         out_attachment_id: string;

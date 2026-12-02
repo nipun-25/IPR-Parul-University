@@ -1,23 +1,36 @@
 import type { Pool } from 'pg';
 import type { IQuarantineStorageAdapter } from '@ipr/shared';
+import type { AntivirusEngine } from './antivirus/antivirus-engine.js';
+
+export { EICAR_SIGNATURE } from './antivirus/test-signature-engine.js';
 
 export interface ScanResult {
   scanStatus: 'CLEAN' | 'INFECTED' | 'SCAN_FAILED';
   scanDetails: string;
 }
 
-export const EICAR_SIGNATURE = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
-
 export class AntivirusScannerService {
   constructor(
-    private readonly scannerPool?: Pool,
-    private readonly quarantineStorage?: IQuarantineStorageAdapter
+    private readonly scannerPool: Pool | undefined,
+    private readonly quarantineStorage: IQuarantineStorageAdapter | undefined,
+    private readonly engine: AntivirusEngine
   ) { }
+
+  public get engineName(): string {
+    return this.engine.name;
+  }
+
+  public ping(): Promise<void> {
+    return this.engine.ping();
+  }
 
   /**
    * Scans an attachment file stored in quarantine and records the result
    * through the institutional database gateway `record_antivirus_scan_result_v5`.
    * Enforces single-use token consumption and promotes verified clean files.
+   *
+   * If the engine cannot be reached it throws ScannerUnavailableError BEFORE anything is recorded:
+   * the attachment stays PENDING_SCAN with its scan token unconsumed, so the upload can be retried.
    */
   public async scanAndRecord(params: {
     tokenId: string;
@@ -28,17 +41,10 @@ export class AntivirusScannerService {
   }): Promise<ScanResult> {
     const { tokenId, attachmentId, sha256Hash, storagePath, fileContent } = params;
 
-    let scanStatus: 'CLEAN' | 'INFECTED' | 'SCAN_FAILED' = 'CLEAN';
-    let scanDetails = 'Antivirus scan passed: no threats detected';
-
-    // 1. Antivirus signature inspection
-    if (
-      fileContent.includes(Buffer.from(EICAR_SIGNATURE)) ||
-      fileContent.includes(Buffer.from('MALWARE_TEST_SIGNATURE'))
-    ) {
-      scanStatus = 'INFECTED';
-      scanDetails = 'Malware signature detected: EICAR.TestFile';
-    }
+    // 1. Inspect the bytes (throws ScannerUnavailableError when the engine is down).
+    const verdict = await this.engine.scan(fileContent);
+    const scanStatus = verdict.status;
+    const scanDetails = verdict.details;
 
     // 2. Invoke SECURITY DEFINER routine using scanner role privileges
     if (this.scannerPool) {
@@ -52,7 +58,10 @@ export class AntivirusScannerService {
     if (this.quarantineStorage) {
       if (scanStatus === 'CLEAN') {
         const updatedMeta = await this.quarantineStorage.updateScanStatus(attachmentId, 'SCAN_CLEAN', sha256Hash);
-        await this.quarantineStorage.promoteObject(attachmentId, updatedMeta.version, sha256Hash);
+        const promotion = await this.quarantineStorage.promoteObject(attachmentId, updatedMeta.version, sha256Hash);
+        if (!promotion.success) {
+          throw new Error(`Promotion of clean file failed: ${promotion.reason ?? 'unknown reason'}`);
+        }
       } else if (scanStatus === 'INFECTED') {
         await this.quarantineStorage.updateScanStatus(attachmentId, 'SCAN_INFECTED', sha256Hash);
       }
@@ -61,4 +70,3 @@ export class AntivirusScannerService {
     return { scanStatus, scanDetails };
   }
 }
-

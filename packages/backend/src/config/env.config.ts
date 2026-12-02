@@ -35,6 +35,24 @@ export const BackendEnvSchema = z.object({
   SCANNER_DB_USER: z.string().default('ipr_scanner'),
   SCANNER_DB_PASSWORD: z.string().optional(),
 
+  // Durable private file storage (folder on the server; may be a mounted University share).
+  // Required in production; in development it defaults to ./storage next to the backend.
+  STORAGE_ROOT: z.string().min(1).optional(),
+
+  // Antivirus. 'clamav' talks to a clamd daemon; 'test-signature' is NOT a real scanner (development and tests only).
+  ANTIVIRUS_ENGINE: z.enum(['clamav', 'test-signature']).optional(),
+  CLAMAV_HOST: z.string().min(1).optional(),
+  CLAMAV_PORT: z.coerce.number().int().positive().optional(),
+  CLAMAV_TIMEOUT_MS: z.coerce.number().int().min(1000).optional(),
+
+  // Outbox worker (sends queued emails). Uses the dedicated ipr_worker database role.
+  WORKER_DB_USER: z.string().optional(),
+  WORKER_DB_PASSWORD: z.string().optional(),
+  OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().min(500).optional(),
+
+  // Public address of the portal, used for links inside emails. Defaults to the first CORS_ORIGIN.
+  APP_BASE_URL: z.string().url().optional(),
+
   // Email / SMTP Configuration
   SMTP_HOST: z.string().default('smtp.gmail.com'),
   SMTP_PORT: z.coerce.number().int().positive().default(587),
@@ -52,7 +70,39 @@ export const BackendEnvSchema = z.object({
     }
   }
 
+  if (data.WORKER_DB_PASSWORD && data.WORKER_DB_PASSWORD.trim().length > 0) {
+    if (data.WORKER_DB_PASSWORD.trim() === data.DB_PASSWORD.trim() ||
+        (data.SCANNER_DB_PASSWORD && data.WORKER_DB_PASSWORD.trim() === data.SCANNER_DB_PASSWORD.trim())) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'WORKER_DB_PASSWORD must be different from DB_PASSWORD and SCANNER_DB_PASSWORD (role and credential separation required).',
+        path: ['WORKER_DB_PASSWORD']
+      });
+    }
+  }
+
   if (data.NODE_ENV === 'production') {
+    if (data.ANTIVIRUS_ENGINE === 'test-signature') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'ANTIVIRUS_ENGINE=test-signature is not a real antivirus and is not allowed in production.',
+        path: ['ANTIVIRUS_ENGINE']
+      });
+    }
+    if (!data.STORAGE_ROOT || data.STORAGE_ROOT.trim() === '') {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'In production, STORAGE_ROOT must point to the private file storage folder.',
+        path: ['STORAGE_ROOT']
+      });
+    }
+    if (!data.WORKER_DB_PASSWORD || data.WORKER_DB_PASSWORD.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'In production, WORKER_DB_PASSWORD must be provided so queued emails are delivered.',
+        path: ['WORKER_DB_PASSWORD']
+      });
+    }
     if (!data.SCANNER_DB_PASSWORD || data.SCANNER_DB_PASSWORD.trim().length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -116,6 +166,11 @@ export const BackendEnvSchema = z.object({
 export type BackendEnv = Omit<z.infer<typeof BackendEnvSchema>, 'SCANNER_DB_USER'> & {
   SCANNER_DB_USER?: string;
 };
+
+/** First configured portal origin, without a trailing slash; used for links inside emails. */
+export function resolveAppBaseUrl(env: Pick<BackendEnv, 'APP_BASE_URL' | 'CORS_ORIGIN'>): string {
+  return (env.APP_BASE_URL ?? env.CORS_ORIGIN.split(',')[0]).trim().replace(/\/+$/, '');
+}
 
 export function parseEnv(rawEnv: Record<string, string | undefined> = process.env): BackendEnv {
   const result = BackendEnvSchema.safeParse(rawEnv);

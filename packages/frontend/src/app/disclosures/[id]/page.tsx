@@ -383,7 +383,6 @@ export default function DisclosureWorkspacePage() {
       }
 
       const sha256Hash = await computeFileSha256(selectedFile);
-      const safePath = `disclosures/${disclosureId}/${Date.now()}-${selectedFile.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
 
       const res = await fetch('/api/bff/attachments', {
         method: 'POST',
@@ -397,8 +396,7 @@ export default function DisclosureWorkspacePage() {
           fileName: selectedFile.name,
           fileSizeBytes: selectedFile.size,
           mimeType: selectedFile.type || 'application/octet-stream',
-          sha256Hash,
-          storagePath: safePath
+          sha256Hash
         })
       });
 
@@ -1313,6 +1311,16 @@ export default function DisclosureWorkspacePage() {
                         <tr key={att.id} className="hover:bg-slate-50">
                           <td className="px-6 py-4 font-semibold text-slate-900">
                             {att.fileName}
+                            {att.scanStatus === 'CLEAN' && (
+                              <a
+                                href={`/api/bff/attachments/${att.id}/download`}
+                                download={att.fileName}
+                                data-testid={`attachment-download-${att.id}`}
+                                className="ml-3 text-xs font-semibold text-blue-700 hover:underline"
+                              >
+                                Download
+                              </a>
+                            )}
                           </td>
                           <td className="px-6 py-4 text-xs font-mono text-slate-600">
                             {(att.fileSizeBytes / 1024).toFixed(1)} KB

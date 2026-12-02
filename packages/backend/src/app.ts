@@ -57,6 +57,19 @@ import { EmailService } from './services/email.service.js';
 import { AuthService } from './services/auth.service.js';
 import { BackendEnv } from './config/env.config.js';
 import { parseTrustProxy } from './utils/proxy.util.js';
+import path from 'node:path';
+import { FileSystemQuarantineStorage } from './services/storage/filesystem-quarantine-storage.js';
+import { createAntivirusEngine, type AntivirusEngine } from './services/antivirus/index.js';
+import { RealtimeHub } from './services/realtime.service.js';
+import { downloadAttachmentHandler } from './controllers/attachment-download.controller.js';
+import {
+  listNotificationsHandler,
+  markNotificationReadHandler,
+  markAllNotificationsReadHandler,
+  deleteNotificationHandler,
+  notificationStreamHandler
+} from './controllers/notification.controller.js';
+import { listAuditLogHandler } from './controllers/audit.controller.js';
 
 export interface CreateAppOptions {
   readonly nonceStore?: INonceStore;
@@ -68,6 +81,8 @@ export interface CreateAppOptions {
   readonly quarantineStorage?: IQuarantineStorageAdapter;
   readonly scannerPool?: Pool;
   readonly scannerService?: AntivirusScannerService;
+  readonly antivirusEngine?: AntivirusEngine;
+  readonly realtimeHub?: RealtimeHub;
   readonly registerRateLimitMax?: number;
   readonly verifyRateLimitMax?: number;
   readonly resendRateLimitMax?: number;
@@ -240,12 +255,18 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   // Attachment Binary Upload & Quarantine Scanning (Gate P2 Stage 2G.2)
   // Privilege separation: Scanner must never fall back to dbPool (ipr_app).
   // It requires either an explicitly injected scannerService or a dedicated scannerPool (ipr_scanner).
-  const quarantineStorage = options?.quarantineStorage ?? new InMemoryQuarantineStorage();
+  // Durable private storage on disk; the in-memory adapter is used only by automated tests.
+  const quarantineStorage = options?.quarantineStorage ?? (
+    env.NODE_ENV === 'test'
+      ? new InMemoryQuarantineStorage()
+      : new FileSystemQuarantineStorage(env.STORAGE_ROOT ?? path.resolve(process.cwd(), 'storage'))
+  );
   const scannerService = options?.scannerService ?? (
     options?.scannerPool
-      ? new AntivirusScannerService(options.scannerPool, quarantineStorage)
+      ? new AntivirusScannerService(options.scannerPool, quarantineStorage, options.antivirusEngine ?? createAntivirusEngine(env))
       : undefined
   );
+  const realtimeHub = options?.realtimeHub ?? new RealtimeHub();
   protectedApiRouter.post(
     '/attachments/:id/upload',
     uploadAttachmentContentHandler(options?.dbPool, quarantineStorage, scannerService)
@@ -254,6 +275,19 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     '/attachments/:id/abandon',
     abandonAttachmentHandler(options?.dbPool, quarantineStorage)
   );
+
+  // Authorized download of scanned-clean attachments (migration 019)
+  protectedApiRouter.get('/attachments/:id/download', downloadAttachmentHandler(options?.dbPool, quarantineStorage));
+
+  // In-app notifications and the live stream (migration 019)
+  protectedApiRouter.get('/notifications/stream', notificationStreamHandler(realtimeHub));
+  protectedApiRouter.get('/notifications', listNotificationsHandler(options?.dbPool));
+  protectedApiRouter.post('/notifications/read-all', markAllNotificationsReadHandler(options?.dbPool));
+  protectedApiRouter.post('/notifications/:id/read', markNotificationReadHandler(options?.dbPool));
+  protectedApiRouter.delete('/notifications/:id', deleteNotificationHandler(options?.dbPool));
+
+  // Audit log viewer (Administrator, migration 019)
+  protectedApiRouter.get('/audit-log', listAuditLogHandler(options?.dbPool));
 
   // Consent Requests Mutation
   protectedApiRouter.post('/consent/request', createConsentRequestHandler(options?.dbPool));

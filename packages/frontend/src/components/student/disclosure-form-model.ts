@@ -535,7 +535,6 @@ export async function uploadAttachment(file: File, disclosureId: string, categor
   if (!mimeType) throw new Error(`"${file.name}" is not a permitted type.`);
   const bytes = await file.arrayBuffer();
   const sha256Hash = await sha256Hex(bytes);
-  const safeName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
   const headers = (contentType: string) => ({ 'Content-Type': contentType, ...(csrf ? { 'X-CSRF-Token': csrf } : {}) });
 
   const reg = await fetch('/api/bff/attachments', {
@@ -547,10 +546,7 @@ export async function uploadAttachment(file: File, disclosureId: string, categor
       fileName: file.name,
       fileSizeBytes: file.size,
       mimeType,
-      sha256Hash,
-      // Same convention as the existing disclosure workspace upload.
-      // TODO(architecture P7): storage keys must be generated server-side.
-      storagePath: `disclosures/${disclosureId}/${Date.now()}-${safeName}`
+      sha256Hash
     })
   });
   const regData = (await reg.json().catch(() => ({}))) as Record<string, unknown>;

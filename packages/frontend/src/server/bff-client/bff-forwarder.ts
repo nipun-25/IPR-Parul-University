@@ -21,6 +21,8 @@ interface RouteWhitelistRule {
   readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   readonly scope: OperationScope;
   readonly mapToBackendPath: (match: RegExpMatchArray) => string;
+  /** Long-lived server-sent-events response: passed through as a stream, never buffered. */
+  readonly stream?: boolean;
 }
 
 /**
@@ -190,6 +192,50 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     method: 'GET',
     scope: 'OP_VIEW_DISCLOSURE',
     mapToBackendPath: () => '/api/v1/tracking/mine'
+  },
+  // ----- Platform foundations (migration 019) -----
+  {
+    regex: /^\/notifications\/stream$/,
+    method: 'GET',
+    scope: 'OP_VIEW_NOTIFICATIONS',
+    mapToBackendPath: () => '/api/v1/notifications/stream',
+    stream: true
+  },
+  {
+    regex: /^\/notifications$/,
+    method: 'GET',
+    scope: 'OP_VIEW_NOTIFICATIONS',
+    mapToBackendPath: () => '/api/v1/notifications'
+  },
+  {
+    regex: /^\/notifications\/read-all$/,
+    method: 'POST',
+    scope: 'OP_MANAGE_NOTIFICATIONS',
+    mapToBackendPath: () => '/api/v1/notifications/read-all'
+  },
+  {
+    regex: /^\/notifications\/([a-zA-Z0-9-]+)\/read$/,
+    method: 'POST',
+    scope: 'OP_MANAGE_NOTIFICATIONS',
+    mapToBackendPath: (m) => `/api/v1/notifications/${m[1]}/read`
+  },
+  {
+    regex: /^\/notifications\/([a-zA-Z0-9-]+)$/,
+    method: 'DELETE',
+    scope: 'OP_MANAGE_NOTIFICATIONS',
+    mapToBackendPath: (m) => `/api/v1/notifications/${m[1]}`
+  },
+  {
+    regex: /^\/attachments\/([a-zA-Z0-9-]+)\/download$/,
+    method: 'GET',
+    scope: 'OP_DOWNLOAD_ATTACHMENT',
+    mapToBackendPath: (m) => `/api/v1/attachments/${m[1]}/download`
+  },
+  {
+    regex: /^\/audit-log$/,
+    method: 'GET',
+    scope: 'OP_VIEW_AUDIT_LOG',
+    mapToBackendPath: () => '/api/v1/audit-log'
   },
   {
     regex: /^\/reports\/summary$/,
@@ -397,6 +443,31 @@ export class BffForwarder {
     const backendUrl = `${this.config.backendOrigin}${targetBackendPath}${url.search}`;
 
     try {
+      if (matchedRule.stream) {
+        // Live event stream: forward the open connection as-is and close the backend side when the browser leaves.
+        const upstream = await fetch(backendUrl, {
+          method,
+          headers: { ...backendHeaders, Accept: 'text/event-stream' },
+          signal: request.signal,
+          cache: 'no-store'
+        });
+        if (!upstream.ok || !upstream.body) {
+          return new Response(await upstream.arrayBuffer(), {
+            status: upstream.status,
+            headers: { 'Content-Type': upstream.headers.get('content-type') || 'application/json' }
+          });
+        }
+        return new Response(upstream.body, {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/event-stream; charset=utf-8',
+            'Cache-Control': 'no-cache, no-transform',
+            Connection: 'keep-alive',
+            'X-Accel-Buffering': 'no'
+          }
+        });
+      }
+
       const backendRes = await fetch(backendUrl, {
         method,
         headers: backendHeaders,

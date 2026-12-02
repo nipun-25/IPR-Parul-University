@@ -18,7 +18,11 @@ export const OPERATION_SCOPES = [
   'OP_ASSIGN_LEGAL_OFFICER',
   'OP_ADMIN_LEGAL_TAKEOVER',
   'OP_TRANSITION_PATENT_STAGE',
-  'OP_ADMIN_MANAGE_USERS'
+  'OP_ADMIN_MANAGE_USERS',
+  'OP_VIEW_NOTIFICATIONS',
+  'OP_MANAGE_NOTIFICATIONS',
+  'OP_VIEW_AUDIT_LOG',
+  'OP_DOWNLOAD_ATTACHMENT'
 ] as const;
 
 export type OperationScope = (typeof OPERATION_SCOPES)[number];
@@ -138,6 +142,30 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
     permittedMethods: ['GET', 'POST', 'PATCH'],
     permittedRoles: ['Administrator'],
     description: 'Institutional administrative user directory listing, provisioning, role/classification updates, and account status management'
+  },
+  OP_VIEW_NOTIFICATIONS: {
+    scope: 'OP_VIEW_NOTIFICATIONS',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'Read own in-app notifications and subscribe to the live notification stream'
+  },
+  OP_MANAGE_NOTIFICATIONS: {
+    scope: 'OP_MANAGE_NOTIFICATIONS',
+    permittedMethods: ['POST', 'DELETE'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'Mark own notifications read and delete own notifications'
+  },
+  OP_VIEW_AUDIT_LOG: {
+    scope: 'OP_VIEW_AUDIT_LOG',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Administrator'],
+    description: 'Institutional audit log viewer'
+  },
+  OP_DOWNLOAD_ATTACHMENT: {
+    scope: 'OP_DOWNLOAD_ATTACHMENT',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'Download a scanned-clean attachment the actor is authorized to read (filer, actively assigned Legal, Administrator)'
   }
 };
 

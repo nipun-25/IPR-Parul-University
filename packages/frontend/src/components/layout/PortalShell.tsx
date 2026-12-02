@@ -32,6 +32,7 @@ import {
   LogOut,
   ExternalLink
 } from 'lucide-react';
+import { NotificationBell } from '../notifications/NotificationBell';
 
 export type PortalRoleType = 'Student' | 'Faculty' | 'Reviewer' | 'Legal' | 'Administrator';
 
@@ -238,7 +239,7 @@ export function PortalShell({
       { name: 'Dashboard', href: '/legal/dashboard', icon: Layers },
       { name: 'My Patent Cases', href: '/legal/patents', icon: Scale },
       { name: 'Reports', href: '/legal/reports', icon: BarChart3 },
-      { name: 'Notifications', href: '/legal/notifications', icon: Bell, disabled: true, badge: 'Soon' },
+      { name: 'Notifications', href: '/legal/notifications', icon: Bell },
       { name: 'Profile & Settings', href: '/legal/profile', icon: User, disabled: true, badge: 'Soon' }
     ],
     Administrator: [
@@ -250,7 +251,8 @@ export function PortalShell({
       { name: 'Disclosures', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
       { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations' },
       { name: 'Consent Verification', href: '/admin/consent-verification', icon: CheckSquare, section: 'IPR Operations', disabled: true, badge: 'Soon' },
-      { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'Monitoring', disabled: true, badge: 'Soon' },
+      { name: 'Notifications', href: '/admin/notifications', icon: Bell, section: 'Monitoring' },
+      { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'Monitoring' },
       { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'Monitoring' }
     ]
   };
@@ -379,6 +381,8 @@ export function PortalShell({
                 {logoutError}
               </span>
             )}
+
+            <NotificationBell role={role} enabled={Boolean(isBackendConnected)} />
 
             {/* User Profile Capsule */}
             <div className="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-gray-200">

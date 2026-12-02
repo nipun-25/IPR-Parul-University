@@ -333,6 +333,7 @@ describe('AdminUsersPage (Task 2B-1)', () => {
           }),
         } as Response;
       }
+      if (!url.startsWith('/api/bff/admin/users')) return { ok: false, status: 404, json: async () => ({}) } as Response;
       listCalls += 1;
       return {
         ok: true,
@@ -499,6 +500,7 @@ describe('AdminUsersPage (Task 2B-1)', () => {
           }),
         } as Response;
       }
+      if (!url.startsWith('/api/bff/admin/users')) return { ok: false, status: 404, json: async () => ({}) } as Response;
       listCalls += 1;
       return {
         ok: true,

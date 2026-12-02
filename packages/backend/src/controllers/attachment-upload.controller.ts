@@ -10,6 +10,7 @@ import {
   createPasswordChangeRequiredError
 } from '../utils/db-error.util.js';
 import { AntivirusScannerService } from '../services/scanner.service.js';
+import { ScannerUnavailableError } from '../services/antivirus/antivirus-engine.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_FILE_SIZE_BYTES = 26214400; // 25 MB
@@ -280,6 +281,19 @@ export function uploadAttachmentContentHandler(
         scanStatus = scanRes.scanStatus;
         scanDetails = scanRes.scanDetails;
       } catch (scanErr: unknown) {
+          if (scanErr instanceof ScannerUnavailableError) {
+            // Nothing was recorded: the attachment stays PENDING_SCAN and its scan token is unused.
+            // Remove the quarantined copy so the same upload can simply be retried once the scanner is back.
+            if (quarantineStorage?.deleteQuarantineObject) {
+              await quarantineStorage.deleteQuarantineObject(attachmentId).catch(() => undefined);
+            }
+            throw new AppError({
+              statusCode: 503,
+              code: 'SCANNER_UNAVAILABLE',
+              title: 'Antivirus Scanner Unavailable',
+              detail: 'The antivirus scanner is not available right now, so the file was not accepted. Please try again shortly.'
+            });
+          }
           const scanErrMsg = scanErr instanceof Error ? scanErr.message : String(scanErr);
           if (scanErrMsg.includes('INVALID_SCAN_TOKEN') || scanErrMsg.includes('Scan token is invalid')) {
             throw new AppError({

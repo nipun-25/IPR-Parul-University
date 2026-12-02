@@ -230,8 +230,10 @@ describe('Stage 2F.3 — Student Login & Session Lifecycle', () => {
       expect(res.body.code).toBe('INVALID_CREDENTIALS');
       expect(res.body.detail).toContain('Invalid institutional email or password');
 
-      // Database session creation must NOT be reached
-      expect(mockPool.query).toHaveBeenCalledTimes(1);
+      // Database session creation must NOT be reached: only the credential lookup and the audit record ran.
+      expect(mockPool.query).toHaveBeenCalledTimes(2);
+      expect(String(mockPool.query.mock.calls[1][0])).toContain('record_auth_event_v1');
+      expect(mockPool.query.mock.calls[1][1][0]).toBe('AUTH_LOGIN_FAILED');
     });
   });
 

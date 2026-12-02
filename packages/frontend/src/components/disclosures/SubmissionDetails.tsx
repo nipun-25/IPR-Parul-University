@@ -98,12 +98,24 @@ export function AttachmentsCard({ attachments, testId = 'attachments-card', unav
                 <span className="block font-semibold text-gray-900 truncate">{a.fileName}</span>
                 <span className="text-gray-500">{size(a.fileSizeBytes)} · {a.mimeType}</span>
               </span>
-              <StatusBadge status={a.scanStatus} size="sm" />
+              <span className="flex items-center gap-2 shrink-0">
+                {a.scanStatus === 'CLEAN' && (
+                  <a
+                    href={`/api/bff/attachments/${a.id}/download`}
+                    download={a.fileName}
+                    data-testid={`attachment-download-${a.id}`}
+                    className="px-2.5 py-1.5 font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200"
+                  >
+                    Download
+                  </a>
+                )}
+                <StatusBadge status={a.scanStatus} size="sm" />
+              </span>
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-3 text-[11px] text-gray-500">File download is not available yet: the portal does not yet have permanent file storage.</p>
+      <p className="mt-3 text-[11px] text-gray-500">Files can be downloaded once the virus scan has marked them clean.</p>
     </DetailCard>
   );
 }

@@ -182,4 +182,9 @@ export class InMemoryQuarantineStorage implements IQuarantineStorageAdapter {
   public async deleteQuarantineObject(objectId: string): Promise<void> {
     this.quarantineBucket.delete(objectId);
   }
+
+  public async deleteObject(objectId: string): Promise<void> {
+    this.quarantineBucket.delete(objectId);
+    this.approvedBucket.delete(objectId);
+  }
 }
