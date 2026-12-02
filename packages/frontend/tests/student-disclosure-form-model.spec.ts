@@ -43,11 +43,11 @@ function completeForm(): FormState {
     institute: 'PIET',
     email: 'rahul@paruluniversity.ac.in',
     mobile: '9876543210',
-    cityState: 'Vadodara, Gujarat',
+    address: '12 Test Road', city: 'Vadodara', state: 'Gujarat', pincode: '391760', country: 'Test Country', nationality: 'Test Nationality',
     signature: upload('11111111-1111-4111-8111-111111111111', 'Inventor Signature')
   };
-  const internalCo = { ...emptyInventor('internal'), enrollmentNumber: '2203031050002', firstName: 'Asha', lastName: 'Shah', email: 'asha@paruluniversity.ac.in', mobile: '9876500000', institute: 'PIT', signature: upload('22222222-2222-4222-8222-222222222222', 'Inventor Signature') };
-  const external = { ...emptyInventor('external'), firstName: 'John', lastName: 'Doe', email: 'john@example.org', mobile: '+44 7700 900000', institute: 'Example Labs', designation: 'Scientist', cityState: 'London', activeMou: 'yes' as const, signature: upload('33333333-3333-4333-8333-333333333333', 'Inventor Signature') };
+  const internalCo = { ...emptyInventor('internal'), enrollmentNumber: '2203031050002', firstName: 'Asha', lastName: 'Shah', email: 'asha@paruluniversity.ac.in', mobile: '9876500000', institute: 'PIT', address: '12 Test Road', city: 'Vadodara', state: 'Gujarat', pincode: '391760', country: 'Test Country', nationality: 'Test Nationality', signature: upload('22222222-2222-4222-8222-222222222222', 'Inventor Signature') };
+  const external = { ...emptyInventor('external'), firstName: 'John', lastName: 'Doe', email: 'john@example.org', mobile: '+44 7700 900000', institute: 'Example Labs', designation: 'Scientist', address: '1 Test Lane', city: 'London', state: 'England', pincode: '123456', country: 'Test Country', nationality: 'Test Nationality', activeMou: 'yes' as const, signature: upload('33333333-3333-4333-8333-333333333333', 'Inventor Signature') };
   return {
     ...f,
     inventors: [primary, internalCo, external],
@@ -80,7 +80,7 @@ describe('buildDraftPayload', () => {
 
   it('persists every inventor detail, not just identity fields', () => {
     const inventors = buildDraftPayload(completeForm(), 'Student').pidcsData.inventors as Array<Record<string, unknown>>;
-    expect(inventors[0]).toMatchObject({ portalUserId: USER_ID, isPrimary: true, externalName: null, enrollmentNumber: '2203031050001', firstName: 'Rahul', middleName: 'K', lastName: 'Patel', mobile: '9876543210', institute: 'PIET', cityState: 'Vadodara, Gujarat', inventorType: 'internal' });
+    expect(inventors[0]).toMatchObject({ portalUserId: USER_ID, isPrimary: true, externalName: null, enrollmentNumber: '2203031050001', firstName: 'Rahul', middleName: 'K', lastName: 'Patel', mobile: '9876543210', institute: 'PIET', address: '12 Test Road', city: 'Vadodara', state: 'Gujarat', pincode: '391760', country: 'Test Country', nationality: 'Test Nationality', cityState: 'Vadodara, Gujarat', inventorType: 'internal' });
     expect((inventors[0].signature as UploadedFile).attachmentId).toBe('11111111-1111-4111-8111-111111111111');
     expect(inventors[1]).toMatchObject({ portalUserId: null, externalName: 'Asha Shah', externalOrganization: 'PIT', inventorType: 'internal', enrollmentNumber: '2203031050002' });
     expect(inventors[2]).toMatchObject({ portalUserId: null, externalName: 'John Doe', externalOrganization: 'Example Labs', inventorType: 'external', designation: 'Scientist', activeMou: 'yes' });
@@ -134,6 +134,16 @@ describe('hydrateForm', () => {
     expect(form.documents).toEqual(original.documents);
     // Re-saving the rehydrated form still passes the schema.
     expect(CreateDraftDisclosureSchema.safeParse(buildDraftPayload(form, 'Student')).success).toBe(true);
+  });
+
+  it('splits a legacy combined City, State value when rehydrating', () => {
+    const { pidcsData, title } = buildDraftPayload(completeForm(), 'Student');
+    const raw = JSON.parse(JSON.stringify(pidcsData));
+    delete raw.inventors[0].city;
+    delete raw.inventors[0].state;
+    raw.inventors[0].cityState = 'Vadodara, Gujarat';
+    const { form } = hydrateForm(raw, title);
+    expect(form.inventors[0]).toMatchObject({ city: 'Vadodara', state: 'Gujarat' });
   });
 
   it('rehydrates a legacy snapshot (identity-only inventors, filename-only files) without throwing', () => {
@@ -216,6 +226,26 @@ describe('validation', () => {
     const f = completeForm();
     f.inventors[2].email = f.inventors[1].email.toUpperCase();
     expect(validateStep(f, 1).inventors).toBeDefined();
+  });
+
+  it('requires address, city, state, pincode and nationality for every inventor, and an institute for Parul inventors', () => {
+    const f = completeForm();
+    f.inventors[1] = { ...f.inventors[1], address: '', city: '', state: '', pincode: '12', country: '', nationality: '', institute: '' };
+    const e = validateStep(f, 1);
+    expect(e['inventor-1-address']).toBeDefined();
+    expect(e['inventor-1-city']).toBeDefined();
+    expect(e['inventor-1-state']).toBeDefined();
+    expect(e['inventor-1-pincode']).toMatch(/6 digits/);
+    expect(e['inventor-1-nationality']).toBeDefined();
+    expect(e['inventor-1-country']).toBeDefined();
+    expect(e['inventor-1-institute']).toBeDefined();
+    expect(e['inventor-0-address']).toBeUndefined();
+  });
+
+  it('keeps the institute optional wording off external inventors but still requires it', () => {
+    const f = completeForm();
+    f.inventors[2] = { ...f.inventors[2], institute: '' };
+    expect(validateStep(f, 1)['inventor-2-institute']).toBe('Institute is required');
   });
 
   it('needs only a title and identifiable co-inventors to save a draft', () => {

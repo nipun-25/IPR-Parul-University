@@ -35,3 +35,4 @@ export * from './dtos/reporting.dto.js';
 // Types
 export * from './types/auth.types.js';
 export * from './types/outbox.types.js';
+export * from './dtos/forms-foundation.dto.js';

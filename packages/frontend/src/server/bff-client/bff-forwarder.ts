@@ -298,6 +298,38 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     scope: 'OP_UPLOAD_CHAT_ATTACHMENT',
     mapToBackendPath: (m) => `/api/v1/chat-attachments/${m[1]}/upload`
   },
+  // ----- Institutes, agent profile, filing details (migration 022) -----
+  { regex: /^\/institutes$/, method: 'GET', scope: 'OP_VIEW_INSTITUTES', mapToBackendPath: () => '/api/v1/institutes' },
+  { regex: /^\/institutes$/, method: 'POST', scope: 'OP_MANAGE_INSTITUTES', mapToBackendPath: () => '/api/v1/institutes' },
+  { regex: /^\/agent-profile$/, method: 'GET', scope: 'OP_VIEW_AGENT_PROFILE', mapToBackendPath: () => '/api/v1/agent-profile' },
+  { regex: /^\/agent-profile$/, method: 'PUT', scope: 'OP_MANAGE_AGENT_PROFILE', mapToBackendPath: () => '/api/v1/agent-profile' },
+  { regex: /^\/agent-profile\/signature$/, method: 'GET', scope: 'OP_VIEW_AGENT_PROFILE', mapToBackendPath: () => '/api/v1/agent-profile/signature' },
+  { regex: /^\/agent-profile\/signature$/, method: 'POST', scope: 'OP_MANAGE_AGENT_PROFILE', mapToBackendPath: () => '/api/v1/agent-profile/signature' },
+  { regex: /^\/agent-profile\/signature$/, method: 'DELETE', scope: 'OP_MANAGE_AGENT_PROFILE', mapToBackendPath: () => '/api/v1/agent-profile/signature' },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/filing-details$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/filing-details`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/forms$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/forms`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/forms\/([0-9]+)\/download$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/forms/${m[2]}/download`
+  },
+  {
+    regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/dossier\/(pdf|docx)$/,
+    method: 'GET',
+    scope: 'OP_DOWNLOAD_DOSSIER',
+    mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/dossier/${m[2]}`
+  },
   {
     regex: /^\/reports\/summary$/,
     method: 'GET',

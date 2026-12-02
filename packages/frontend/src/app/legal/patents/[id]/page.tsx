@@ -17,6 +17,7 @@ import { hydrateForm, type FormState } from '../../../../components/student/disc
 import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
 import { HearingCard } from '../../../../components/workflow/HearingCard';
 import { StageChat } from '../../../../components/workflow/StageChat';
+import { PatentFormsPanel } from '../../../../components/forms/PatentFormsPanel';
 import { useWorkflow } from '../../../../components/workflow/useWorkflow';
 
 interface PatentCase {
@@ -167,10 +168,11 @@ export default function LegalPatentCasePage() {
                 <HearingCard patentId={id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => { setBanner('Hearing date saved.'); refreshAll(); }} />
               </>
             )}
+            <PatentFormsPanel patentId={id} csrfToken={csrf} />
             <StageChat disclosureId={ready.patent.disclosureId} csrfToken={csrf} />
 
             {ready.disclosure ? (
-              <InventionDetailsCard title={ready.disclosure.title} form={ready.disclosure.form} testId="legal-invention-card" />
+              <InventionDetailsCard title={ready.disclosure.title} form={ready.disclosure.form} disclosureId={ready.disclosure.id} testId="legal-invention-card" />
             ) : (
               <DetailCard title="Invention details" icon={<FileText className="w-4 h-4 text-blue-600" />} testId="legal-invention-unavailable">
                 <p className="text-gray-500">The inventor&apos;s submission is visible only while this case is actively assigned to you.</p>

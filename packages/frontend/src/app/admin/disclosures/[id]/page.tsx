@@ -17,6 +17,7 @@ import { hydrateForm, type FormState } from '../../../../components/student/disc
 import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
 import { HearingCard } from '../../../../components/workflow/HearingCard';
 import { StageChat } from '../../../../components/workflow/StageChat';
+import { PatentFormsPanel } from '../../../../components/forms/PatentFormsPanel';
 import { useWorkflow } from '../../../../components/workflow/useWorkflow';
 
 interface DisclosureDetail {
@@ -167,9 +168,10 @@ export default function AdminDisclosureDetailPage() {
                 <HearingCard patentId={data.patent.id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => done('Hearing date saved.')} />
               </>
             )}
+            {data.patent && <PatentFormsPanel patentId={data.patent.id} csrfToken={csrf} />}
             {data.patent && <StageChat disclosureId={data.disclosure.id} csrfToken={csrf} />}
 
-            <InventionDetailsCard title={data.disclosure.title} form={data.form} testId="admin-invention-card" />
+            <InventionDetailsCard title={data.disclosure.title} form={data.form} disclosureId={data.disclosure.id} testId="admin-invention-card" />
           </div>
 
           <div className="space-y-6">

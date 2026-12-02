@@ -1,5 +1,7 @@
 'use client';
 
+import { InstituteSelect } from '../institutes/InstituteSelect';
+import { useInstitutes } from '../institutes/useInstitutes';
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, FileText, Paperclip, Plus, Save, ShieldAlert, Trash2, Upload, X } from 'lucide-react';
@@ -57,6 +59,7 @@ type Status = { kind: 'success' | 'error' | 'info'; text: string } | null;
 
 export default function StudentDisclosureForm({ disclosureId, portalRole = 'Student' }: { disclosureId?: string; portalRole?: 'Student' | 'Faculty' }) {
   const router = useRouter();
+  const institutes = useInstitutes();
   const rolePath = portalRole.toLowerCase();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormState>(initialFormState);
@@ -306,12 +309,23 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             {portalRole === 'Student' && inv.type === 'internal' && <Field label="Enrollment Number"><input className={inputClass} value={inv.enrollmentNumber} onChange={(e) => updateInventor(i, 'enrollmentNumber', e.target.value)} /></Field>}
             {inv.type === 'external' && <Field label="Designation" required error={errors[`inventor-${i}-designation`]}><input className={inputClass} value={inv.designation} onChange={(e) => updateInventor(i, 'designation', e.target.value)} /></Field>}
-            <Field label="Institute" required={inv.type === 'external'} error={errors[`inventor-${i}-institute`]}><input className={inputClass} value={inv.institute} onChange={(e) => updateInventor(i, 'institute', e.target.value)} /></Field>
+            <Field label="Institute" required error={errors[`inventor-${i}-institute`]}>{inv.type === 'external'
+              ? <input className={inputClass} value={inv.institute} onChange={(e) => updateInventor(i, 'institute', e.target.value)} />
+              : <InstituteSelect className={inputClass} value={inv.institute} onChange={(name) => updateInventor(i, 'institute', name)} state={institutes.state} onRetry={institutes.reload} />}</Field>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-3">
-            <Field label="City / State" required={inv.type === 'external'} error={errors[`inventor-${i}-cityState`]}><input className={inputClass} value={inv.cityState} onChange={(e) => updateInventor(i, 'cityState', e.target.value)} /></Field>
             <Field label="Mobile Number" required error={errors[`inventor-${i}-mobile`]}><input className={inputClass} inputMode="tel" value={inv.mobile} onChange={(e) => updateInventor(i, 'mobile', e.target.value)} /></Field>
             <Field label="Email ID" required error={errors[`inventor-${i}-email`]}><input className={inputClass} type="email" readOnly={i === 0 && Boolean(inv.portalUserId)} value={inv.email} onChange={(e) => updateInventor(i, 'email', e.target.value)} /></Field>
+          </div>
+          <div className="mt-4 grid gap-4">
+            <Field label="Address" required error={errors[`inventor-${i}-address`]}><textarea className={inputClass} rows={2} maxLength={500} value={inv.address} onChange={(e) => updateInventor(i, 'address', e.target.value)} /></Field>
+          </div>
+          <div className="mt-4 grid gap-4 md:grid-cols-5">
+            <Field label="City" required error={errors[`inventor-${i}-city`]}><input className={inputClass} value={inv.city} onChange={(e) => updateInventor(i, 'city', e.target.value)} /></Field>
+            <Field label="State" required error={errors[`inventor-${i}-state`]}><input className={inputClass} value={inv.state} onChange={(e) => updateInventor(i, 'state', e.target.value)} /></Field>
+            <Field label="Pincode" required error={errors[`inventor-${i}-pincode`]}><input className={inputClass} inputMode="numeric" maxLength={6} value={inv.pincode} onChange={(e) => updateInventor(i, 'pincode', e.target.value.replace(/\D/g, ''))} /></Field>
+            <Field label="Country of Residence" required error={errors[`inventor-${i}-country`]}><input className={inputClass} value={inv.country} onChange={(e) => updateInventor(i, 'country', e.target.value)} /></Field>
+            <Field label="Nationality" required error={errors[`inventor-${i}-nationality`]}><input className={inputClass} value={inv.nationality} onChange={(e) => updateInventor(i, 'nationality', e.target.value)} /></Field>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <Field label="Signature upload (PDF, PNG or JPG)" required error={errors[sigKey]}>

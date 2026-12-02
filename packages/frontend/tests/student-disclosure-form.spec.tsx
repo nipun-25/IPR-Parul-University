@@ -27,6 +27,7 @@ describe('StudentDisclosureForm', () => {
       calls.push({ url, method, body: typeof init.body === 'string' ? JSON.parse(init.body) : init.body });
       const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
       if (url.includes('/auth/session')) return json({ authenticated: true, user: USER, csrfToken: 'csrf-x' });
+      if (url.startsWith('/api/bff/institutes')) return json({ success: true, institutes: [{ id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', name: 'Test Institute (TI)', addressLine: null, city: null, state: null, pincode: null, country: 'INDIA', isActive: true }] });
       if (url === `/api/bff/disclosures/${DRAFT_ID}`) return json({ success: true, disclosure });
       if (url === `/api/bff/disclosures/${DRAFT_ID}/attachments`) return json({ attachments: [] });
       if (url === '/api/bff/drafts' && method === 'POST') return json({ success: true, draftId: DRAFT_ID }, 201);
@@ -83,6 +84,25 @@ describe('StudentDisclosureForm', () => {
     expect(container.textContent).toContain('Signature upload is required');
   });
 
+  it('offers the institute list as a dropdown for the primary inventor and asks for the address details', async () => {
+    installFetch();
+    await act(async () => { root = createRoot(container); root.render(<StudentDisclosureForm />); });
+    await act(flush);
+
+    expect(calls.some((c) => c.url.startsWith('/api/bff/institutes'))).toBe(true);
+    const select = container.querySelector('select') as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Select institute', 'Test Institute (TI)']);
+
+    await act(async () => { button('Next Step').click(); });
+    expect(container.textContent).toContain('Select your institute');
+    expect(container.textContent).toContain('Address is required');
+    expect(container.textContent).toContain('City is required');
+    expect(container.textContent).toContain('State is required');
+    expect(container.textContent).toContain('Pincode is required');
+    expect(container.textContent).toContain('Country of residence is required');
+    expect(container.textContent).toContain('Nationality is required');
+  });
+
   it('saves a new draft, uploads the queued signature and records the real attachment ID', async () => {
     installFetch();
     await act(async () => { root = createRoot(container); root.render(<StudentDisclosureForm />); });
@@ -124,7 +144,7 @@ describe('StudentDisclosureForm', () => {
       status: 'DRAFT',
       pidcsData: {
         title: 'Complete draft',
-        inventors: [{ id: '55555555-5555-4555-8555-555555555555', portalUserId: USER.id, externalName: null, externalEmail: null, externalOrganization: null, isPrimary: true, inventorType: 'internal', firstName: 'Rahul', lastName: 'Patel', email: USER.email, mobile: '9876543210', signature: clean('11111111-1111-4111-8111-111111111111', 'Inventor Signature') }],
+        inventors: [{ id: '55555555-5555-4555-8555-555555555555', portalUserId: USER.id, externalName: null, externalEmail: null, externalOrganization: null, isPrimary: true, inventorType: 'internal', firstName: 'Rahul', lastName: 'Patel', email: USER.email, mobile: '9876543210', institute: 'Test Institute (TI)', address: '1 Test Road', city: 'Vadodara', state: 'Gujarat', pincode: '391760', country: 'Test Country', nationality: 'Test Nationality', signature: clean('11111111-1111-4111-8111-111111111111', 'Inventor Signature') }],
         modeOfFiling: 'Provisional Patent', sourceOfInvention: 'UG', inventionRelatedTo: 'Product', industrialApplication: 'Farming', publicDisclosure: 'no',
         objective: 'o', novelty: 'n', keywords: 'k', trlLevel: 'TRL 3', background: 'b', results: 'r', royaltyUsed: 'no',
         documents: [clean('44444444-4444-4444-8444-444444444444', 'Graph')]

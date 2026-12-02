@@ -1,0 +1,217 @@
+/**
+ * What the patent forms are generated from, and which of it is still missing.
+ *
+ * Nothing is invented: a value that has not been entered stays empty, the form prints a blank for it,
+ * and the readiness check lists it so Legal knows what to fill in before filing.
+ */
+
+export const FORM_NUMBERS = [1, 3, 5, 9, 18] as const;
+export type FormNumber = (typeof FORM_NUMBERS)[number];
+
+export const FORM_TITLES: Record<FormNumber, string> = {
+  1: 'Application for grant of patent',
+  3: 'Statement and undertaking under section 8',
+  5: 'Declaration as to inventorship',
+  9: 'Request for publication',
+  18: 'Request for examination of application for patent'
+};
+
+/** Printed on every form for a university applicant (owner decision). */
+export const APPLICANT_NATIONALITY = 'INDIAN UNIVERSITY';
+
+export interface FormInventorInput {
+  isPrimary: boolean;
+  inventorType: string | null;
+  firstName: string | null;
+  middleName: string | null;
+  lastName: string | null;
+  externalName: string | null;
+  institute: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  pincode: string | null;
+  country: string | null;
+  nationality: string | null;
+}
+
+export interface CaseFormData {
+  patentApplicationId: string;
+  trackingNumber: string | null;
+  currentStage: string;
+  title: string | null;
+  modeOfFiling: string | null;
+  applicationNumber: string | null;
+  filingDate: string | null;
+  inventors: FormInventorInput[];
+  applicantInstitute: { name: string; addressLine: string | null; city: string | null; state: string | null; pincode: string | null; country: string | null } | null;
+  applicantInstituteName: string | null;
+  agent: { fullName: string | null; registrationNumber: string | null; mobile: string | null; email: string | null; addressForService: string | null };
+  signature: { mimeType: string; dataBase64: string } | null;
+}
+
+export interface Party {
+  name: string;
+  nationality: string;
+  country: string;
+  /** The street address as entered; `address` is the full one-line form with city, state and pincode. */
+  street: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+}
+
+const t = (v: string | null | undefined): string => (v ?? '').trim();
+const up = (v: string | null | undefined): string => t(v).toUpperCase();
+
+/** "Parul Institute of Pharmacy (PIP)" -> "Parul Institute of Pharmacy" (the samples omit the abbreviation). */
+export function formalInstituteName(name: string): string {
+  return name.replace(/\s*\([^()]*\)\s*$/, '').trim();
+}
+
+export function applicantName(data: CaseFormData): string {
+  const inst = t(data.applicantInstitute?.name ?? data.applicantInstituteName);
+  if (!inst) return '';
+  const formal = formalInstituteName(inst);
+  // An entry that already names the university is printed as it is.
+  if (/^parul university\b/i.test(formal)) return formal.toUpperCase();
+  return `PARUL UNIVERSITY (${formal.toUpperCase()})`;
+}
+
+export function applicantParty(data: CaseFormData): Party {
+  const i = data.applicantInstitute;
+  return {
+    name: applicantName(data),
+    nationality: APPLICANT_NATIONALITY,
+    country: up(i?.country),
+    street: up(i?.addressLine),
+    address: [up(i?.addressLine), up(i?.city), up(i?.state), t(i?.pincode), up(i?.country)].filter(Boolean).join(', '),
+    city: up(i?.city),
+    state: up(i?.state),
+    pincode: t(i?.pincode)
+  };
+}
+
+export function inventorName(inv: FormInventorInput): string {
+  const parts = [inv.firstName, inv.middleName, inv.lastName].map(t).filter(Boolean);
+  return (parts.length ? parts.join(' ') : t(inv.externalName)).toUpperCase();
+}
+
+export function inventorParty(inv: FormInventorInput): Party {
+  return {
+    name: inventorName(inv),
+    nationality: up(inv.nationality),
+    country: up(inv.country),
+    street: up(inv.address),
+    address: [up(inv.address), up(inv.city), up(inv.state), t(inv.pincode)].filter(Boolean).join(', '),
+    city: up(inv.city),
+    state: up(inv.state),
+    pincode: t(inv.pincode)
+  };
+}
+
+export function inventorParties(data: CaseFormData): Party[] {
+  return data.inventors.map(inventorParty);
+}
+
+export interface FormReadiness {
+  form: FormNumber;
+  title: string;
+  /** Data that is absent: the form prints a blank where it belongs. */
+  missing: string[];
+  /** Always filled in by hand (ticks and counts the portal does not hold). */
+  manual: string[];
+}
+
+const ORDINAL_FIELDS: Array<[keyof Party, string]> = [
+  ['name', 'name'], ['nationality', 'nationality'], ['country', 'country of residence'],
+  ['street', 'address'], ['city', 'city'], ['state', 'state'], ['pincode', 'pincode']
+];
+
+function applicantMissing(data: CaseFormData): string[] {
+  const out: string[] = [];
+  if (!t(data.applicantInstituteName)) {
+    out.push('Applicant: the primary inventor has not chosen an institute');
+    return out;
+  }
+  if (!data.applicantInstitute) {
+    out.push(`Applicant: "${data.applicantInstituteName}" is not in the Institutes list`);
+    return out;
+  }
+  const i = data.applicantInstitute;
+  if (!t(i.addressLine)) out.push(`Applicant address: the institute "${i.name}" has no address (Administrator, Institutes page)`);
+  if (!t(i.city)) out.push(`Applicant city: the institute "${i.name}" has no city`);
+  if (!t(i.state)) out.push(`Applicant state: the institute "${i.name}" has no state`);
+  if (!t(i.pincode)) out.push(`Applicant pincode: the institute "${i.name}" has no pincode`);
+  return out;
+}
+
+function inventorsMissing(data: CaseFormData, fields: Array<keyof Party>): string[] {
+  const out: string[] = [];
+  if (data.inventors.length === 0) out.push('Inventors: none recorded');
+  data.inventors.forEach((inv, n) => {
+    const p = inventorParty(inv);
+    const label = `Inventor ${n + 1}${p.name ? ` (${p.name})` : ''}`;
+    for (const [key, text] of ORDINAL_FIELDS) {
+      if (fields.includes(key) && !p[key]) out.push(`${label}: ${text}`);
+    }
+  });
+  return out;
+}
+
+function agentMissing(data: CaseFormData, needs: { number?: boolean; mobile?: boolean; email?: boolean; address?: boolean; signature?: boolean }): string[] {
+  const a = data.agent;
+  const out: string[] = [];
+  if (!t(a.fullName)) out.push('Patent agent: name (Administrator, Patent Agent page)');
+  if (needs.number && !t(a.registrationNumber)) out.push('Patent agent: IN/PA number');
+  if (needs.mobile && !t(a.mobile)) out.push('Patent agent: mobile number');
+  if (needs.email && !t(a.email)) out.push('Patent agent: email');
+  if (needs.address && !t(a.addressForService)) out.push('Patent agent: address for service in India');
+  if (needs.signature !== false && !data.signature) out.push('Patent agent: signature image');
+  return out;
+}
+
+function filingMissing(data: CaseFormData): string[] {
+  const out: string[] = [];
+  if (!t(data.applicationNumber)) out.push('Application number (record it in the case filing details)');
+  if (!t(data.filingDate)) out.push('Filing date (record it in the case filing details)');
+  return out;
+}
+
+export function checkForm(form: FormNumber, data: CaseFormData): FormReadiness {
+  const title = FORM_TITLES[form];
+  const base = (missing: string[], manual: string[]): FormReadiness => ({ form, title, missing, manual });
+  const titleMissing = t(data.title) ? [] : ['Title of the invention'];
+  switch (form) {
+    case 1:
+      return base(
+        [
+          ...applicantMissing(data),
+          ...inventorsMissing(data, ['name', 'nationality', 'country', 'street', 'city', 'state', 'pincode']),
+          ...titleMissing,
+          ...agentMissing(data, { number: true, mobile: true, email: true, address: true })
+        ],
+        ['Section 12(iii): tick the declarations that apply', 'Section 13: page counts, drawings and fee', 'Inventors sign in section 12(i)']
+      );
+    case 3:
+      return base(
+        [...applicantMissing(data), ...agentMissing(data, {})],
+        ['Section 2: details of corresponding foreign applications, if any', 'Section 3: the assignee, if the rights were assigned']
+      );
+    case 5:
+      return base(
+        [...applicantMissing(data), ...inventorsMissing(data, ['name', 'nationality', 'street']), ...agentMissing(data, {})],
+        ['Section 4: signed by additional inventors not named in the application form, if any']
+      );
+    case 9:
+      return base([...applicantMissing(data), ...filingMissing(data), ...agentMissing(data, {})], []);
+    case 18:
+      return base(
+        [...applicantMissing(data), ...filingMissing(data), ...titleMissing, ...agentMissing(data, { address: true, mobile: true, email: true })],
+        ['Strike out the alternative statements that do not apply (express request, request by another person)']
+      );
+  }
+}
+
+export const isFormNumber = (n: number): n is FormNumber => (FORM_NUMBERS as readonly number[]).includes(n);

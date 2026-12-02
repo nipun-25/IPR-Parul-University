@@ -2,6 +2,7 @@ import React from 'react';
 import { FileText, Paperclip, Users } from 'lucide-react';
 import type { AttachmentItemDto } from '@ipr/shared';
 import { StatusBadge } from '../ui/StatusBadge';
+import { DossierLinks } from './DossierLinks';
 import { fullName, type FormState } from '../student/disclosure-form-model';
 
 /**
@@ -33,9 +34,9 @@ export function DetailCard({ title, icon, children, actions, testId }: { title: 
   );
 }
 
-export function InventionDetailsCard({ title, form, testId = 'invention-card' }: { title: string; form: FormState; testId?: string }) {
+export function InventionDetailsCard({ title, form, testId = 'invention-card', disclosureId }: { title: string; form: FormState; testId?: string; disclosureId?: string }) {
   return (
-    <DetailCard title="Invention details" icon={<FileText className="w-4 h-4 text-blue-600" />} testId={testId}>
+    <DetailCard title="Invention details" icon={<FileText className="w-4 h-4 text-blue-600" />} testId={testId} actions={disclosureId ? <DossierLinks disclosureId={disclosureId} /> : undefined}>
       <dl>
         <DetailRow label="Title" value={title} />
         <DetailRow label="Mode of filing" value={form.modeOfFiling} />
@@ -70,7 +71,8 @@ export function InventorsCard({ form, testIdPrefix = 'inventor', testId = 'inven
             <p className="text-gray-600">{i === 0 || inv.type === 'internal' ? 'Internal' : 'External'} inventor{inv.institute && ` · ${inv.institute}`}{inv.designation && ` · ${inv.designation}`}</p>
             {inv.email && <p className="text-gray-600">{inv.email}{inv.mobile && ` · ${inv.mobile}`}</p>}
             {inv.enrollmentNumber && <p className="text-gray-500">Enrollment No. {inv.enrollmentNumber}</p>}
-            {inv.cityState && <p className="text-gray-500">{inv.cityState}</p>}
+            {(inv.address || inv.city || inv.state || inv.pincode || inv.country) && <p className="text-gray-500">{[inv.address, inv.city, inv.state, inv.pincode, inv.country].filter(Boolean).join(', ')}</p>}
+            {inv.nationality && <p className="text-gray-500">Nationality: {inv.nationality}</p>}
             {inv.type === 'external' && inv.activeMou && <p className="text-gray-500">Active MOU with Parul University: {inv.activeMou === 'yes' ? 'Yes' : 'No'}</p>}
             {inv.signature ? <p className="text-gray-500">Signature: {inv.signature.fileName}</p> : <p className="text-gray-400">No signature on record</p>}
           </li>

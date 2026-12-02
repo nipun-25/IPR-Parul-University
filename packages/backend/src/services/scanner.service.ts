@@ -24,6 +24,11 @@ export class AntivirusScannerService {
     return this.engine.ping();
   }
 
+  /** Inspect bytes that are not an attachment (for example the agent's signature image). Throws ScannerUnavailableError if the engine is down. */
+  public scanBytes(content: Buffer): Promise<{ status: 'CLEAN' | 'INFECTED' | 'SCAN_FAILED'; details: string }> {
+    return this.engine.scan(content);
+  }
+
   /**
    * Scans an attachment file stored in quarantine and records the result
    * through the institutional database gateway `record_antivirus_scan_result_v5`.

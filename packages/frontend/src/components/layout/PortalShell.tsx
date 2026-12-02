@@ -248,6 +248,8 @@ export function PortalShell({
       { name: 'Students', href: '/admin/students', icon: User, section: 'Management', disabled: true, badge: 'Soon' },
       { name: 'Faculty', href: '/admin/faculty', icon: Building, section: 'Management', disabled: true, badge: 'Soon' },
       { name: 'Legal Officers', href: '/admin/legal', icon: Scale, section: 'Management' },
+      { name: 'Institutes', href: '/admin/institutes', icon: Building, section: 'Management' },
+      { name: 'Patent Agent', href: '/admin/agent-profile', icon: User, section: 'Management' },
       { name: 'Disclosures', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
       { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations' },
       { name: 'Consent Verification', href: '/admin/consent-verification', icon: CheckSquare, section: 'IPR Operations', disabled: true, badge: 'Soon' },

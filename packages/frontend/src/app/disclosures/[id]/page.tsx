@@ -8,6 +8,7 @@ import type {
   InventorConsentItemDto,
   AttachmentItemDto
 } from '@ipr/shared';
+import { DossierLinks } from '../../../components/disclosures/DossierLinks';
 
 interface UserSession {
   id: string;
@@ -647,6 +648,7 @@ export default function DisclosureWorkspacePage() {
                     minute: '2-digit'
                   })}
                 </div>
+                <DossierLinks disclosureId={disclosure.id} />
                 {submittedTrackingNumber && (
                   <div>
                     <span className="font-medium text-slate-700">Tracking Number:</span>{' '}

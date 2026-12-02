@@ -26,10 +26,13 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '018_patent_workflow_cell_review_stages.sql',
     '019_platform_foundations.sql',
     '020_workflow_decisions_hearing_chat.sql',
-    '021_case_overview_bulk_assign.sql'
+    '021_case_overview_bulk_assign.sql',
+    '022_institutes_agent_profile_filing.sql',
+    '023_case_form_data.sql',
+    '024_dossier.sql'
   ];
 
-  it('should contain all 21 required migration files in the expected order', () => {
+  it('should contain all 23 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
   });
@@ -702,6 +705,76 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     expect(content).toContain('At most 100 disclosures');
     // The overview narrows Legal officers to cases they actively handle.
     expect(content).toContain('is_active_legal_assignee_v1(d.id, v_actor_id)');
+  });
+
+  it('022_institutes_agent_profile_filing.sql: institutes, agent profile and filing details are scoped, role-checked and definer-owned', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '022_institutes_agent_profile_filing.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+
+    const gateways: Array<[string, string, string]> = [
+      ['list_institutes_v1', 'OP_VIEW_INSTITUTES', "ARRAY['Student', 'Faculty', 'Legal', 'Administrator']"],
+      ['save_institute_v1', 'OP_MANAGE_INSTITUTES', "'Administrator'"],
+      ['get_agent_profile_v1', 'OP_VIEW_AGENT_PROFILE', "ARRAY['Legal', 'Administrator']"],
+      ['save_agent_profile_v1', 'OP_MANAGE_AGENT_PROFILE', "'Administrator'"],
+      ['set_agent_signature_v1', 'OP_MANAGE_AGENT_PROFILE', "'Administrator'"],
+      ['get_agent_signature_v1', 'OP_VIEW_AGENT_PROFILE', "ARRAY['Legal', 'Administrator']"],
+      ['set_patent_filing_details_v1', 'OP_SET_FILING_DETAILS', "ARRAY['Legal', 'Administrator']"]
+    ];
+    for (const [fn, scope, roles] of gateways) {
+      const start = content.indexOf(`CREATE OR REPLACE FUNCTION public.${fn}(`);
+      expect(start, `${fn} defined`).toBeGreaterThan(-1);
+      const body = content.slice(start, start + 4500);
+      expect(body, `${fn} verifies its scope`).toContain(`'${scope}'`);
+      expect(body, `${fn} checks the role`).toContain(roles);
+      expect(content).toMatch(new RegExp(`ALTER FUNCTION public\\.${fn}\\([^)]*\\) OWNER TO ipr_definer;`));
+      expect(content).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO ipr_app;`));
+      expect(content).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC;`));
+    }
+    // The application role never touches the tables directly.
+    expect(content).not.toMatch(/GRANT [A-Z, ]+ ON TABLE public\.(institutes|agent_profile) TO ipr_app/);
+    // Institute names are unique ignoring case; the signature is a small PNG/JPEG only; one agent row.
+    expect(content).toContain('uq_institutes_name_ci');
+    expect(content).toContain("signature_mime IN ('image/png', 'image/jpeg')");
+    expect(content).toContain('octet_length(signature_image) <= 524288');
+    expect(content).toContain('singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton)');
+    // Seeded with every institute name the owner supplied, and no agent data in the migration.
+    expect((content.match(/^\s+\('/gm) ?? []).length).toBeGreaterThanOrEqual(41);
+    expect(content).toContain("'Parul University - GOA'");
+    expect(content).not.toMatch(/INSERT INTO public\.agent_profile \([^)]*(full_name|registration|mobile|email)/);
+    // Filing details are never in the future and follow the same case-capacity rule as the hearing.
+    expect(content).toContain('The filing date cannot be in the future');
+    expect(content).toMatch(/set_patent_filing_details_v1[\s\S]*case_capacity_v1/);
+  });
+
+  it('023_case_form_data.sql: the form-data gateway is scoped, Legal/Administrator only, case-checked and audits downloads', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '023_case_form_data.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_GENERATE_FORMS')");
+    expect(content).toContain("verify_actor_any_role_context(v_actor_id, ARRAY['Legal', 'Administrator'])");
+    expect(content).toContain('case_capacity_v1(v_actor_id, v_app.disclosure_id, v_app.assigned_legal_officer_id)');
+    expect(content).toContain("v_capacity = 'INVENTOR'");
+    expect(content).toContain("'FORMS_GENERATED'");
+    expect(content).toMatch(/ALTER FUNCTION public\.get_case_form_data_v1\(JSONB, UUID, TEXT\[\]\) OWNER TO ipr_definer;/);
+    expect(content).toMatch(/REVOKE ALL ON FUNCTION public\.get_case_form_data_v1\(JSONB, UUID, TEXT\[\]\) FROM PUBLIC;/);
+    expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_case_form_data_v1\(JSONB, UUID, TEXT\[\]\) TO ipr_app;/);
+    // Only the printed inventor fields leave the database, never e-mail, mobile or attachments.
+    expect(content).not.toMatch(/'(email|mobile|signature)',\s*e\.value/);
+  });
+
+  it('024_dossier.sql: the dossier gateway is scoped, authorizes like a disclosure view and audits the download', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '024_dossier.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_DOWNLOAD_DOSSIER')");
+    expect(content).toContain("p_format NOT IN ('pdf', 'docx')");
+    expect(content).toContain('inventor_consents');
+    expect(content).toContain('assigned_legal_officer_id = v_actor_id');
+    expect(content).toContain("'DOSSIER_DOWNLOADED'");
+    expect(content).toMatch(/ALTER FUNCTION public\.get_dossier_v1\(JSONB, UUID, TEXT\) OWNER TO ipr_definer;/);
+    expect(content).toMatch(/REVOKE ALL ON FUNCTION public\.get_dossier_v1\(JSONB, UUID, TEXT\) FROM PUBLIC;/);
+    expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_dossier_v1\(JSONB, UUID, TEXT\) TO ipr_app;/);
   });
 
   it('should ensure function signature arguments in ALTER and GRANT statements do not contain type modifiers', () => {

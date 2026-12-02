@@ -27,7 +27,14 @@ export const OPERATION_SCOPES = [
   'OP_SET_PATENT_HEARING',
   'OP_VIEW_PATENT_WORKFLOW',
   'OP_PATENT_CHAT',
-  'OP_UPLOAD_CHAT_ATTACHMENT'
+  'OP_UPLOAD_CHAT_ATTACHMENT',
+  'OP_VIEW_INSTITUTES',
+  'OP_MANAGE_INSTITUTES',
+  'OP_VIEW_AGENT_PROFILE',
+  'OP_MANAGE_AGENT_PROFILE',
+  'OP_SET_FILING_DETAILS',
+  'OP_GENERATE_FORMS',
+  'OP_DOWNLOAD_DOSSIER'
 ] as const;
 
 export type OperationScope = (typeof OPERATION_SCOPES)[number];
@@ -201,6 +208,48 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
     permittedMethods: ['POST'],
     permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
     description: 'Upload the bytes of a chat file the actor registered'
+  },
+  OP_VIEW_INSTITUTES: {
+    scope: 'OP_VIEW_INSTITUTES',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'Read the list of institutes offered in institute selections'
+  },
+  OP_MANAGE_INSTITUTES: {
+    scope: 'OP_MANAGE_INSTITUTES',
+    permittedMethods: ['POST'],
+    permittedRoles: ['Administrator'],
+    description: 'Add, edit or deactivate an institute'
+  },
+  OP_VIEW_AGENT_PROFILE: {
+    scope: 'OP_VIEW_AGENT_PROFILE',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Legal', 'Administrator'],
+    description: 'Read the patent agent details and signature used on the forms'
+  },
+  OP_MANAGE_AGENT_PROFILE: {
+    scope: 'OP_MANAGE_AGENT_PROFILE',
+    permittedMethods: ['POST', 'PUT', 'DELETE'],
+    permittedRoles: ['Administrator'],
+    description: 'Edit the patent agent details and upload or remove the signature image'
+  },
+  OP_SET_FILING_DETAILS: {
+    scope: 'OP_SET_FILING_DETAILS',
+    permittedMethods: ['POST'],
+    permittedRoles: ['Legal', 'Administrator'],
+    description: 'Record the application number and filing date of a case'
+  },
+  OP_GENERATE_FORMS: {
+    scope: 'OP_GENERATE_FORMS',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Legal', 'Administrator'],
+    description: 'Prepare and download the patent forms of a case'
+  },
+  OP_DOWNLOAD_DOSSIER: {
+    scope: 'OP_DOWNLOAD_DOSSIER',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'Download the full disclosure dossier as PDF or Word'
   }
 };
 

@@ -81,6 +81,18 @@ import {
   postChatHandler,
   registerChatAttachmentHandler
 } from './controllers/workflow.controller.js';
+import {
+  listInstitutesHandler,
+  saveInstituteHandler,
+  getAgentProfileHandler,
+  saveAgentProfileHandler,
+  uploadAgentSignatureHandler,
+  removeAgentSignatureHandler,
+  getAgentSignatureHandler,
+  setFilingDetailsHandler
+} from './controllers/forms-foundation.controller.js';
+import { downloadDossierHandler } from './controllers/dossier.controller.js';
+import { listCaseFormsHandler, downloadCaseFormHandler } from './controllers/forms.controller.js';
 
 export interface CreateAppOptions {
   readonly nonceStore?: INonceStore;
@@ -158,6 +170,15 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   app.use('/api/v1/chat-attachments/:id/upload', express.raw({
     type: () => true,
     limit: '26mb',
+    verify: (req: Request, _res: Response, buf: Buffer) => {
+      req.rawBody = buf;
+    }
+  }));
+
+  // The agent's signature image (migration 022): raw bytes, small
+  app.use('/api/v1/agent-profile/signature', express.raw({
+    type: () => true,
+    limit: '1mb',
     verify: (req: Request, _res: Response, buf: Buffer) => {
       req.rawBody = buf;
     }
@@ -263,6 +284,7 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.get('/disclosures', listDisclosuresHandler(options?.dbPool));
 
   // View Disclosure (Gate P2 Stage 2C)
+  protectedApiRouter.get('/disclosures/:id/dossier/:format', downloadDossierHandler(options?.dbPool));
   protectedApiRouter.get('/disclosures/:id', getDisclosureHandler(options?.dbPool));
 
   // View Disclosure Consents & Attachments List
@@ -343,6 +365,18 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.get('/disclosures/:id/chat', listChatHandler(options?.dbPool));
   protectedApiRouter.post('/disclosures/:id/chat', postChatHandler(options?.dbPool));
   protectedApiRouter.post('/disclosures/:id/chat/attachments', registerChatAttachmentHandler(options?.dbPool));
+
+  // Institutes, patent-agent profile and case filing details (migration 022)
+  protectedApiRouter.get('/institutes', listInstitutesHandler(options?.dbPool));
+  protectedApiRouter.post('/institutes', saveInstituteHandler(options?.dbPool));
+  protectedApiRouter.get('/agent-profile', getAgentProfileHandler(options?.dbPool));
+  protectedApiRouter.put('/agent-profile', saveAgentProfileHandler(options?.dbPool));
+  protectedApiRouter.get('/agent-profile/signature', getAgentSignatureHandler(options?.dbPool));
+  protectedApiRouter.post('/agent-profile/signature', uploadAgentSignatureHandler(options?.dbPool, scannerService));
+  protectedApiRouter.delete('/agent-profile/signature', removeAgentSignatureHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/filing-details', setFilingDetailsHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/forms', listCaseFormsHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/forms/:form/download', downloadCaseFormHandler(options?.dbPool));
 
   // Submitter tracking (migration 018): own disclosures and current patent stage
   protectedApiRouter.get('/tracking/mine', listMyPatentTrackingHandler(options?.dbPool));

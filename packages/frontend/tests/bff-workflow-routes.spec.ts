@@ -46,7 +46,19 @@ describe('BFF workflow routes (migration 020)', () => {
     ['POST', `/disclosures/${ID}/chat`, `/api/v1/disclosures/${ID}/chat`, 'OP_PATENT_CHAT'],
     ['POST', `/disclosures/${ID}/chat/attachments`, `/api/v1/disclosures/${ID}/chat/attachments`, 'OP_PATENT_CHAT'],
     ['GET', '/case-overview', '/api/v1/case-overview', 'OP_VIEW_DISCLOSURE'],
-    ['POST', '/disclosures/bulk-legal-assignment', '/api/v1/disclosures/bulk-legal-assignment', 'OP_ASSIGN_LEGAL_OFFICER']
+    ['POST', '/disclosures/bulk-legal-assignment', '/api/v1/disclosures/bulk-legal-assignment', 'OP_ASSIGN_LEGAL_OFFICER'],
+    // Phase 8a (migration 022)
+    ['GET', '/institutes', '/api/v1/institutes', 'OP_VIEW_INSTITUTES'],
+    ['POST', '/institutes', '/api/v1/institutes', 'OP_MANAGE_INSTITUTES'],
+    ['GET', '/agent-profile', '/api/v1/agent-profile', 'OP_VIEW_AGENT_PROFILE'],
+    ['PUT', '/agent-profile', '/api/v1/agent-profile', 'OP_MANAGE_AGENT_PROFILE'],
+    ['GET', '/agent-profile/signature', '/api/v1/agent-profile/signature', 'OP_VIEW_AGENT_PROFILE'],
+    ['POST', '/agent-profile/signature', '/api/v1/agent-profile/signature', 'OP_MANAGE_AGENT_PROFILE'],
+    ['DELETE', '/agent-profile/signature', '/api/v1/agent-profile/signature', 'OP_MANAGE_AGENT_PROFILE'],
+    ['POST', `/patents/${ID}/filing-details`, `/api/v1/patents/${ID}/filing-details`, 'OP_SET_FILING_DETAILS'],
+    // Phase 8b (migration 023)
+    ['GET', `/patents/${ID}/forms`, `/api/v1/patents/${ID}/forms`, 'OP_GENERATE_FORMS'],
+    ['GET', `/patents/${ID}/forms/18/download`, `/api/v1/patents/${ID}/forms/18/download`, 'OP_GENERATE_FORMS']
   ];
 
   it.each(routes)('forwards %s %s with its own scope', async (method, path, backendPath, scope) => {
@@ -56,7 +68,7 @@ describe('BFF workflow routes (migration 020)', () => {
     expect(scopeOf()).toBe(scope);
   });
 
-  it.each(routes.filter((r) => r[0] === 'POST'))('requires CSRF for %s %s', async (method, path) => {
+  it.each(routes.filter((r) => r[0] !== 'GET'))('requires CSRF for %s %s', async (method, path) => {
     const res = await call(method, path, false);
     expect(res.status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -68,6 +80,15 @@ describe('BFF workflow routes (migration 020)', () => {
     for (const scope of ['OP_VIEW_PATENT_WORKFLOW', 'OP_PATENT_CHAT', 'OP_UPLOAD_CHAT_ATTACHMENT'] as const) {
       expect([...OPERATION_SCOPE_REGISTRY[scope].permittedRoles].sort()).toEqual(['Administrator', 'Faculty', 'Legal', 'Student']);
     }
+  });
+
+  it('registers the agent profile for Legal and Administrator only, management for Administrator only, institutes for every role', () => {
+    expect([...OPERATION_SCOPE_REGISTRY.OP_VIEW_AGENT_PROFILE.permittedRoles].sort()).toEqual(['Administrator', 'Legal']);
+    expect([...OPERATION_SCOPE_REGISTRY.OP_MANAGE_AGENT_PROFILE.permittedRoles]).toEqual(['Administrator']);
+    expect([...OPERATION_SCOPE_REGISTRY.OP_MANAGE_INSTITUTES.permittedRoles]).toEqual(['Administrator']);
+    expect([...OPERATION_SCOPE_REGISTRY.OP_VIEW_INSTITUTES.permittedRoles].sort()).toEqual(['Administrator', 'Faculty', 'Legal', 'Student']);
+    expect([...OPERATION_SCOPE_REGISTRY.OP_SET_FILING_DETAILS.permittedRoles].sort()).toEqual(['Administrator', 'Legal']);
+    expect([...OPERATION_SCOPE_REGISTRY.OP_GENERATE_FORMS.permittedRoles].sort()).toEqual(['Administrator', 'Legal']);
   });
 
   it('lets an inventor read the workflow and use the chat scopes', async () => {

@@ -16,6 +16,14 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   ATTACHMENT_SCANNED: 'File scanned',
   ATTACHMENT_DOWNLOADED: 'File downloaded',
   CELL_REVIEW_DECIDED: 'Cell Review decision',
+  INSTITUTE_CREATED: 'Institute added',
+  INSTITUTE_UPDATED: 'Institute changed',
+  AGENT_PROFILE_UPDATED: 'Patent agent details changed',
+  AGENT_SIGNATURE_SET: 'Agent signature uploaded',
+  AGENT_SIGNATURE_REMOVED: 'Agent signature removed',
+  FILING_DETAILS_SET: 'Filing details recorded',
+  FORMS_GENERATED: 'Patent form downloaded',
+  DOSSIER_DOWNLOADED: 'Disclosure dossier downloaded',
   DISCLOSURE_RESUBMITTED: 'Revised disclosure resubmitted',
   HEARING_DATE_SET: 'Hearing date set'
 };
@@ -48,6 +56,15 @@ export function summarizeAudit(item: Pick<AuditLogItemDto, 'action' | 'details'>
       const at = new Date(text(d.hearing_at));
       return [text(d.tracking_number), Number.isNaN(at.getTime()) ? '' : at.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ');
     }
+    case 'INSTITUTE_CREATED':
+    case 'INSTITUTE_UPDATED':
+      return [text(d.name), d.isActive === false ? 'Inactive' : ''].filter(Boolean).join(' · ');
+    case 'DOSSIER_DOWNLOADED':
+      return [text(d.tracking_number), text(d.format).toUpperCase()].filter(Boolean).join(' · ');
+    case 'FORMS_GENERATED':
+      return [text(d.tracking_number), list(d.forms)].filter(Boolean).join(' · ');
+    case 'FILING_DETAILS_SET':
+      return [text(d.applicationNumber), text(d.filingDate)].filter(Boolean).join(' · ');
     case 'USER_CREATED':
       return [text(d.email), list(d.roles), text(d.legal_classification)].filter(Boolean).join(' · ');
     case 'USER_UPDATED': {

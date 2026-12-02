@@ -38,7 +38,12 @@ export interface InventorForm {
   email: string;
   mobile: string;
   designation: string;
-  cityState: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+  nationality: string;
   activeMou: YesNo;
   signature: UploadedFile | null;
 }
@@ -139,7 +144,12 @@ export const emptyInventor = (type: InventorType = 'internal'): InventorForm => 
   email: '',
   mobile: '',
   designation: '',
-  cityState: '',
+  address: '',
+  city: '',
+  state: '',
+  pincode: '',
+  country: '',
+  nationality: '',
   activeMou: '',
   signature: null
 });
@@ -209,7 +219,14 @@ function toInventorRecord(inv: InventorForm, index: number, role: PortalFormRole
     mobile: inv.mobile.trim(),
     institute: inv.institute.trim(),
     designation: type === 'external' ? inv.designation.trim() : '',
-    cityState: inv.cityState.trim(),
+    address: inv.address.trim(),
+    city: inv.city.trim(),
+    state: inv.state.trim(),
+    pincode: inv.pincode.trim(),
+    country: inv.country.trim(),
+    nationality: inv.nationality.trim(),
+    // Older readers (the submitted-disclosure view) show one combined line.
+    cityState: [inv.city.trim(), inv.state.trim()].filter(Boolean).join(', '),
     activeMou: type === 'external' ? inv.activeMou : '',
     signature: inv.signature
   };
@@ -320,6 +337,14 @@ function splitName(name: string): { firstName: string; middleName: string; lastN
   return { firstName: parts[0], middleName: parts.slice(1, -1).join(' '), lastName: parts[parts.length - 1] };
 }
 
+/** Drafts saved before the split kept one 'City, State' text; split it on the last comma. */
+function hydrateCityState(raw: Record<string, unknown>): { city: string; state: string } {
+  if (typeof raw.city === 'string' || typeof raw.state === 'string') return { city: str(raw.city), state: str(raw.state) };
+  const legacy = str(raw.cityState).trim();
+  const cut = legacy.lastIndexOf(',');
+  return cut < 0 ? { city: legacy, state: '' } : { city: legacy.slice(0, cut).trim(), state: legacy.slice(cut + 1).trim() };
+}
+
 function hydrateInventor(raw: unknown): InventorForm | null {
   if (!isRecord(raw)) return null;
   const portalUserId = str(raw.portalUserId);
@@ -339,7 +364,11 @@ function hydrateInventor(raw: unknown): InventorForm | null {
     email: str(raw.email) || str(raw.externalEmail),
     mobile: str(raw.mobile),
     designation: str(raw.designation),
-    cityState: str(raw.cityState),
+    address: str(raw.address),
+    ...hydrateCityState(raw),
+    pincode: str(raw.pincode),
+    country: str(raw.country),
+    nationality: str(raw.nationality),
     activeMou: yesNo(raw.activeMou),
     signature: toUploaded(raw.signature, SIGNATURE_CATEGORY)
   };
@@ -452,10 +481,19 @@ export function validateStep(form: FormState, step: number, pending: PendingFile
       else if (!/^\+?[0-9][0-9\s-]{6,18}$/.test(inv.mobile.trim())) e[`inventor-${i}-mobile`] = 'Enter a valid mobile number';
       const hasSignature = inv.signature !== null || pending.some((p) => p.target.kind === 'signature' && p.target.inventorId === inv.id);
       if (!hasSignature) e[`inventor-${i}-signature`] = 'Signature upload is required';
+      // Every form needs each inventor's postal address and nationality.
+      if (!inv.address.trim()) e[`inventor-${i}-address`] = 'Address is required';
+      if (!inv.city.trim()) e[`inventor-${i}-city`] = 'City is required';
+      if (!inv.state.trim()) e[`inventor-${i}-state`] = 'State is required';
+      if (!inv.pincode.trim()) e[`inventor-${i}-pincode`] = 'Pincode is required';
+      else if (!/^[0-9]{6}$/.test(inv.pincode.trim())) e[`inventor-${i}-pincode`] = 'Pincode must be 6 digits';
+      if (!inv.country.trim()) e[`inventor-${i}-country`] = 'Country of residence is required';
+      if (!inv.nationality.trim()) e[`inventor-${i}-nationality`] = 'Nationality is required';
+      // The institute drives the applicant line, so every Parul inventor must pick one from the list.
+      if ((i === 0 || inv.type === 'internal') && !inv.institute.trim()) e[`inventor-${i}-institute`] = 'Select your institute';
       if (i > 0 && inv.type === 'external') {
         if (!inv.designation.trim()) e[`inventor-${i}-designation`] = 'Designation is required';
         if (!inv.institute.trim()) e[`inventor-${i}-institute`] = 'Institute is required';
-        if (!inv.cityState.trim()) e[`inventor-${i}-cityState`] = 'City / State is required';
         if (!inv.activeMou) e[`inventor-${i}-activeMou`] = 'Please choose Yes or No';
       }
     });
