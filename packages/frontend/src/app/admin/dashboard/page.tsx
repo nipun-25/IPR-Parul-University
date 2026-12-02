@@ -146,7 +146,7 @@ export default function AdminDashboardPage() {
       actions={
         <Link
           href="/admin/disclosures"
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-sm transition focus:outline-none focus:ring-2 focus:ring-rose-500"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition focus:outline-none focus:ring-2 focus:ring-rose-500"
         >
           <UserCheck className="w-4 h-4" />
           <span>Submitted Disclosures</span>
@@ -154,7 +154,7 @@ export default function AdminDashboardPage() {
       }
     >
       {/* Welcome & Responsibilities Overview */}
-      <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6">
+      <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-wider text-rose-600">
@@ -169,7 +169,7 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             href="/admin/reports"
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-xl transition focus:outline-none focus:ring-2 focus:ring-rose-500"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 border border-canvas-line rounded-xl transition focus:outline-none focus:ring-2 focus:ring-rose-500"
           >
             <span>Open Reports</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -243,7 +243,7 @@ export default function AdminDashboardPage() {
       {/* Operational Overview */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Recent Disclosure Activity */}
-        <section className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <section className="lg:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
               <h2 className="text-base font-bold text-gray-900">Recent Disclosure Activity</h2>
@@ -302,7 +302,7 @@ export default function AdminDashboardPage() {
 
         {/* Pending Administrative Actions & Unavailable Monitoring */}
         <div className="space-y-6">
-          <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-xs">
+          <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">
             <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
               <Clock className="w-4 h-4 text-rose-600" />
               <h2 className="text-base font-bold text-gray-900">Pending Actions</h2>
@@ -314,11 +314,11 @@ export default function AdminDashboardPage() {
               <p className="text-rose-700 py-4 text-center">Pending metrics unavailable.</p>
             ) : (
               <div className="space-y-3">
-                <div className="p-3 bg-slate-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                <div className="p-3 bg-canvas border border-canvas-line rounded-xl flex items-center justify-between">
                   <span className="font-semibold text-gray-700">Unassigned Reviews</span>
                   <span className="font-bold text-gray-900">{unassignedReviews}</span>
                 </div>
-                <div className="p-3 bg-slate-50 border border-gray-200 rounded-xl flex items-center justify-between">
+                <div className="p-3 bg-canvas border border-canvas-line rounded-xl flex items-center justify-between">
                   <span className="font-semibold text-gray-700">Pending Legal Clearance</span>
                   <span className="font-bold text-gray-900">{pendingLegalClearance}</span>
                 </div>
@@ -326,7 +326,7 @@ export default function AdminDashboardPage() {
             )}
           </section>
 
-          <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-3 text-xs">
+          <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3 text-xs">
             <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
               <History className="w-4 h-4 text-gray-500" />
               <h2 className="text-base font-bold text-gray-900">System Events &amp; Additional Metrics</h2>

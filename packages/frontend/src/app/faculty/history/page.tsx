@@ -14,7 +14,7 @@ export default function FacultyHistoryPage() {
       title="Submission & Patent Filing History"
       subtitle="Complete chronological track record of faculty inventions filed before the Indian Patent Office"
     >
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-canvas-line shadow-sm overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex items-center justify-between">
           <h3 className="text-sm font-bold text-gray-900">Official Indian Patent Office (IPO) Filings</h3>
           <span className="text-xs text-gray-400 font-medium">University Asset Ledger</span>
@@ -25,7 +25,7 @@ export default function FacultyHistoryPage() {
             <div key={app.id} className="p-6 space-y-3 text-xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono text-xs font-bold text-indigo-700">
+                  <span className="font-mono text-xs font-bold text-brand">
                     IPO App No: {app.applicationNumber} &bull; {app.cbrNumber}
                   </span>
                   <h4 className="text-sm font-bold text-gray-900 mt-0.5">{app.title}</h4>

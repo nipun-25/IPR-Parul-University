@@ -189,7 +189,7 @@ export default function FacultyDashboard() {
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition"
           >
             <PlusCircle className="w-4 h-4" />
             <span>New Research Draft</span>
@@ -238,7 +238,7 @@ export default function FacultyDashboard() {
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left: Active Research Inventions */}
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
               <h2 className="text-base font-bold text-gray-900">Active Department Disclosures</h2>
@@ -279,7 +279,7 @@ export default function FacultyDashboard() {
         </div>
 
         {/* Right: R&D Directives & Quick Shortcuts */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <h2 className="text-base font-bold text-gray-900 pb-3 border-b border-gray-100 flex items-center gap-2">
             <TrendingUp className="w-5 h-5 text-emerald-600" />
             <span>Faculty R&D Support</span>
@@ -295,7 +295,7 @@ export default function FacultyDashboard() {
 
             <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-1">
               <p className="font-bold text-blue-900">Commercialization Royalties</p>
-              <p className="text-blue-800 leading-relaxed">
+              <p className="text-brand leading-relaxed">
                 60/40 revenue share policy in favor of contributing faculty inventors upon commercial licensing.
               </p>
             </div>
@@ -304,14 +304,14 @@ export default function FacultyDashboard() {
           <div className="pt-2 space-y-2">
             <Link
               href="/faculty/create"
-              className="w-full flex items-center justify-between p-2.5 text-xs font-semibold text-gray-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl border border-gray-200 transition"
+              className="w-full flex items-center justify-between p-2.5 text-xs font-semibold text-gray-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl border border-canvas-line transition"
             >
               <span>File New Research PIDCS</span>
               <PlusCircle className="w-4 h-4 text-emerald-600" />
             </Link>
             <Link
               href="/faculty/consent"
-              className="w-full flex items-center justify-between p-2.5 text-xs font-semibold text-gray-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl border border-gray-200 transition"
+              className="w-full flex items-center justify-between p-2.5 text-xs font-semibold text-gray-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl border border-canvas-line transition"
             >
               <span>Verify Co-Author Consents</span>
               <FileCheck className="w-4 h-4 text-emerald-600" />
@@ -323,7 +323,7 @@ export default function FacultyDashboard() {
       {/* Create Research Draft Modal */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl max-w-lg w-full overflow-hidden">
+          <div className="bg-white rounded-2xl border border-canvas-line shadow-xl max-w-lg w-full overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">
@@ -379,7 +379,7 @@ export default function FacultyDashboard() {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 rounded-xl shadow-sm transition"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-brand hover:bg-brand-hover disabled:opacity-50 rounded-xl shadow-sm transition"
                 >
                   {creating ? 'Creating Draft...' : 'Create Draft'}
                 </button>

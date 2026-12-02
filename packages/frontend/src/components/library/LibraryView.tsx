@@ -29,9 +29,9 @@ export function LibraryCard({ doc }: { doc: LibraryDocumentDto }) {
     }
   }
 
-  const link = 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl';
+  const link = 'inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl';
   return (
-    <article data-testid={`library-doc-${doc.id}`} className="bg-white border border-gray-200 rounded-2xl shadow-sm p-4 space-y-2 text-xs">
+    <article data-testid={`library-doc-${doc.id}`} className="bg-white border border-canvas-line rounded-2xl shadow-sm p-4 space-y-2 text-xs">
       <h3 className="text-sm font-bold text-gray-900">{doc.title}{doc.versionLabel && <span className="ml-2 text-gray-500 font-normal">{doc.versionLabel}</span>}</h3>
       {doc.description && <p className="text-gray-600 whitespace-pre-line">{doc.description}</p>}
       {doc.kind === 'FILE' && (

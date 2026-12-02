@@ -51,7 +51,7 @@ export default function AdminRolesPage() {
       subtitle="Configure institutional privilege boundaries and operation scopes"
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 space-y-2">
+        <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-4 space-y-2">
           <p className="text-xs font-bold uppercase tracking-wider text-gray-400 px-2">
             Institutional Roles
           </p>
@@ -74,7 +74,7 @@ export default function AdminRolesPage() {
           ))}
         </div>
 
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-xs">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">
           <div className="flex items-center justify-between border-b border-gray-100 pb-2">
             <div>
               <h3 className="text-base font-bold text-gray-900">{selectedRole} Role Privileges</h3>
@@ -107,7 +107,7 @@ export default function AdminRolesPage() {
           <div className="pt-3 flex justify-end">
             <button
               onClick={() => setSaved(true)}
-              className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl shadow-sm transition"
+              className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl shadow-sm transition"
             >
               Save RBAC Policy
             </button>

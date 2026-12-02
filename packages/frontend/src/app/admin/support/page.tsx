@@ -63,7 +63,7 @@ export default function AdminSupportPage() {
   const open = data ? data.messages.filter((m) => m.status === 'OPEN').length : 0;
   const tabBtn = (t: Tab, label: string) => (
     <button type="button" onClick={() => setTab(t)} data-testid={`support-tab-${t}`} aria-pressed={tab === t}
-      className={`px-4 py-2 rounded-xl font-semibold ${tab === t ? 'bg-rose-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>{label}</button>
+      className={`px-4 py-2 rounded-xl font-semibold ${tab === t ? 'bg-brand text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>{label}</button>
   );
 
   return (
@@ -88,19 +88,19 @@ export default function AdminSupportPage() {
             <section className="space-y-3" data-testid="support-messages">
               {data.messages.length === 0 && <p className="text-gray-500" data-testid="support-messages-empty">No messages yet.</p>}
               {data.messages.map((m: AdminSupportMessageDto) => (
-                <article key={m.id} data-testid={`admin-message-${m.id}`} className="bg-white border border-gray-200 rounded-2xl shadow-sm p-4 space-y-2">
+                <article key={m.id} data-testid={`admin-message-${m.id}`} className="bg-white border border-canvas-line rounded-2xl shadow-sm p-4 space-y-2">
                   <p className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-gray-900">{m.topic}</span>
                     <span className={`px-2 py-0.5 rounded-full font-semibold ${m.status === 'ANSWERED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{m.status === 'ANSWERED' ? 'Answered' : 'Open'}</span>
                   </p>
-                  <p className="text-gray-500">{m.senderName} · <a className="text-blue-700" href={`mailto:${m.senderEmail}`}>{m.senderEmail}</a> · {m.senderRoles.join(', ')} · {fmtWhen(m.createdAt)}{m.trackingNumber ? ` · ${m.trackingNumber}` : ''}</p>
+                  <p className="text-gray-500">{m.senderName} · <a className="text-brand" href={`mailto:${m.senderEmail}`}>{m.senderEmail}</a> · {m.senderRoles.join(', ')} · {fmtWhen(m.createdAt)}{m.trackingNumber ? ` · ${m.trackingNumber}` : ''}</p>
                   <p className="text-gray-800 whitespace-pre-line">{m.message}</p>
                   {m.reply && <p className="bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-emerald-900 whitespace-pre-line"><span className="font-semibold">Reply · {fmtWhen(m.repliedAt)}: </span>{m.reply}</p>}
                   <div className="flex gap-2">
                     <textarea className={input} rows={2} placeholder={m.reply ? 'Write a new reply' : 'Write a reply'} value={replies[m.id] ?? ''} onChange={(e) => setReplies((r) => ({ ...r, [m.id]: e.target.value }))} data-testid={`reply-text-${m.id}`} />
                     <button type="button" disabled={busy || !(replies[m.id] ?? '').trim()} data-testid={`reply-send-${m.id}`}
                       onClick={() => void run(`/support/messages/${m.id}/reply`, { reply: replies[m.id] }, 'Reply sent. The sender has been notified in the portal.', () => setReplies((r) => ({ ...r, [m.id]: '' })))}
-                      className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold rounded-xl self-start">Reply</button>
+                      className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl self-start">Reply</button>
                   </div>
                 </article>
               ))}
@@ -109,9 +109,9 @@ export default function AdminSupportPage() {
 
           {tab === 'announcements' && (
             <section className="space-y-3" data-testid="support-announcements-admin">
-              <button type="button" onClick={() => { setNotice(null); setAnn({ ...EMPTY_ANN }); }} data-testid="announcement-add" className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl">New announcement</button>
+              <button type="button" onClick={() => { setNotice(null); setAnn({ ...EMPTY_ANN }); }} data-testid="announcement-add" className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl">New announcement</button>
               {ann && (
-                <form data-testid="announcement-form" className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3"
+                <form data-testid="announcement-form" className="bg-white border border-canvas-line rounded-2xl p-4 space-y-3"
                   onSubmit={(e) => { e.preventDefault(); void run('/support/announcements', { id: ann.id, title: ann.title, body: ann.body, audience: ann.audience, expiresAt: ann.expiresAt ? new Date(ann.expiresAt).toISOString() : null, isActive: ann.isActive }, 'Announcement saved.', () => setAnn(null)); }}>
                   <label className="block"><span className="block font-semibold text-gray-700 mb-1">Title *</span><input className={input} required maxLength={200} value={ann.title} onChange={(e) => setAnn({ ...ann, title: e.target.value })} data-testid="announcement-title" /></label>
                   <label className="block"><span className="block font-semibold text-gray-700 mb-1">Message *</span><textarea className={input} rows={4} required maxLength={5000} value={ann.body} onChange={(e) => setAnn({ ...ann, body: e.target.value })} data-testid="announcement-body" /></label>
@@ -123,17 +123,17 @@ export default function AdminSupportPage() {
                   </fieldset>
                   <label className="block"><span className="block font-semibold text-gray-700 mb-1">Hide after (optional)</span><input type="datetime-local" className={input} value={ann.expiresAt} onChange={(e) => setAnn({ ...ann, expiresAt: e.target.value })} data-testid="announcement-expiry" /></label>
                   <label className="flex items-center gap-2"><input type="checkbox" checked={ann.isActive} onChange={(e) => setAnn({ ...ann, isActive: e.target.checked })} />Visible</label>
-                  <div className="flex gap-2"><button type="submit" disabled={busy} data-testid="announcement-save" className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold rounded-xl">Save</button>
+                  <div className="flex gap-2"><button type="submit" disabled={busy} data-testid="announcement-save" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">Save</button>
                     <button type="button" onClick={() => setAnn(null)} className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl font-semibold">Cancel</button></div>
                 </form>
               )}
               {data.announcements.length === 0 && <p className="text-gray-500" data-testid="announcements-empty">No announcements yet.</p>}
               {data.announcements.map((a: AnnouncementDto) => (
-                <article key={a.id} data-testid={`admin-announcement-${a.id}`} className="bg-white border border-gray-200 rounded-2xl p-4 space-y-1">
+                <article key={a.id} data-testid={`admin-announcement-${a.id}`} className="bg-white border border-canvas-line rounded-2xl p-4 space-y-1">
                   <p className="flex items-center justify-between gap-2"><span className="font-bold text-gray-900">{a.title}</span><span className={a.isActive ? 'text-emerald-700 font-semibold' : 'text-gray-500'}>{a.isActive ? 'Visible' : 'Hidden'}</span></p>
                   <p className="text-gray-700 whitespace-pre-line">{a.body}</p>
                   <p className="text-gray-500">For {a.audience && a.audience.length ? a.audience.join(', ') : 'everyone'}{a.expiresAt ? ` · hides ${fmtWhen(a.expiresAt)}` : ''}</p>
-                  <button type="button" className="text-blue-700 font-semibold mr-3" data-testid={`announcement-edit-${a.id}`} onClick={() => { setNotice(null); setAnn({ id: a.id, title: a.title, body: a.body, audience: a.audience ?? [], expiresAt: toLocalInput(a.expiresAt), isActive: a.isActive ?? true }); }}>Edit</button>
+                  <button type="button" className="text-brand font-semibold mr-3" data-testid={`announcement-edit-${a.id}`} onClick={() => { setNotice(null); setAnn({ id: a.id, title: a.title, body: a.body, audience: a.audience ?? [], expiresAt: toLocalInput(a.expiresAt), isActive: a.isActive ?? true }); }}>Edit</button>
                   <button type="button" disabled={busy} className="text-gray-600 font-semibold" data-testid={`announcement-toggle-${a.id}`}
                     onClick={() => void run('/support/announcements', { id: a.id, title: a.title, body: a.body, audience: a.audience ?? [], expiresAt: a.expiresAt, isActive: !a.isActive }, a.isActive ? 'Announcement hidden.' : 'Announcement visible.')}>{a.isActive ? 'Hide' : 'Show'}</button>
                 </article>
@@ -143,25 +143,25 @@ export default function AdminSupportPage() {
 
           {tab === 'faq' && (
             <section className="space-y-3" data-testid="support-faq-admin">
-              <button type="button" onClick={() => { setNotice(null); setFaq({ ...EMPTY_FAQ }); }} data-testid="faq-add" className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl">New FAQ entry</button>
+              <button type="button" onClick={() => { setNotice(null); setFaq({ ...EMPTY_FAQ }); }} data-testid="faq-add" className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl">New FAQ entry</button>
               {faq && (
-                <form data-testid="faq-form" className="bg-white border border-gray-200 rounded-2xl p-4 space-y-3"
+                <form data-testid="faq-form" className="bg-white border border-canvas-line rounded-2xl p-4 space-y-3"
                   onSubmit={(e) => { e.preventDefault(); void run('/support/faq', { ...faq }, 'FAQ entry saved.', () => setFaq(null)); }}>
                   <label className="block"><span className="block font-semibold text-gray-700 mb-1">Category *</span><input className={input} required maxLength={120} value={faq.category} onChange={(e) => setFaq({ ...faq, category: e.target.value })} data-testid="faq-category" /></label>
                   <label className="block"><span className="block font-semibold text-gray-700 mb-1">Question *</span><input className={input} required maxLength={500} value={faq.question} onChange={(e) => setFaq({ ...faq, question: e.target.value })} data-testid="faq-question" /></label>
                   <label className="block"><span className="block font-semibold text-gray-700 mb-1">Answer *</span><textarea className={input} rows={4} required maxLength={5000} value={faq.answer} onChange={(e) => setFaq({ ...faq, answer: e.target.value })} data-testid="faq-answer" /></label>
                   <label className="block"><span className="block font-semibold text-gray-700 mb-1">Order (smaller shows first)</span><input type="number" className={input} value={faq.sortOrder} onChange={(e) => setFaq({ ...faq, sortOrder: Number.parseInt(e.target.value || '0', 10) || 0 })} data-testid="faq-order" /></label>
                   <label className="flex items-center gap-2"><input type="checkbox" checked={faq.isActive} onChange={(e) => setFaq({ ...faq, isActive: e.target.checked })} />Visible</label>
-                  <div className="flex gap-2"><button type="submit" disabled={busy} data-testid="faq-save" className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold rounded-xl">Save</button>
+                  <div className="flex gap-2"><button type="submit" disabled={busy} data-testid="faq-save" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">Save</button>
                     <button type="button" onClick={() => setFaq(null)} className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl font-semibold">Cancel</button></div>
                 </form>
               )}
               {data.faq.map((f: FaqItemDto) => (
-                <article key={f.id} data-testid={`admin-faq-${f.id}`} className="bg-white border border-gray-200 rounded-2xl p-4 space-y-1">
+                <article key={f.id} data-testid={`admin-faq-${f.id}`} className="bg-white border border-canvas-line rounded-2xl p-4 space-y-1">
                   <p className="text-gray-500">{f.category} · order {f.sortOrder} · {f.isActive ? 'Visible' : 'Hidden'}</p>
                   <p className="font-bold text-gray-900">{f.question}</p>
                   <p className="text-gray-700 whitespace-pre-line">{f.answer}</p>
-                  <button type="button" className="text-blue-700 font-semibold mr-3" data-testid={`faq-edit-${f.id}`} onClick={() => { setNotice(null); setFaq({ id: f.id, category: f.category, question: f.question, answer: f.answer, sortOrder: f.sortOrder ?? 0, isActive: f.isActive ?? true }); }}>Edit</button>
+                  <button type="button" className="text-brand font-semibold mr-3" data-testid={`faq-edit-${f.id}`} onClick={() => { setNotice(null); setFaq({ id: f.id, category: f.category, question: f.question, answer: f.answer, sortOrder: f.sortOrder ?? 0, isActive: f.isActive ?? true }); }}>Edit</button>
                   <button type="button" disabled={busy} className="text-gray-600 font-semibold" data-testid={`faq-toggle-${f.id}`}
                     onClick={() => void run('/support/faq', { id: f.id, category: f.category, question: f.question, answer: f.answer, sortOrder: f.sortOrder ?? 0, isActive: !f.isActive }, f.isActive ? 'FAQ entry hidden.' : 'FAQ entry visible.')}>{f.isActive ? 'Hide' : 'Show'}</button>
                 </article>

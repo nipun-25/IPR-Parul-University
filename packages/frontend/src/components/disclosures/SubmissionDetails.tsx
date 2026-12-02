@@ -36,7 +36,7 @@ export function DetailCard({ title, icon, children, actions, testId }: { title: 
 
 export function InventionDetailsCard({ title, form, testId = 'invention-card', disclosureId }: { title: string; form: FormState; testId?: string; disclosureId?: string }) {
   return (
-    <DetailCard title="Invention details" icon={<FileText className="w-4 h-4 text-blue-600" />} testId={testId} actions={disclosureId ? <DossierLinks disclosureId={disclosureId} /> : undefined}>
+    <DetailCard title="Invention details" icon={<FileText className="w-4 h-4 text-brand" />} testId={testId} actions={disclosureId ? <DossierLinks disclosureId={disclosureId} /> : undefined}>
       <dl>
         <DetailRow label="Title" value={title} />
         <DetailRow label="Mode of filing" value={form.modeOfFiling} />
@@ -64,13 +64,13 @@ export function InventionDetailsCard({ title, form, testId = 'invention-card', d
 
 export function InventorsCard({ form, testIdPrefix = 'inventor', testId = 'inventors-card' }: { form: FormState; testIdPrefix?: string; testId?: string }) {
   return (
-    <DetailCard title={`Inventors (${form.inventors.length})`} icon={<Users className="w-4 h-4 text-blue-600" />} testId={testId}>
+    <DetailCard title={`Inventors (${form.inventors.length})`} icon={<Users className="w-4 h-4 text-brand" />} testId={testId}>
       <ul className="space-y-2.5">
         {form.inventors.map((inv, i) => (
           <li key={inv.id} className="p-3 bg-gray-50 rounded-xl space-y-0.5" data-testid={`${testIdPrefix}-${i}`}>
             <p className="font-bold text-gray-900">
               {fullName(inv) || <span className="text-gray-400">Name not provided</span>}
-              {i === 0 && <span className="ml-1.5 text-[10px] font-semibold text-blue-700">PRIMARY</span>}
+              {i === 0 && <span className="ml-1.5 text-[10px] font-semibold text-brand">PRIMARY</span>}
             </p>
             <p className="text-gray-600">{i === 0 || inv.type === 'internal' ? 'Internal' : 'External'} inventor{inv.institute && ` · ${inv.institute}`}{inv.designation && ` · ${inv.designation}`}</p>
             {inv.email && <p className="text-gray-600">{inv.email}{inv.mobile && ` · ${inv.mobile}`}</p>}
@@ -112,7 +112,7 @@ export function AttachmentsCard({ attachments, testId = 'attachments-card', unav
                     href={`/api/bff/attachments/${a.id}/download`}
                     download={a.fileName}
                     data-testid={`attachment-download-${a.id}`}
-                    className="px-2.5 py-1.5 font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200"
+                    className="px-2.5 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200"
                   >
                     Download
                   </a>

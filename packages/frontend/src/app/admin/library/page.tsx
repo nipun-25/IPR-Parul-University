@@ -101,7 +101,7 @@ export default function AdminLibraryPage() {
 
   return (
     <PortalShell role="Administrator" currentPath="/admin/library" title="Resources & Policies" subtitle="Publish the IPR Cell's official guides and policy documents" isBackendConnected={session.status === 'ready'} user={user}
-      actions={<button type="button" onClick={() => { setNotice(null); setDraft({ ...EMPTY }); }} data-testid="library-add" className="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl">Add document</button>}>
+      actions={<button type="button" onClick={() => { setNotice(null); setDraft({ ...EMPTY }); }} data-testid="library-add" className="px-3.5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl">Add document</button>}>
       {(session.status === 'error' || loadError) && (
         <div role="alert" data-testid="library-admin-error" className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-700 flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{session.status === 'error' ? session.message : loadError}</div>
       )}
@@ -112,7 +112,7 @@ export default function AdminLibraryPage() {
       )}
 
       {draft && (
-        <form data-testid="library-form" onSubmit={(e) => { e.preventDefault(); void save(draft); }} className="bg-white border border-gray-200 rounded-2xl p-4 grid gap-3 md:grid-cols-2 text-xs">
+        <form data-testid="library-form" onSubmit={(e) => { e.preventDefault(); void save(draft); }} className="bg-white border border-canvas-line rounded-2xl p-4 grid gap-3 md:grid-cols-2 text-xs">
           <h2 className="md:col-span-2 text-sm font-bold text-gray-900">{draft.id ? 'Edit document' : 'Add document'}</h2>
           <label className="block"><span className="block font-semibold text-gray-700 mb-1">Section</span>
             <select className={input} value={draft.category} onChange={(e) => set({ category: e.target.value as Draft['category'] })} data-testid="library-category"><option value="RESOURCE">Resource</option><option value="POLICY">Policy document</option></select></label>
@@ -133,7 +133,7 @@ export default function AdminLibraryPage() {
             <input className={input} type="number" value={draft.sortOrder} onChange={(e) => set({ sortOrder: Number.parseInt(e.target.value || '0', 10) || 0 })} data-testid="library-order" /></label>
           <label className="md:col-span-2 flex items-center gap-2"><input type="checkbox" checked={draft.isPublished} onChange={(e) => set({ isPublished: e.target.checked })} data-testid="library-published" />Published (visible to every signed-in user)</label>
           <div className="md:col-span-2 flex gap-2">
-            <button type="submit" disabled={busy} data-testid="library-save" className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
+            <button type="submit" disabled={busy} data-testid="library-save" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
             <button type="button" onClick={() => setDraft(null)} className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl font-semibold">Cancel</button>
           </div>
         </form>
@@ -144,17 +144,17 @@ export default function AdminLibraryPage() {
       {docs && docs.length > 0 && (
         <section className="space-y-3 text-xs" data-testid="library-admin-list">
           {docs.map((d) => (
-            <article key={d.id} data-testid={`admin-doc-${d.id}`} className="bg-white border border-gray-200 rounded-2xl p-4 space-y-1">
+            <article key={d.id} data-testid={`admin-doc-${d.id}`} className="bg-white border border-canvas-line rounded-2xl p-4 space-y-1">
               <p className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold text-gray-900">{d.title}{d.versionLabel && <span className="ml-2 font-normal text-gray-500">{d.versionLabel}</span>}</span>
                 <span className={d.isPublished ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}>{d.isPublished ? 'Published' : 'Not published'}</span>
               </p>
               <p className="text-gray-500">{d.category === 'POLICY' ? 'Policy document' : 'Resource'} · {KIND_LABEL[d.kind]}{d.kind === 'FILE' ? (d.fileName ? ` · ${d.fileName}` : ' · no file uploaded yet') : ''}</p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button type="button" onClick={() => void edit(d)} data-testid={`doc-edit-${d.id}`} className="text-blue-700 font-semibold">Edit</button>
+                <button type="button" onClick={() => void edit(d)} data-testid={`doc-edit-${d.id}`} className="text-brand font-semibold">Edit</button>
                 <button type="button" disabled={busy || (!d.isPublished && d.kind === 'FILE' && !d.fileName)} onClick={() => void togglePublished(d)} data-testid={`doc-toggle-${d.id}`} className="text-gray-700 font-semibold disabled:opacity-40">{d.isPublished ? 'Unpublish' : 'Publish'}</button>
                 {d.kind === 'FILE' && (
-                  <label className="text-blue-700 font-semibold cursor-pointer">{d.fileName ? 'Replace file' : 'Upload file'}
+                  <label className="text-brand font-semibold cursor-pointer">{d.fileName ? 'Replace file' : 'Upload file'}
                     <input type="file" className="sr-only" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={busy} data-testid={`doc-file-${d.id}`} onChange={(e) => { void upload(d, e.target.files?.[0]); e.target.value = ''; }} />
                   </label>
                 )}

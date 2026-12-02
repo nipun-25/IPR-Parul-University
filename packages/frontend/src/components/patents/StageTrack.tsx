@@ -15,7 +15,7 @@ export function StageTrack({ stage, testId = 'stage-track' }: { stage: string; t
           <li
             key={s}
             aria-current={current ? 'step' : undefined}
-            className={`rounded-xl border px-2 py-2 text-center text-[11px] font-semibold ${current ? 'border-rose-500 bg-rose-50 text-rose-800' : done ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-gray-200 bg-white text-gray-400'}`}
+            className={`rounded-xl border px-2 py-2 text-center text-[11px] font-semibold ${current ? 'border-rose-500 bg-rose-50 text-rose-800' : done ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-canvas-line bg-white text-gray-400'}`}
           >
             {done && <Check className="w-3 h-3 inline mr-0.5" />}
             {PATENT_STAGE_LABELS[s].split(' (')[0]}

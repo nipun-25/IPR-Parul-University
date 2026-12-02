@@ -35,7 +35,7 @@ export default function ReviewerEvaluationPage() {
         </div>
 
         {evaluations.map((ev) => (
-          <div key={ev.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-xs">
+          <div key={ev.id} className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-100 gap-2">
               <div>
                 <span className="font-mono text-xs font-semibold text-gray-400">{ev.trackingNumber}</span>

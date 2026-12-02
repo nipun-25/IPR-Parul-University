@@ -78,7 +78,7 @@ export default function AdminLegalPage() {
       actions={
         <Link
           href="/admin/patents"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl transition"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl transition"
         >
           <Scale className="w-4 h-4" />
           <span>Legal &amp; Patent Oversight</span>
@@ -128,7 +128,7 @@ export default function AdminLegalPage() {
         ) : (
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase tracking-wider text-[11px]">
+              <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
                 <th className="px-4 py-3 font-semibold">Counsel</th>
                 <th className="px-4 py-3 font-semibold">Email</th>
                 <th className="px-4 py-3 font-semibold">Classification</th>

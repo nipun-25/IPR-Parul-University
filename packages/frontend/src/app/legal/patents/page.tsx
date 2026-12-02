@@ -32,7 +32,7 @@ export default function LegalPatentCasesPage() {
       )}
       <CaseOverviewPanel
         role="Legal"
-        accent="bg-indigo-600"
+        accent="bg-brand"
         state={overview.state}
         filters={overview.filters}
         setFilters={overview.setFilters}

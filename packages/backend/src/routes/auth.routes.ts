@@ -69,16 +69,7 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     code: 'RESEND_RATE_LIMIT_EXCEEDED'
   });
 
-  // Login: max requests per 15 minutes per IP (defaults to 5 in production)
-  // Not enforced outside production (local development) unless a limit is set explicitly, as the tests do.
-  const loginLimiterEnabled = Boolean(options.isProduction) || options.loginRateLimitMax !== undefined;
-  const enforcedLoginLimiter = createRateLimiter({
-    windowMs: 15 * 60 * 1000,
-    maxRequests: options.loginRateLimitMax ?? 5,
-    message: 'Too many login attempts from this IP. Please try again after 15 minutes.',
-    code: 'LOGIN_RATE_LIMIT_EXCEEDED'
-  });
-  const loginRateLimiter: RequestHandler = loginLimiterEnabled ? enforcedLoginLimiter : (_req, _res, next) => next();
+  // Login and change-password are intentionally not rate limited (owner decision: no 15-minute login block).
 
   // Bootstrap pre-auth CSRF token & cookie
   router.get(
@@ -118,7 +109,6 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     '/login',
     originValidator,
     preAuthCsrfMiddleware,
-    loginRateLimiter,
     loginHandler(options.dbPool, options.authService, options.csrfSecret, options.isProduction ?? false)
   );
 
@@ -137,7 +127,6 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
   router.post(
     '/change-password',
     originValidator,
-    loginRateLimiter,
     changePasswordHandler(options.dbPool, options.authService, options.csrfSecret, options.isProduction ?? false)
   );
 

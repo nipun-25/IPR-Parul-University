@@ -55,7 +55,7 @@ export function NotificationBell({ role, enabled }: { role: string; enabled: boo
         aria-expanded={open}
         aria-haspopup="true"
         data-testid="notification-bell-button"
-        className="relative p-2 rounded-xl text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="relative p-2 rounded-xl text-gray-500 hover:text-gray-800 hover:bg-gray-100 transition focus:outline-none focus:ring-2 focus:ring-brand/40"
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
@@ -66,7 +66,7 @@ export function NotificationBell({ role, enabled }: { role: string; enabled: boo
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Notifications" data-testid="notification-panel" className="absolute right-0 mt-2 w-[22rem] max-w-[92vw] bg-white border border-gray-200 rounded-2xl shadow-xl z-50 text-xs">
+        <div role="dialog" aria-label="Notifications" data-testid="notification-panel" className="absolute right-0 mt-2 w-[22rem] max-w-[92vw] bg-white border border-canvas-line rounded-2xl shadow-xl z-50 text-xs">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
             <span className="font-bold text-gray-900 text-sm">Notifications</span>
             <button
@@ -74,7 +74,7 @@ export function NotificationBell({ role, enabled }: { role: string; enabled: boo
               onClick={() => void markAllRead()}
               disabled={unreadCount === 0}
               data-testid="notification-mark-all"
-              className="inline-flex items-center gap-1 font-semibold text-blue-700 disabled:text-gray-300"
+              className="inline-flex items-center gap-1 font-semibold text-brand disabled:text-gray-300"
             >
               <CheckCheck className="w-3.5 h-3.5" /> Mark all read
             </button>
@@ -92,9 +92,9 @@ export function NotificationBell({ role, enabled }: { role: string; enabled: boo
                     type="button"
                     onClick={() => void openItem(n.id, n.link, unread)}
                     data-testid={`notification-item-${n.id}`}
-                    className={`w-full text-left px-4 py-3 hover:bg-gray-50 flex gap-2.5 ${unread ? 'bg-blue-50/40' : ''}`}
+                    className={`w-full text-left px-4 py-3 hover:bg-gray-50 flex gap-2.5 ${unread ? 'bg-primary-50/40' : ''}`}
                   >
-                    <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${unread ? 'bg-blue-600' : 'bg-transparent'}`} aria-label={unread ? 'Unread' : undefined} />
+                    <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${unread ? 'bg-brand' : 'bg-transparent'}`} aria-label={unread ? 'Unread' : undefined} />
                     <span className="min-w-0">
                       <span className="block font-semibold text-gray-900">{n.title}</span>
                       <span className="block text-gray-600 line-clamp-2">{n.body}</span>
@@ -108,7 +108,7 @@ export function NotificationBell({ role, enabled }: { role: string; enabled: boo
 
           <div className="flex items-center justify-between px-4 py-2.5 border-t border-gray-100 text-[11px]">
             <span className={live ? 'text-emerald-600' : 'text-gray-400'} data-testid="notification-live">{live ? '● Live' : 'Refreshes every minute'}</span>
-            <Link href={inboxPath} onClick={() => setOpen(false)} className="font-semibold text-blue-700">View all</Link>
+            <Link href={inboxPath} onClick={() => setOpen(false)} className="font-semibold text-brand">View all</Link>
           </div>
         </div>
       )}

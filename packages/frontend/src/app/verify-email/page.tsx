@@ -74,11 +74,11 @@ export default function VerifyEmailPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-canvas p-4">
       <div className="max-w-md w-full bg-white shadow-md rounded-lg p-6 text-center">
         <h2 className="text-2xl font-bold text-gray-800 mb-4">Email Verification</h2>
         {status === 'verifying' && (
-          <p className="text-blue-600" data-testid="status-verifying">Verifying your institutional email...</p>
+          <p className="text-brand" data-testid="status-verifying">Verifying your institutional email...</p>
         )}
         {status === 'success' && (
           <div className="text-green-600" data-testid="status-success">
@@ -91,7 +91,7 @@ export default function VerifyEmailPage() {
             <p className="font-semibold">{message}</p>
             <p className="mt-4 text-sm text-gray-600">
               Need a new verification link?{' '}
-              <a href="/resend-verification" className="text-blue-600 underline hover:text-blue-800">
+              <a href="/resend-verification" className="text-brand underline hover:text-brand">
                 Resend email
               </a>
             </p>

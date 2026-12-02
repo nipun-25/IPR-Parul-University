@@ -100,7 +100,7 @@ export default function AdminReportsPage() {
           <button
             onClick={handleExportCsv}
             disabled={isExporting}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-semibold rounded-xl shadow-sm transition"
           >
             {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             <span>Export Authoritative CSV</span>
@@ -123,7 +123,7 @@ export default function AdminReportsPage() {
             </span>
           </div>
         ) : (
-          <div className="flex items-center justify-between p-3.5 bg-gray-50 border border-gray-200 rounded-2xl text-xs text-gray-700">
+          <div className="flex items-center justify-between p-3.5 bg-gray-50 border border-canvas-line rounded-2xl text-xs text-gray-700">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-gray-500 shrink-0" />
               <span>
@@ -168,7 +168,7 @@ export default function AdminReportsPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-xs">
+          <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">
             <h3 className="text-sm font-bold text-gray-900 border-b border-gray-100 pb-2">
               Institutional Status Distribution
             </h3>
@@ -212,7 +212,7 @@ export default function AdminReportsPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-xs">
+          <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">
             <h3 className="text-sm font-bold text-gray-900 border-b border-gray-100 pb-2">
               Accreditation & Statutory Compliance Summary
             </h3>

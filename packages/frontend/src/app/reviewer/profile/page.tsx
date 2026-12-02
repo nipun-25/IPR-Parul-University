@@ -17,7 +17,7 @@ export default function ReviewerProfilePage() {
       subtitle="Evaluation committee credentials, technical domain specialties, and review quotas"
     >
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-center">
+        <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-center">
           <div className="w-20 h-20 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center text-2xl mx-auto shadow-md">
             {reviewer.avatar}
           </div>
@@ -30,7 +30,7 @@ export default function ReviewerProfilePage() {
           </span>
         </div>
 
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-xs">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">
           <h3 className="text-base font-bold text-gray-900 border-b border-gray-100 pb-2">
             Domain Specialization & Capacity Settings
           </h3>
@@ -49,7 +49,7 @@ export default function ReviewerProfilePage() {
                 type="text"
                 disabled
                 value={reviewer.department}
-                className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-500"
+                className="w-full px-3 py-2 bg-gray-50 border border-canvas-line rounded-lg text-gray-500"
               />
             </div>
             <div>

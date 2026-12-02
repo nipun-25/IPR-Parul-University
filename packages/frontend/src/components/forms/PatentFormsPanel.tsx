@@ -67,14 +67,14 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
   };
 
   return (
-    <DetailCard title="Patent forms" icon={<FileText className="w-4 h-4 text-blue-600" />} testId="patent-forms-card">
+    <DetailCard title="Patent forms" icon={<FileText className="w-4 h-4 text-brand" />} testId="patent-forms-card">
       {state.kind === 'loading' && <p className="text-gray-500" data-testid="forms-loading">Checking the forms…</p>}
       {state.kind === 'error' && (
         <div role="alert" data-testid="forms-error" className="flex items-center gap-2 text-rose-700"><AlertCircle className="w-4 h-4 shrink-0" />{state.message}</div>
       )}
       {state.kind === 'ready' && (
         <div className="space-y-4">
-          <div className="rounded-xl border border-gray-200 p-3" data-testid="filing-details">
+          <div className="rounded-xl border border-canvas-line p-3" data-testid="filing-details">
             {!editing ? (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -84,7 +84,7 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                     {' · '}Filing date {state.info.filingDate ? state.info.filingDate.slice(0, 10) : <span className="text-amber-700">not recorded</span>}
                   </p>
                 </div>
-                <button type="button" onClick={() => startEdit(state.info)} data-testid="filing-edit" className="text-blue-700 font-semibold">Edit</button>
+                <button type="button" onClick={() => startEdit(state.info)} data-testid="filing-edit" className="text-brand font-semibold">Edit</button>
               </div>
             ) : (
               <form onSubmit={save} className="grid gap-3 md:grid-cols-3 items-end" data-testid="filing-form">
@@ -93,7 +93,7 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                 <label className="block"><span className="block font-semibold text-gray-700 mb-1">Filing date</span>
                   <input type="date" className="w-full px-3 py-2 border border-gray-300 rounded-xl" value={date} onChange={(e) => setDate(e.target.value)} data-testid="filing-date" /></label>
                 <div className="flex gap-2">
-                  <button type="submit" disabled={busy} data-testid="filing-save" className="px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
+                  <button type="submit" disabled={busy} data-testid="filing-save" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
                   <button type="button" onClick={() => setEditing(false)} className="px-3 py-2 bg-gray-100 text-gray-700 font-semibold rounded-xl">Cancel</button>
                 </div>
                 {error && <p role="alert" data-testid="filing-error" className="md:col-span-3 text-rose-700">{error}</p>}
@@ -105,7 +105,7 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
             {state.forms.map((f) => {
               const ready = f.missing.length === 0;
               return (
-                <li key={f.form} data-testid={`form-row-${f.form}`} className="rounded-xl border border-gray-200 p-3">
+                <li key={f.form} data-testid={`form-row-${f.form}`} className="rounded-xl border border-canvas-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="font-semibold text-gray-900">Form {f.form} <span className="font-normal text-gray-600">· {f.title}</span></p>
@@ -113,7 +113,7 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                         ? <p className="flex items-center gap-1 text-emerald-700" data-testid={`form-status-${f.form}`}><CheckCircle2 className="w-3.5 h-3.5" /> All details present</p>
                         : <button type="button" onClick={() => setOpen(open === f.form ? null : f.form)} data-testid={`form-status-${f.form}`} className="text-amber-700 font-semibold text-left">{f.missing.length} missing, left blank on the form {open === f.form ? '▲' : '▼'}</button>}
                     </div>
-                    <a href={`/api/bff/patents/${encodeURIComponent(patentId)}/forms/${f.form}/download`} data-testid={`form-download-${f.form}`} className="inline-flex items-center gap-1.5 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl"><Download className="w-3.5 h-3.5" /> Word</a>
+                    <a href={`/api/bff/patents/${encodeURIComponent(patentId)}/forms/${f.form}/download`} data-testid={`form-download-${f.form}`} className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl"><Download className="w-3.5 h-3.5" /> Word</a>
                   </div>
                   {open === f.form && !ready && (
                     <ul className="mt-2 list-disc pl-5 text-gray-700 space-y-0.5" data-testid={`form-missing-${f.form}`}>{f.missing.map((m) => <li key={m}>{m}</li>)}</ul>

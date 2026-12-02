@@ -324,7 +324,7 @@ export default function AdminPatentsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase tracking-wider text-[11px]">
+                <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
                   <th className="px-4 py-3 font-semibold">Tracking / Title</th>
                   <th className="px-4 py-3 font-semibold">Disclosure Status</th>
                   <th className="px-4 py-3 font-semibold">Patent Stage</th>
@@ -383,7 +383,7 @@ export default function AdminPatentsPage() {
                           type="button"
                           onClick={() => void openHistoryModal(d)}
                           data-testid={`history-legal-${d.id}`}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-canvas-line transition"
                         >
                           <History className="w-3.5 h-3.5" />
                           <span>History</span>
@@ -413,7 +413,7 @@ export default function AdminPatentsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase tracking-wider text-[11px]">
+                <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
                   <th className="px-4 py-3 font-semibold">Patent / Disclosure</th>
                   <th className="px-4 py-3 font-semibold">Current Stage</th>
                   <th className="px-4 py-3 font-semibold">Assigned Counsel</th>
@@ -424,7 +424,7 @@ export default function AdminPatentsPage() {
                 {filteredPatents.map((p) => (
                   <tr key={p.id} className="hover:bg-gray-50/60">
                     <td className="px-4 py-3">
-                      <p className="font-mono text-[11px] text-indigo-700 font-semibold">
+                      <p className="font-mono text-[11px] text-brand font-semibold">
                         {p.applicationNumber || p.disclosureTrackingNumber || 'DOCKET PENDING'}
                       </p>
                       <p className="font-bold text-gray-900">{p.disclosureTitle}</p>
@@ -513,7 +513,7 @@ export default function AdminPatentsPage() {
             ) : (
               <div className="space-y-2 max-h-80 overflow-y-auto">
                 {assignmentHistory.map((h) => (
-                  <div key={h.id} className="p-3 rounded-xl border border-gray-200 bg-gray-50 space-y-1">
+                  <div key={h.id} className="p-3 rounded-xl border border-canvas-line bg-gray-50 space-y-1">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-gray-900">
                         {h.assignedUserName} ({h.assignmentType})
@@ -595,7 +595,7 @@ export default function AdminPatentsPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl disabled:opacity-50"
+                  className="px-4 py-2 font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl disabled:opacity-50"
                 >
                   {submitting ? 'Saving...' : 'Record Transition'}
                 </button>

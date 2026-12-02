@@ -6,8 +6,8 @@ import { ShieldAlert, ArrowLeft, Home, Lock } from 'lucide-react';
 
 export default function UnauthorizedPage() {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 py-12">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-gray-200 p-8 text-center space-y-6">
+    <div className="min-h-screen bg-canvas flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-xl border border-canvas-line p-8 text-center space-y-6">
         <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
           <ShieldAlert className="w-9 h-9" />
         </div>
@@ -41,7 +41,7 @@ export default function UnauthorizedPage() {
         <div className="flex flex-col sm:flex-row gap-3 pt-2">
           <Link
             href="/login"
-            className="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm text-center transition"
+            className="flex-1 py-2.5 px-4 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg shadow-sm text-center transition"
           >
             Sign In / Switch Account
           </Link>

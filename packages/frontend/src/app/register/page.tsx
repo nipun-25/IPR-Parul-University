@@ -99,10 +99,10 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-slate-100 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
         <Link href="/login" className="inline-flex items-center gap-2 mb-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-700 to-indigo-900 text-white font-bold flex items-center justify-center text-lg shadow-md">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand to-brand-deeper text-white font-bold flex items-center justify-center text-lg shadow-md">
             PU
           </div>
         </Link>
@@ -129,7 +129,7 @@ export default function RegisterPage() {
               <div className="pt-4">
                 <Link
                   href="/login"
-                  className="inline-block w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition"
+                  className="inline-block w-full py-2.5 px-4 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg shadow-sm transition"
                   data-testid="proceed-to-login"
                 >
                   Log In Now
@@ -155,7 +155,7 @@ export default function RegisterPage() {
                   value={role}
                   onChange={(e) => setRole(e.target.value as 'Student' | 'Faculty' | '')}
                   data-testid="role-select"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white"
+                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand bg-white"
                 >
                   <option value="">Select account type...</option>
                   <option value="Student">Student</option>
@@ -177,7 +177,7 @@ export default function RegisterPage() {
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Full name as per university records"
                     data-testid="fullname-input"
-                    className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   />
                 </div>
               </div>
@@ -196,7 +196,7 @@ export default function RegisterPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@paruluniversity.ac.in"
                     data-testid="email-input"
-                    className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                    className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   />
                 </div>
               </div>
@@ -216,7 +216,7 @@ export default function RegisterPage() {
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Min. 8 characters"
                       data-testid="password-input"
-                      className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                     />
                   </div>
                 </div>
@@ -235,7 +235,7 @@ export default function RegisterPage() {
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter password"
                       data-testid="confirm-password-input"
-                      className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                     />
                   </div>
                 </div>
@@ -248,7 +248,7 @@ export default function RegisterPage() {
                   checked={termsAccepted}
                   onChange={(e) => setTermsAccepted(e.target.checked)}
                   data-testid="terms-checkbox"
-                  className="mt-0.5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                  className="mt-0.5 rounded border-gray-300 text-brand focus:ring-brand/40"
                 />
                 <label htmlFor="terms" className="text-[11px] text-gray-600 leading-tight">
                   I agree to the Parul University Intellectual Property Rights Policy and confirm that all
@@ -260,14 +260,14 @@ export default function RegisterPage() {
                 type="submit"
                 disabled={status === 'submitting'}
                 data-testid="register-submit-button"
-                className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition disabled:opacity-50 mt-2"
+                className="w-full py-2.5 px-4 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg shadow-sm transition disabled:opacity-50 mt-2"
               >
                 {status === 'submitting' ? 'Registering...' : 'Register'}
               </button>
 
               <div className="text-center pt-2">
                 <span className="text-xs text-gray-500">Already registered? </span>
-                <Link href="/login" className="text-xs font-semibold text-blue-600 hover:text-blue-800">
+                <Link href="/login" className="text-xs font-semibold text-brand hover:text-brand">
                   Sign In
                 </Link>
               </div>

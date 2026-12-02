@@ -36,7 +36,7 @@ export default function StudentChecklistPage() {
       title="Submission Readiness Checklist"
       subtitle="Ensure complete compliance with institutional standards before locking disclosure for evaluation"
     >
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6">
+      <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-6">
         <div className="space-y-4">
           {steps.map((st, i) => (
             <div
@@ -85,7 +85,7 @@ export default function StudentChecklistPage() {
           <span className="text-xs text-gray-500 font-medium">3 of 4 Readiness Criteria Fulfilled</span>
           <Link
             href="/student/disclosures"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition"
           >
             <span>Proceed to Inventions</span>
             <ArrowRight className="w-3.5 h-3.5" />

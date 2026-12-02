@@ -23,14 +23,14 @@ export default function StudentAttachmentsPage() {
       actions={
         <button
           onClick={() => setUploadOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition"
         >
           <UploadCloud className="w-4 h-4" />
           <span>Upload Document</span>
         </button>
       }
     >
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-canvas-line shadow-sm overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex items-center justify-between">
           <h3 className="text-sm font-bold text-gray-900">Quarantine & Antivirus Verified Files</h3>
           <span className="text-xs text-gray-400">ClamAV Scanning Invariant Enforced</span>
@@ -56,7 +56,7 @@ export default function StudentAttachmentsPage() {
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                <button className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg flex items-center gap-1.5 transition">
+                <button className="px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 border border-canvas-line rounded-lg flex items-center gap-1.5 transition">
                   <Download className="w-3.5 h-3.5 text-gray-500" />
                   <span>Download</span>
                 </button>
@@ -74,7 +74,7 @@ export default function StudentAttachmentsPage() {
               Files are automatically stored in an isolated quarantine bucket and scanned by ClamAV before promotion.
             </p>
 
-            <div className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center space-y-2 hover:border-blue-500 transition cursor-pointer">
+            <div className="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center space-y-2 hover:border-primary-500 transition cursor-pointer">
               <UploadCloud className="w-8 h-8 text-gray-400 mx-auto" />
               <p className="text-xs font-semibold text-gray-700">Drag & drop PDF / CAD file or Browse</p>
               <p className="text-[10px] text-gray-400">Max size 25MB &bull; PDF, DOCX, ZIP, DWG</p>

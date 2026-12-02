@@ -357,7 +357,7 @@ export default function AdminUsersPage() {
             setShowProvisionModal(true);
           }}
           data-testid="add-legal-officer-btn"
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl shadow-sm transition focus:outline-none focus:ring-2 focus:ring-rose-500"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition focus:outline-none focus:ring-2 focus:ring-rose-500"
         >
           <UserPlus className="w-4 h-4" />
           <span>Add Legal Officer</span>
@@ -407,7 +407,7 @@ export default function AdminUsersPage() {
       )}
 
       {/* Search & Filters */}
-      <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-4 sm:p-5 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 w-full lg:max-w-md">
             <div className="relative flex-1">
@@ -419,7 +419,7 @@ export default function AdminUsersPage() {
                 placeholder="Search by name or email..."
                 aria-label="Search users by name or email"
                 data-testid="user-search-input"
-                className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600"
+                className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-brand"
               />
             </div>
             <button
@@ -440,8 +440,8 @@ export default function AdminUsersPage() {
                 data-testid={`role-filter-${r || 'ALL'}`}
                 className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition focus:outline-none focus:ring-2 focus:ring-rose-500 ${
                   roleFilter === r
-                    ? 'bg-rose-600 text-white border-rose-600'
-                    : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                    ? 'bg-brand text-white border-brand'
+                    : 'bg-white text-gray-700 border-canvas-line hover:bg-gray-50'
                 }`}
               >
                 {r || 'All Users'}
@@ -488,7 +488,7 @@ export default function AdminUsersPage() {
       )}
 
       {/* User Directory Table (Desktop/Tablet) & Cards (Mobile) */}
-      <section className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <section className="bg-white rounded-2xl border border-canvas-line shadow-sm overflow-hidden">
         {loading ? (
           <div className="py-12 text-center text-xs text-gray-500" data-testid="users-loading">
             Loading portal users from PostgreSQL...
@@ -505,7 +505,7 @@ export default function AdminUsersPage() {
             {/* Desktop / Tablet Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs text-gray-600">
-                <thead className="bg-gray-50 text-gray-700 uppercase font-semibold border-b border-gray-200">
+                <thead className="bg-gray-50 text-gray-700 uppercase font-semibold border-b border-canvas-line">
                   <tr>
                     <th className="px-4 py-3">Name</th>
                     <th className="px-4 py-3">Email</th>
@@ -563,7 +563,7 @@ export default function AdminUsersPage() {
                             type="button"
                             onClick={() => openEditModal(u)}
                             data-testid={`edit-user-${u.id}`}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200 transition focus:outline-none focus:ring-2 focus:ring-rose-500"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-canvas-line transition focus:outline-none focus:ring-2 focus:ring-rose-500"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                             <span>Edit</span>
@@ -615,7 +615,7 @@ export default function AdminUsersPage() {
                       <button
                         type="button"
                         onClick={() => openEditModal(u)}
-                        className="px-2.5 py-1 font-semibold text-gray-700 bg-gray-50 rounded-lg border border-gray-200"
+                        className="px-2.5 py-1 font-semibold text-gray-700 bg-gray-50 rounded-lg border border-canvas-line"
                       >
                         Edit
                       </button>
@@ -661,7 +661,7 @@ export default function AdminUsersPage() {
               onClick={() => setOffset(Math.max(0, offset - limit))}
               aria-label="Previous page"
               data-testid="users-prev-page"
-              className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-40 transition"
+              className="p-1.5 rounded-lg border border-canvas-line bg-white hover:bg-gray-100 disabled:opacity-40 transition"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -671,7 +671,7 @@ export default function AdminUsersPage() {
               onClick={() => setOffset(offset + limit)}
               aria-label="Next page"
               data-testid="users-next-page"
-              className="p-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-100 disabled:opacity-40 transition"
+              className="p-1.5 rounded-lg border border-canvas-line bg-white hover:bg-gray-100 disabled:opacity-40 transition"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
@@ -743,7 +743,7 @@ export default function AdminUsersPage() {
                 type="button"
                 onClick={() => openEditModal(selectedUser)}
                 data-testid="details-edit-user-btn"
-                className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition"
+                className="px-4 py-2 font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl transition"
               >
                 Edit User
               </button>
@@ -805,7 +805,7 @@ export default function AdminUsersPage() {
                   data-testid="prov-classification-select"
                   value={provClassification}
                   onChange={(e) => setProvClassification(e.target.value as LegalClassification)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-brand"
                 >
                   <option value="INTERNAL">INTERNAL (Parul University IPR Cell)</option>
                   <option value="EXTERNAL">EXTERNAL (External Patent Counsel)</option>
@@ -824,7 +824,7 @@ export default function AdminUsersPage() {
                   onChange={(e) => setProvFullName(e.target.value)}
                   placeholder="e.g. Adv. Meera Deshmukh"
                   data-testid="prov-fullname-input"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-brand"
                 />
               </div>
 
@@ -844,7 +844,7 @@ export default function AdminUsersPage() {
                       : 'counsel@lawfirm.com'
                   }
                   data-testid="prov-email-input"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-600"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-brand"
                 />
               </div>
 
@@ -871,7 +871,7 @@ export default function AdminUsersPage() {
                   type="submit"
                   disabled={provisioning}
                   data-testid="provision-submit-btn"
-                  className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm disabled:opacity-50 transition"
+                  className="px-4 py-2 font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl shadow-sm disabled:opacity-50 transition"
                 >
                   {provisioning ? 'Creating and emailing…' : 'Create and email password'}
                 </button>
@@ -1021,7 +1021,7 @@ export default function AdminUsersPage() {
                   type="submit"
                   disabled={updatingUser}
                   data-testid={confirmingEdit ? 'edit-confirm-submit-btn' : 'edit-submit-btn'}
-                  className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-sm disabled:opacity-50 transition"
+                  className="px-4 py-2 font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl shadow-sm disabled:opacity-50 transition"
                 >
                   {updatingUser
                     ? 'Saving...'

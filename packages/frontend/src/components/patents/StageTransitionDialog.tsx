@@ -72,7 +72,7 @@ export function StageTransitionDialog({ patent, title, csrfToken, onClose, onCom
           {error && <div role="alert" data-testid="stage-dialog-error" className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700">{error}</div>}
           <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
             <button type="button" onClick={onClose} className="px-4 py-2 font-medium text-gray-700 bg-gray-100 rounded-xl">Cancel</button>
-            <button type="submit" disabled={submitting || allowed.length === 0} data-testid="stage-submit" className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl disabled:opacity-50">
+            <button type="submit" disabled={submitting || allowed.length === 0} data-testid="stage-submit" className="px-4 py-2 font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl disabled:opacity-50">
               {submitting ? 'Saving…' : 'Save'}
             </button>
           </div>

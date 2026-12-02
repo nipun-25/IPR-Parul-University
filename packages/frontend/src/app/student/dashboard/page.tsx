@@ -393,7 +393,7 @@ export default function StudentDashboardPage() {
           <button
             type="button"
             onClick={() => setShowCreateModal(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition"
           >
             <Plus className="w-4 h-4" />
             <span>New Disclosure Draft</span>
@@ -458,7 +458,7 @@ export default function StudentDashboardPage() {
 
       {/* Main Grid: Disclosures & Checklist */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <div className="lg:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
               <h2 className="text-base font-bold text-gray-900">My Intellectual Property Disclosures</h2>
@@ -466,7 +466,7 @@ export default function StudentDashboardPage() {
             </div>
             <Link
               href="/student/disclosures"
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1"
+              className="text-xs font-semibold text-brand hover:text-brand flex items-center gap-1"
             >
               View All <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -508,7 +508,7 @@ export default function StudentDashboardPage() {
                       </span>
                       <StatusBadge status={disc.status} size="sm" />
                     </div>
-                    <h3 className="text-sm font-bold text-gray-900 hover:text-blue-600 transition">
+                    <h3 className="text-sm font-bold text-gray-900 hover:text-brand transition">
                       <Link href={`/disclosures/${disc.id}`}>{disc.title}</Link>
                     </h3>
                     <p className="text-gray-500">
@@ -518,7 +518,7 @@ export default function StudentDashboardPage() {
                   <div className="flex items-center gap-2 shrink-0">
                     <Link
                       href={`/disclosures/${disc.id}`}
-                      className="px-3 py-1.5 font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200 transition"
+                      className="px-3 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200 transition"
                     >
                       Workspace
                     </Link>
@@ -530,7 +530,7 @@ export default function StudentDashboardPage() {
         </div>
 
         {/* Right Column: Submission Readiness Checklist */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
             <FileCheck className="w-5 h-5 text-emerald-600" />
             <div>
@@ -627,19 +627,19 @@ export default function StudentDashboardPage() {
                 className={`p-3 rounded-xl border flex items-start gap-3 ${
                   checklist.consentsSummary.isComplete
                     ? 'bg-emerald-50/60 border-emerald-200'
-                    : 'bg-blue-50/60 border-blue-200'
+                    : 'bg-primary-50/60 border-primary-200'
                 }`}
               >
                 {checklist.consentsSummary.isComplete ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                 ) : (
-                  <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                  <ShieldCheck className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                 )}
                 <div>
-                  <p className={`text-xs font-bold ${checklist.consentsSummary.isComplete ? 'text-emerald-900' : 'text-blue-900'}`}>
+                  <p className={`text-xs font-bold ${checklist.consentsSummary.isComplete ? 'text-emerald-900' : 'text-primary-900'}`}>
                     Co-Inventor Legal Consents
                   </p>
-                  <p className={`text-[11px] ${checklist.consentsSummary.isComplete ? 'text-emerald-700' : 'text-blue-700'}`}>
+                  <p className={`text-[11px] ${checklist.consentsSummary.isComplete ? 'text-emerald-700' : 'text-brand'}`}>
                     {checklist.consentsSummary.isComplete
                       ? `All co-inventor consents verified (${checklist.consentsSummary.activeBasisPoints} / 10,000 bps).`
                       : `Allocated ${checklist.consentsSummary.activeBasisPoints} / 10,000 bps • ${checklist.consentsSummary.verifiedCount} verified, ${checklist.consentsSummary.pendingCount} pending.`}
@@ -652,7 +652,7 @@ export default function StudentDashboardPage() {
           <div className="pt-2">
             <Link
               href="/student/checklist"
-              className="w-full block py-2.5 px-4 bg-gray-50 hover:bg-gray-100 border border-gray-200 text-gray-700 text-xs font-semibold rounded-xl text-center transition"
+              className="w-full block py-2.5 px-4 bg-gray-50 hover:bg-gray-100 border border-canvas-line text-gray-700 text-xs font-semibold rounded-xl text-center transition"
             >
               Open Full Checklist Tracker &rarr;
             </Link>
@@ -686,7 +686,7 @@ export default function StudentDashboardPage() {
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. Autonomous Drone Navigation System"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                 />
               </div>
 
@@ -707,7 +707,7 @@ export default function StudentDashboardPage() {
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-lg shadow-sm disabled:opacity-50"
                 >
                   {creating ? 'Initializing...' : 'Create Draft'}
                 </button>

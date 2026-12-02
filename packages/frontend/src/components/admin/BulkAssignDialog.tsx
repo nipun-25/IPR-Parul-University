@@ -88,12 +88,12 @@ export function BulkAssignDialog({ disclosures, legalOfficers, csrfToken, onClos
               </ul>
             )}
             <div className="flex justify-end pt-2 border-t border-gray-100">
-              <button type="button" onClick={close} data-testid="bulk-done" className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl">Done</button>
+              <button type="button" onClick={close} data-testid="bulk-done" className="px-4 py-2 font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl">Done</button>
             </div>
           </div>
         ) : (
           <form onSubmit={submit} className="space-y-4">
-            <ul className="max-h-32 overflow-y-auto p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-0.5" data-testid="bulk-selected">
+            <ul className="max-h-32 overflow-y-auto p-3 bg-gray-50 rounded-xl border border-canvas-line space-y-0.5" data-testid="bulk-selected">
               {disclosures.map((d) => <li key={d.id} className="text-gray-800">{d.title}</li>)}
             </ul>
 
@@ -102,7 +102,7 @@ export function BulkAssignDialog({ disclosures, legalOfficers, csrfToken, onClos
               <div className="grid grid-cols-2 gap-2">
                 {(['INTERNAL', 'EXTERNAL'] as const).map((c) => (
                   <button key={c} type="button" aria-pressed={classification === c} data-testid={`bulk-type-${c}`} onClick={() => { setClassification(c); setConfirmStep(false); setError(''); }}
-                    className={`rounded-xl border px-3 py-2.5 font-semibold transition ${classification === c ? 'border-rose-600 bg-rose-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-rose-300'}`}>
+                    className={`rounded-xl border px-3 py-2.5 font-semibold transition ${classification === c ? 'border-brand bg-brand text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-rose-300'}`}>
                     {TYPE_LABEL[c]}
                   </button>
                 ))}
@@ -135,7 +135,7 @@ export function BulkAssignDialog({ disclosures, legalOfficers, csrfToken, onClos
 
             <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
               <button type="button" onClick={onClose} className="px-4 py-2 font-medium text-gray-700 bg-gray-100 rounded-xl">Cancel</button>
-              <button type="submit" disabled={submitting || officers.length === 0} data-testid={confirmStep ? 'bulk-confirm-btn' : 'bulk-review-btn'} className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl disabled:opacity-50">
+              <button type="submit" disabled={submitting || officers.length === 0} data-testid={confirmStep ? 'bulk-confirm-btn' : 'bulk-review-btn'} className="px-4 py-2 font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl disabled:opacity-50">
                 {submitting ? 'Assigning…' : confirmStep ? 'Confirm' : 'Assign'}
               </button>
             </div>

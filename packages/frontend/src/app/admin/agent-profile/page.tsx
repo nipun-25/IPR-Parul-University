@@ -141,13 +141,13 @@ export default function AdminAgentProfilePage() {
           <input className={input} type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} data-testid="agent-email" /></label>
         <label className="block md:col-span-2"><span className="block font-semibold text-gray-700 mb-1">Address for service in India</span>
           <textarea className={input} rows={3} maxLength={1000} value={form.addressForService} onChange={(e) => set({ addressForService: e.target.value })} data-testid="agent-address" /></label>
-        <div className="md:col-span-2"><button type="submit" disabled={busy || !loaded} data-testid="agent-save" className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save details'}</button></div>
+        <div className="md:col-span-2"><button type="submit" disabled={busy || !loaded} data-testid="agent-save" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save details'}</button></div>
       </form>
 
       <section className="bg-white border border-gray-100 rounded-2xl p-4 shadow-sm text-xs space-y-3" data-testid="agent-signature">
         <h2 className="text-sm font-bold text-gray-900">Signature</h2>
         {preview
-          ? <img src={preview} alt="Agent signature" className="max-h-24 border border-gray-200 rounded-lg bg-white p-2" data-testid="agent-signature-preview" />
+          ? <img src={preview} alt="Agent signature" className="max-h-24 border border-canvas-line rounded-lg bg-white p-2" data-testid="agent-signature-preview" />
           : <p className="text-gray-500">No signature uploaded.</p>}
         <div className="flex flex-wrap items-center gap-3">
           <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl cursor-pointer">

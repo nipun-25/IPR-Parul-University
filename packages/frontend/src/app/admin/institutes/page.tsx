@@ -74,7 +74,7 @@ export default function AdminInstitutesPage() {
       actions={
         <div className="flex gap-2">
           <button type="button" onClick={reload} className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl"><RefreshCw className="w-3.5 h-3.5" /> Refresh</button>
-          <button type="button" onClick={() => { setMessage(null); setDraft({ ...EMPTY }); }} data-testid="institute-add" className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl"><Plus className="w-3.5 h-3.5" /> Add institute</button>
+          <button type="button" onClick={() => { setMessage(null); setDraft({ ...EMPTY }); }} data-testid="institute-add" className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl"><Plus className="w-3.5 h-3.5" /> Add institute</button>
         </div>
       }
     >
@@ -103,7 +103,7 @@ export default function AdminInstitutesPage() {
             <input className={input} inputMode="numeric" maxLength={6} value={draft.pincode} onChange={(e) => set({ pincode: e.target.value.replace(/\D/g, '') })} data-testid="institute-pincode" /></label>
           <label className="md:col-span-1 flex items-end gap-2 pb-2"><input type="checkbox" checked={draft.isActive} onChange={(e) => set({ isActive: e.target.checked })} data-testid="institute-active" /><span className="font-semibold text-gray-700">Active</span></label>
           <div className="md:col-span-6 flex gap-2">
-            <button type="submit" disabled={busy} data-testid="institute-save" className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
+            <button type="submit" disabled={busy} data-testid="institute-save" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
             <button type="button" onClick={() => setDraft(null)} className="inline-flex items-center gap-1 px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl"><X className="w-3.5 h-3.5" /> Cancel</button>
           </div>
           {draft.id && <p className="md:col-span-6 text-gray-500">Renaming an institute does not change disclosures that already carry the old name. A deactivated institute disappears from new selections only.</p>}
@@ -131,7 +131,7 @@ export default function AdminInstitutesPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left" data-testid="institute-table">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase tracking-wider text-[11px]">
+                <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
                   <th className="px-4 py-3 font-semibold">Institute</th>
                   <th className="px-4 py-3 font-semibold">Address</th>
                   <th className="px-4 py-3 font-semibold">Status</th>
@@ -149,7 +149,7 @@ export default function AdminInstitutesPage() {
                     </td>
                     <td className="px-4 py-3">{i.isActive ? <span className="text-emerald-700 font-semibold">Active</span> : <span className="text-gray-500">Inactive</span>}</td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <button type="button" onClick={() => { setMessage(null); setDraft(toDraft(i)); }} data-testid={`institute-edit-${i.id}`} className="inline-flex items-center gap-1 text-blue-700 font-semibold mr-3"><Pencil className="w-3.5 h-3.5" /> Edit</button>
+                      <button type="button" onClick={() => { setMessage(null); setDraft(toDraft(i)); }} data-testid={`institute-edit-${i.id}`} className="inline-flex items-center gap-1 text-brand font-semibold mr-3"><Pencil className="w-3.5 h-3.5" /> Edit</button>
                       <button type="button" disabled={busy} onClick={() => void save({ ...toDraft(i), isActive: !i.isActive })} data-testid={`institute-toggle-${i.id}`} className="text-gray-600 font-semibold disabled:opacity-40">{i.isActive ? 'Deactivate' : 'Activate'}</button>
                     </td>
                   </tr>

@@ -22,9 +22,9 @@ type LoadState =
 
 const THEME: Record<TrackingRole, { ring: string; button: string; link: string }> = {
   Student: {
-    ring: 'ring-2 ring-blue-500 border-blue-300',
-    button: 'bg-blue-600 hover:bg-blue-700 text-white',
-    link: 'text-blue-700 bg-blue-50 hover:bg-blue-100 border-blue-200'
+    ring: 'ring-2 ring-primary-500 border-primary-300',
+    button: 'bg-brand hover:bg-brand-hover text-white',
+    link: 'text-primary-700 bg-primary-50 hover:bg-primary-100 border-primary-200'
   },
   Faculty: {
     ring: 'ring-2 ring-emerald-500 border-emerald-300',
@@ -185,7 +185,7 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
                 key={item.disclosureId}
                 data-testid={`tracking-card-${item.disclosureId}`}
                 data-highlighted={isHighlighted ? 'true' : undefined}
-                className={`bg-white rounded-2xl border p-5 shadow-sm space-y-4 text-xs ${isHighlighted ? theme.ring : 'border-gray-200'}`}
+                className={`bg-white rounded-2xl border p-5 shadow-sm space-y-4 text-xs ${isHighlighted ? theme.ring : 'border-canvas-line'}`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-gray-100 pb-3">
                   <div className="space-y-1">
@@ -212,7 +212,7 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
                     ) : (
                       <span
                         data-testid={`tracking-status-${item.disclosureId}`}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 font-semibold"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-50 border border-primary-200 text-primary-800 font-semibold"
                       >
                         <Clock className="w-3.5 h-3.5" /> Assigned for Legal review
                       </span>
@@ -248,7 +248,7 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
                         {timeline.map((entry, idx) => (
                           <li
                             key={`${entry.stage}-${entry.at}-${idx}`}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 border border-gray-200 px-2.5 py-1 text-[11px] text-gray-700"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 border border-canvas-line px-2.5 py-1 text-[11px] text-gray-700"
                           >
                             <span className="font-semibold">{PATENT_STAGE_LABELS[entry.stage]}</span>
                             <span className="text-gray-400">·</span>

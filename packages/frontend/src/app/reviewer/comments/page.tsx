@@ -17,7 +17,7 @@ export default function ReviewerCommentsPage() {
     >
       <div className="space-y-6">
         {evaluations.map((d) => (
-          <div key={d.id} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-xs">
+          <div key={d.id} className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <span className="font-bold text-gray-900 text-sm">{d.title}</span>
               <span className="font-mono text-gray-400">{d.trackingNumber}</span>

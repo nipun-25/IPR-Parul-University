@@ -18,7 +18,7 @@ export default function AdminConsentVerificationPage() {
       title="Institutional Inventor Consent Oversight"
       subtitle="Audit and verification ledger of digital signature authorizations across all inventions"
     >
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden divide-y divide-gray-100">
+      <div className="bg-white rounded-2xl border border-canvas-line shadow-sm overflow-hidden divide-y divide-gray-100">
         <div className="p-4 bg-gray-50 flex items-center justify-between">
           <span className="text-xs font-bold uppercase tracking-wider text-gray-700">
             Institutional Consent Evidence Ledger

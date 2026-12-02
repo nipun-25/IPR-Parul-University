@@ -135,7 +135,7 @@ export default function LegalPatentCasePage() {
         <div data-testid="legal-case-denied" className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-sm text-gray-700 space-y-2">
           <Lock className="w-6 h-6 mx-auto text-gray-400" />
           <p>This case is not assigned to you.</p>
-          <Link href="/legal/patents" className="text-xs font-semibold text-indigo-700">Back to my cases</Link>
+          <Link href="/legal/patents" className="text-xs font-semibold text-brand">Back to my cases</Link>
         </div>
       )}
       {state.kind === 'not-found' && <div data-testid="legal-case-not-found" className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-sm text-gray-700">This case does not exist.</div>}
@@ -145,7 +145,7 @@ export default function LegalPatentCasePage() {
           <div className="lg:col-span-2 space-y-6">
             <DetailCard
               title="Patent case"
-              icon={<ArrowRightLeft className="w-4 h-4 text-indigo-600" />}
+              icon={<ArrowRightLeft className="w-4 h-4 text-brand" />}
               testId="legal-case-card"
               actions={caseOpen && ready.patent.currentStage !== 'CELL_REVIEW' && (
                 <button type="button" data-testid="legal-change-stage" onClick={() => setShowStageDialog(true)} className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200">
@@ -174,7 +174,7 @@ export default function LegalPatentCasePage() {
             {ready.disclosure ? (
               <InventionDetailsCard title={ready.disclosure.title} form={ready.disclosure.form} disclosureId={ready.disclosure.id} testId="legal-invention-card" />
             ) : (
-              <DetailCard title="Invention details" icon={<FileText className="w-4 h-4 text-blue-600" />} testId="legal-invention-unavailable">
+              <DetailCard title="Invention details" icon={<FileText className="w-4 h-4 text-brand" />} testId="legal-invention-unavailable">
                 <p className="text-gray-500">The inventor&apos;s submission is visible only while this case is actively assigned to you.</p>
               </DetailCard>
             )}

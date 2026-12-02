@@ -64,7 +64,7 @@ export default function StudentInventorsPage() {
       actions={
         <button
           onClick={() => setInviteModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition"
         >
           <Plus className="w-4 h-4" />
           <span>Invite Co-Inventor</span>
@@ -136,7 +136,7 @@ export default function StudentInventorsPage() {
                 <button
                   type="button"
                   onClick={() => setInvited(true)}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-lg"
                 >
                   Send Invitation
                 </button>

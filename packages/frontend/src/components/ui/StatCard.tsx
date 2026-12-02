@@ -25,15 +25,15 @@ export function StatCard({
 }: StatCardProps) {
   const colorMap = {
     blue: {
-      bg: 'bg-blue-50',
-      text: 'text-blue-700',
-      iconBg: 'bg-blue-600',
-      border: 'border-blue-100 hover:border-blue-300'
+      bg: 'bg-primary-50',
+      text: 'text-brand',
+      iconBg: 'bg-brand',
+      border: 'border-primary-100 hover:border-primary-300'
     },
     indigo: {
       bg: 'bg-indigo-50',
-      text: 'text-indigo-700',
-      iconBg: 'bg-indigo-600',
+      text: 'text-brand',
+      iconBg: 'bg-brand',
       border: 'border-indigo-100 hover:border-indigo-300'
     },
     emerald: {
@@ -73,8 +73,8 @@ export function StatCard({
     >
       <div className="flex items-center justify-between">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">{title}</p>
-          <p className="text-2xl font-bold text-gray-900">{value}</p>
+          <p className="text-[11px] font-black uppercase tracking-widest text-gray-500">{title}</p>
+          <p className="text-3xl font-black leading-none text-gray-900">{value}</p>
         </div>
         <div className={`p-3 rounded-xl text-white shadow-sm ${scheme.iconBg}`}>
           <Icon className="w-5 h-5" />

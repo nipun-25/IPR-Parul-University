@@ -64,7 +64,7 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
               aria-selected={active}
               data-testid={`stage-tab-${key || 'ALL'}`}
               onClick={() => setFilters({ stage: key })}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border font-semibold transition ${active ? `${accent} text-white border-transparent` : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}`}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border font-semibold transition ${active ? `${accent} text-white border-transparent` : 'bg-white text-gray-700 border-canvas-line hover:bg-gray-50'}`}
             >
               {stageTabLabel(key)}
               <span data-testid={`stage-count-${key || 'ALL'}`} className={`px-1.5 rounded-md text-[11px] ${active ? 'bg-white/25' : countOf(key) === 0 ? 'bg-gray-100 text-gray-400' : 'bg-gray-100 text-gray-700'}`}>{state.kind === 'ready' ? countOf(key) : '–'}</span>
@@ -120,7 +120,7 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
             <div className="overflow-x-auto">
               <table className="w-full text-left" data-testid="case-table">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase tracking-wider text-[11px]">
+                  <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
                     {isAdmin && onToggle && (
                       <th className="px-4 py-3 w-8">
                         <input type="checkbox" aria-label="Select all awaiting cases on this page" data-testid="case-select-page" disabled={selectable.length === 0} checked={allSelected} onChange={(e) => onTogglePage?.(selectable, e.target.checked)} />
@@ -147,7 +147,7 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
                             {canSelect && <input type="checkbox" aria-label={`Select ${c.title}`} data-testid={`case-select-${c.disclosureId}`} checked={selected?.has(c.disclosureId) ?? false} onChange={() => onToggle(c.disclosureId)} />}
                           </td>
                         )}
-                        <td className="px-4 py-3 font-mono text-[11px] font-semibold text-indigo-700">{c.trackingNumber ?? '—'}</td>
+                        <td className="px-4 py-3 font-mono text-[11px] font-semibold text-brand">{c.trackingNumber ?? '—'}</td>
                         <td className="px-4 py-3 font-semibold text-gray-900">{c.title}</td>
                         <td className="px-4 py-3 text-gray-700">{c.inventorName}</td>
                         <td className="px-4 py-3 text-gray-600">{fmtDate(c.submittedAt)}</td>
@@ -169,9 +169,9 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
             <div className="flex items-center justify-between px-4 py-3 border-t border-gray-100 text-gray-600" data-testid="case-pager">
               <span data-testid="case-range">Showing {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + items.length} of {matching}</span>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => setPage(page - 1)} disabled={page === 0} aria-label="Previous page" data-testid="case-prev" className="p-1.5 rounded-lg border border-gray-200 disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setPage(page - 1)} disabled={page === 0} aria-label="Previous page" data-testid="case-prev" className="p-1.5 rounded-lg border border-canvas-line disabled:opacity-40"><ChevronLeft className="w-4 h-4" /></button>
                 <span>Page {page + 1} of {pages}</span>
-                <button type="button" onClick={() => setPage(page + 1)} disabled={page + 1 >= pages} aria-label="Next page" data-testid="case-next" className="p-1.5 rounded-lg border border-gray-200 disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setPage(page + 1)} disabled={page + 1 >= pages} aria-label="Next page" data-testid="case-next" className="p-1.5 rounded-lg border border-canvas-line disabled:opacity-40"><ChevronRight className="w-4 h-4" /></button>
               </div>
             </div>
           </>

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, Shield, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 
 const INSTITUTIONAL_EMAIL_REGEX = /^[^@]+@paruluniversity\.ac\.in$/;
 
@@ -171,12 +171,32 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 px-4 py-8">
-      <div className="max-w-md w-full bg-white shadow-lg border border-gray-200 rounded-2xl p-6 sm:p-8">
+    <div className="relative min-h-screen overflow-hidden bg-slate-950">
+      {/* Full-bleed campus background with the reference's dark crimson-tinted overlay */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/images/university-gate.png" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-900/75 to-primary-950/80" />
+
+      <div className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-4 py-8 lg:grid-cols-2">
+        <div className="hidden space-y-6 text-white lg:block" data-testid="login-hero">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest backdrop-blur">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-primary-400" />
+            Secure Institutional Access
+          </span>
+          <h2 className="font-serif text-6xl font-bold leading-tight xl:text-7xl">
+            IPR <span className="italic text-primary-500">CELL</span>
+            <br />
+            PARUL UNIVERSITY
+          </h2>
+          <p className="max-w-md text-lg font-medium text-slate-200">
+            Disclose your invention, follow it through review and filing, and track it to patent grant.
+          </p>
+        </div>
+
+        <div className="w-full max-w-md justify-self-center rounded-3xl border border-white/20 bg-white/95 p-6 shadow-2xl backdrop-blur-xl sm:p-8 lg:justify-self-end">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm mb-3">
-            <Shield className="w-6 h-6" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/parul-logo.png" alt="Parul University" className="mb-3 h-16 w-auto" />
           <h1 className="text-2xl font-bold text-gray-900">Parul University IPR Portal</h1>
           <p className="text-sm text-gray-600 mt-1">
             Sign in with your institutional account to continue.
@@ -210,7 +230,7 @@ export default function LoginPage() {
                         type="button"
                         onClick={() => router.push(href)}
                         data-testid={`select-role-${roleName}`}
-                        className="w-full flex items-center justify-between px-4 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-800 font-semibold text-sm rounded-lg border border-blue-200 transition"
+                        className="w-full flex items-center justify-between px-4 py-2.5 bg-primary-50 hover:bg-primary-100 text-primary-800 font-semibold text-sm rounded-lg border border-primary-200 transition"
                       >
                         <span>{roleName} Portal</span>
                         <ArrowRight className="w-4 h-4" />
@@ -223,7 +243,7 @@ export default function LoginPage() {
               ROLE_DASHBOARD_MAP[loggedInUser.activeRoles[0]] && (
                 <Link
                   href={ROLE_DASHBOARD_MAP[loggedInUser.activeRoles[0]]}
-                  className="py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg shadow text-sm inline-block"
+                  className="py-2 px-4 bg-brand hover:bg-brand-hover text-white font-medium rounded-lg shadow text-sm inline-block"
                   data-testid="dashboard-link"
                 >
                   Go to {loggedInUser.activeRoles[0]} Dashboard
@@ -257,7 +277,7 @@ export default function LoginPage() {
                 placeholder="name@paruluniversity.ac.in"
                 required
                 disabled={status === 'submitting'}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-gray-100"
                 data-testid="email-input"
               />
             </div>
@@ -276,7 +296,7 @@ export default function LoginPage() {
                   placeholder="Enter your password"
                   required
                   disabled={status === 'submitting'}
-                  className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100"
+                  className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-gray-100"
                   data-testid="password-input"
                 />
                 <button
@@ -300,7 +320,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={status === 'submitting'}
-              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 transition"
+              className="w-full py-2.5 px-4 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:opacity-50 transition"
               data-testid="submit-button"
             >
               {status === 'submitting' ? 'Signing in...' : 'Log In'}
@@ -308,7 +328,7 @@ export default function LoginPage() {
 
             <div className="pt-3 border-t border-gray-100 text-center text-xs text-gray-500 space-y-2">
               <div className="flex justify-between items-center">
-                <Link href="/register" className="text-blue-600 hover:underline font-medium" data-testid="register-link">
+                <Link href="/register" className="text-brand hover:underline font-medium" data-testid="register-link">
                   Register
                 </Link>
                 <Link href="/forgot-password" className="text-gray-500 hover:text-gray-800">
@@ -318,6 +338,7 @@ export default function LoginPage() {
             </div>
           </form>
         )}
+        </div>
       </div>
     </div>
   );

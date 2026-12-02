@@ -536,9 +536,9 @@ export default function DisclosureWorkspacePage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
         <div className="text-center p-8">
-          <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <div className="w-12 h-12 border-4 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <h2 className="text-lg font-semibold text-slate-800">Loading Disclosure Workspace...</h2>
           <p className="text-sm text-slate-500 mt-1">Verifying actor credentials and fetching records.</p>
         </div>
@@ -548,7 +548,7 @@ export default function DisclosureWorkspacePage() {
 
   if (error || !disclosure) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
         <div className="max-w-md w-full bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center">
           <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -559,7 +559,7 @@ export default function DisclosureWorkspacePage() {
           <p className="text-sm text-slate-600 mb-6">{error || 'Could not find the requested disclosure record.'}</p>
           <Link
             href="/dashboard"
-            className="inline-flex items-center justify-center px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 transition"
+            className="inline-flex items-center justify-center px-4 py-2 bg-brand text-white rounded-lg text-sm font-medium hover:bg-brand-hover transition"
           >
             Return to Dashboard
           </Link>
@@ -569,7 +569,7 @@ export default function DisclosureWorkspacePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="min-h-screen bg-canvas text-slate-800">
       {/* Top Navigation */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
@@ -676,7 +676,7 @@ export default function DisclosureWorkspacePage() {
 
           {/* Locked Notice if submitted */}
           {isSubmitted && (
-            <div className="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-lg flex items-center space-x-3 text-xs text-slate-600">
+            <div className="mt-4 p-3 bg-canvas border border-slate-200 rounded-lg flex items-center space-x-3 text-xs text-slate-600">
               <svg className="w-5 h-5 text-slate-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
@@ -693,7 +693,7 @@ export default function DisclosureWorkspacePage() {
                 onClick={() => setActiveTab('details')}
                 className={`py-3 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition ${
                   activeTab === 'details'
-                    ? 'border-indigo-600 text-indigo-600 font-semibold'
+                    ? 'border-brand text-brand font-semibold'
                     : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
                 }`}
               >
@@ -704,7 +704,7 @@ export default function DisclosureWorkspacePage() {
                 onClick={() => setActiveTab('inventors')}
                 className={`py-3 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition flex items-center ${
                   activeTab === 'inventors'
-                    ? 'border-indigo-600 text-indigo-600 font-semibold'
+                    ? 'border-brand text-brand font-semibold'
                     : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
                 }`}
               >
@@ -720,7 +720,7 @@ export default function DisclosureWorkspacePage() {
                 onClick={() => setActiveTab('attachments')}
                 className={`py-3 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition flex items-center ${
                   activeTab === 'attachments'
-                    ? 'border-indigo-600 text-indigo-600 font-semibold'
+                    ? 'border-brand text-brand font-semibold'
                     : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
                 }`}
               >
@@ -734,7 +734,7 @@ export default function DisclosureWorkspacePage() {
                 onClick={() => setActiveTab('submit')}
                 className={`py-3 px-1 border-b-2 font-medium text-sm whitespace-nowrap transition flex items-center ${
                   activeTab === 'submit'
-                    ? 'border-indigo-600 text-indigo-600 font-semibold'
+                    ? 'border-brand text-brand font-semibold'
                     : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
                 }`}
               >
@@ -791,7 +791,7 @@ export default function DisclosureWorkspacePage() {
                   required
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-slate-100 disabled:text-slate-500"
                   placeholder="e.g., Autonomous IoT Irrigation Optimization System Using Edge AI"
                 />
               </div>
@@ -806,7 +806,7 @@ export default function DisclosureWorkspacePage() {
                     disabled={isSubmitted}
                     value={formData.fieldOfInvention}
                     onChange={(e) => setFormData({ ...formData, fieldOfInvention: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-slate-100 disabled:text-slate-500"
                     placeholder="e.g., Agricultural Technology, Embedded Edge Computing"
                   />
                 </div>
@@ -820,7 +820,7 @@ export default function DisclosureWorkspacePage() {
                     disabled={isSubmitted}
                     value={formData.commercialPotential}
                     onChange={(e) => setFormData({ ...formData, commercialPotential: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-slate-100 disabled:text-slate-500"
                     placeholder="e.g., Target market: precision farming suppliers and greenhouse managers"
                   />
                 </div>
@@ -835,7 +835,7 @@ export default function DisclosureWorkspacePage() {
                   disabled={isSubmitted}
                   value={formData.abstract}
                   onChange={(e) => setFormData({ ...formData, abstract: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-slate-100 disabled:text-slate-500"
                   placeholder="Concise summary (max 250 words) describing the technological breakthrough and utility..."
                 />
               </div>
@@ -849,7 +849,7 @@ export default function DisclosureWorkspacePage() {
                   disabled={isSubmitted}
                   value={formData.detailedDescription}
                   onChange={(e) => setFormData({ ...formData, detailedDescription: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-slate-100 disabled:text-slate-500"
                   placeholder="Detailed architecture, system schematics, algorithmic workflows, experimental results, and step-by-step embodiment..."
                 />
               </div>
@@ -863,7 +863,7 @@ export default function DisclosureWorkspacePage() {
                   disabled={isSubmitted}
                   value={formData.priorArtDetails}
                   onChange={(e) => setFormData({ ...formData, priorArtDetails: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-slate-100 disabled:text-slate-500"
                   placeholder="List existing patents, academic publications, or commercial products and explain why your invention is distinct and non-obvious..."
                 />
               </div>
@@ -873,7 +873,7 @@ export default function DisclosureWorkspacePage() {
                   <button
                     type="submit"
                     disabled={savingDetails}
-                    className="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 transition disabled:opacity-50"
+                    className="inline-flex items-center px-4 py-2 bg-brand text-white rounded-lg text-sm font-semibold hover:bg-brand-hover transition disabled:opacity-50"
                   >
                     {savingDetails ? (
                       <>
@@ -930,7 +930,7 @@ export default function DisclosureWorkspacePage() {
 
               {/* Institutional Policy Callout */}
               <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-800 flex items-start space-x-2">
-                <svg className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="w-4 h-4 text-brand flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
                 </svg>
                 <div>
@@ -954,7 +954,7 @@ export default function DisclosureWorkspacePage() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm text-slate-600">
-                    <thead className="bg-slate-50 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
+                    <thead className="bg-canvas text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
                       <tr>
                         <th className="px-6 py-3">Inventor Type</th>
                         <th className="px-6 py-3">Identity / Organization</th>
@@ -965,7 +965,7 @@ export default function DisclosureWorkspacePage() {
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                       {consents.map((c) => (
-                        <tr key={c.id} className="hover:bg-slate-50">
+                        <tr key={c.id} className="hover:bg-canvas">
                           <td className="px-6 py-4">
                             {c.isExternal ? (
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
@@ -1026,7 +1026,7 @@ export default function DisclosureWorkspacePage() {
                                       setSelectedEvidenceAttachmentId(cleanAtts[0].id);
                                     }
                                   }}
-                                  className="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline"
+                                  className="text-xs font-semibold text-brand hover:text-brand hover:underline"
                                 >
                                   Verify (Admin)
                                 </button>
@@ -1066,7 +1066,7 @@ export default function DisclosureWorkspacePage() {
                   <h4 className="text-xs font-bold text-blue-900 uppercase tracking-wider mb-2">
                     Institutional Consent Verification (Administrator)
                   </h4>
-                  <p className="text-xs text-blue-700 mb-3">
+                  <p className="text-xs text-brand mb-3">
                     To complete institutional verification, select an uploaded attachment that has been verified CLEAN by the antivirus scanner to serve as signature evidence.
                   </p>
 
@@ -1126,7 +1126,7 @@ export default function DisclosureWorkspacePage() {
                         type="button"
                         disabled={verifyingConsent || !selectedEvidenceAttachmentId}
                         onClick={() => handleVerifyConsent(verifyingConsentId)}
-                        className="px-3 py-1.5 bg-blue-600 text-white text-xs font-semibold rounded hover:bg-blue-700 disabled:opacity-50"
+                        className="px-3 py-1.5 bg-brand text-white text-xs font-semibold rounded hover:bg-brand-hover disabled:opacity-50"
                       >
                         {verifyingConsent ? 'Verifying...' : 'Confirm Verification'}
                       </button>
@@ -1171,7 +1171,7 @@ export default function DisclosureWorkspacePage() {
                         type="radio"
                         checked={!isExternal}
                         onChange={() => setIsExternal(false)}
-                        className="text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                        className="text-brand focus:ring-brand/40 h-4 w-4"
                       />
                       <span className="ml-2 font-medium text-slate-700">Internal University User</span>
                     </label>
@@ -1180,7 +1180,7 @@ export default function DisclosureWorkspacePage() {
                         type="radio"
                         checked={isExternal}
                         onChange={() => setIsExternal(true)}
-                        className="text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                        className="text-brand focus:ring-brand/40 h-4 w-4"
                       />
                       <span className="ml-2 font-medium text-slate-700">External Co-Inventor</span>
                     </label>
@@ -1197,7 +1197,7 @@ export default function DisclosureWorkspacePage() {
                         value={userIdInput}
                         onChange={(e) => setUserIdInput(e.target.value)}
                         placeholder="e.g. 11111111-2222-3333-4444-555555555555"
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand/40"
                       />
                     </div>
                   ) : (
@@ -1212,7 +1212,7 @@ export default function DisclosureWorkspacePage() {
                           value={externalName}
                           onChange={(e) => setExternalName(e.target.value)}
                           placeholder="Dr. Co-Inventor Name"
-                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
                         />
                       </div>
                       <div>
@@ -1225,7 +1225,7 @@ export default function DisclosureWorkspacePage() {
                           value={externalEmail}
                           onChange={(e) => setExternalEmail(e.target.value)}
                           placeholder="collaborator@external.org"
-                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
                         />
                       </div>
                       <div>
@@ -1238,7 +1238,7 @@ export default function DisclosureWorkspacePage() {
                           value={externalOrg}
                           onChange={(e) => setExternalOrg(e.target.value)}
                           placeholder="Partner Research Lab"
-                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
                         />
                       </div>
                     </div>
@@ -1256,7 +1256,7 @@ export default function DisclosureWorkspacePage() {
                         required
                         value={shareBasisPoints}
                         onChange={(e) => setShareBasisPoints(Number(e.target.value))}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand/40"
                       />
                       <span className="text-sm font-medium text-slate-500 whitespace-nowrap">
                         = {(shareBasisPoints / 100).toFixed(2)}%
@@ -1268,7 +1268,7 @@ export default function DisclosureWorkspacePage() {
                     <button
                       type="submit"
                       disabled={addingInventor}
-                      className="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 transition disabled:opacity-50"
+                      className="inline-flex items-center px-4 py-2 bg-brand text-white rounded-lg text-sm font-semibold hover:bg-brand-hover transition disabled:opacity-50"
                     >
                       {addingInventor ? 'Registering Co-Inventor...' : 'Send Consent Request'}
                     </button>
@@ -1298,7 +1298,7 @@ export default function DisclosureWorkspacePage() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm text-slate-600">
-                    <thead className="bg-slate-50 text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
+                    <thead className="bg-canvas text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200">
                       <tr>
                         <th className="px-6 py-3">File Name</th>
                         <th className="px-6 py-3">Size</th>
@@ -1310,7 +1310,7 @@ export default function DisclosureWorkspacePage() {
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                       {attachments.map((att) => (
-                        <tr key={att.id} className="hover:bg-slate-50">
+                        <tr key={att.id} className="hover:bg-canvas">
                           <td className="px-6 py-4 font-semibold text-slate-900">
                             {att.fileName}
                             {att.scanStatus === 'CLEAN' && (
@@ -1318,7 +1318,7 @@ export default function DisclosureWorkspacePage() {
                                 href={`/api/bff/attachments/${att.id}/download`}
                                 download={att.fileName}
                                 data-testid={`attachment-download-${att.id}`}
-                                className="ml-3 text-xs font-semibold text-blue-700 hover:underline"
+                                className="ml-3 text-xs font-semibold text-brand hover:underline"
                               >
                                 Download
                               </a>
@@ -1387,9 +1387,9 @@ export default function DisclosureWorkspacePage() {
                 </div>
               )}
               {attachments.some((a) => a.scanStatus === 'ABANDONED') && (
-                <div className="p-3.5 bg-slate-50 border-t border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+                <div className="p-3.5 bg-canvas border-t border-slate-200 text-xs text-slate-600 flex items-center justify-between">
                   <span>Abandoned attachments are preserved for audit history and do not satisfy specification requirements.</span>
-                  <span className="font-semibold text-indigo-700">You may upload a fresh copy below.</span>
+                  <span className="font-semibold text-brand">You may upload a fresh copy below.</span>
                 </div>
               )}
             </div>
@@ -1433,7 +1433,7 @@ export default function DisclosureWorkspacePage() {
                     <button
                       type="submit"
                       disabled={!selectedFile || uploadingFile}
-                      className="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold hover:bg-indigo-700 transition disabled:opacity-50"
+                      className="inline-flex items-center px-4 py-2 bg-brand text-white rounded-lg text-sm font-semibold hover:bg-brand-hover transition disabled:opacity-50"
                     >
                       {uploadingFile ? (
                         <>
@@ -1471,11 +1471,11 @@ export default function DisclosureWorkspacePage() {
                   Your invention disclosure has entered the formal IPR review lifecycle. Please retain your institutional tracking number for all inquiries.
                 </p>
 
-                <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg inline-block">
+                <div className="p-4 bg-canvas border border-slate-200 rounded-lg inline-block">
                   <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
                     Official IPR Tracking Number
                   </div>
-                  <div className="text-2xl font-mono font-black text-indigo-700 mt-1">
+                  <div className="text-2xl font-mono font-black text-brand mt-1">
                     {submittedTrackingNumber}
                   </div>
                 </div>
@@ -1505,7 +1505,7 @@ export default function DisclosureWorkspacePage() {
                 {/* Live Checklist Items */}
                 <div className="space-y-3">
                   {/* Rule 1: 10,000 Basis Points */}
-                  <div className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 bg-slate-50">
+                  <div className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 bg-canvas">
                     <div className="flex items-center space-x-3">
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
                         isShares100Percent ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
@@ -1531,7 +1531,7 @@ export default function DisclosureWorkspacePage() {
                   </div>
 
                   {/* Rule 2: Consents Verified */}
-                  <div className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 bg-slate-50">
+                  <div className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 bg-canvas">
                     <div className="flex items-center space-x-3">
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
                         allConsentsVerified ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
@@ -1557,7 +1557,7 @@ export default function DisclosureWorkspacePage() {
                   </div>
 
                   {/* Rule 3: At least one specification attachment */}
-                  <div className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 bg-slate-50">
+                  <div className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 bg-canvas">
                     <div className="flex items-center space-x-3">
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
                         hasSpecAttachment ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'
@@ -1583,7 +1583,7 @@ export default function DisclosureWorkspacePage() {
                   </div>
 
                   {/* Rule 4: All attachments CLEAN */}
-                  <div className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 bg-slate-50">
+                  <div className="flex items-center justify-between p-3.5 rounded-lg border border-slate-200 bg-canvas">
                     <div className="flex items-center space-x-3">
                       <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
                         allAttachmentsClean ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'

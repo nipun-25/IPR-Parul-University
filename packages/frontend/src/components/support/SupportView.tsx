@@ -74,10 +74,10 @@ export function SupportView({ role }: { role: SupportRole }) {
       {content && content.announcements.length > 0 && (
         <section className="space-y-3" data-testid="support-announcements">
           {content.announcements.map((a) => (
-            <article key={a.id} data-testid={`announcement-${a.id}`} className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-xs">
-              <h2 className="font-bold text-blue-900 flex items-center gap-2"><Megaphone className="w-4 h-4" />{a.title}</h2>
-              <p className="mt-1 text-blue-900 whitespace-pre-line">{a.body}</p>
-              <p className="mt-2 text-blue-700">Posted {fmtWhen(a.createdAt)}{a.expiresAt ? ` · until ${fmtWhen(a.expiresAt)}` : ''}</p>
+            <article key={a.id} data-testid={`announcement-${a.id}`} className="bg-primary-50 border border-primary-200 rounded-2xl p-4 text-xs">
+              <h2 className="font-bold text-primary-900 flex items-center gap-2"><Megaphone className="w-4 h-4" />{a.title}</h2>
+              <p className="mt-1 text-primary-900 whitespace-pre-line">{a.body}</p>
+              <p className="mt-2 text-brand">Posted {fmtWhen(a.createdAt)}{a.expiresAt ? ` · until ${fmtWhen(a.expiresAt)}` : ''}</p>
             </article>
           ))}
         </section>
@@ -89,8 +89,8 @@ export function SupportView({ role }: { role: SupportRole }) {
             <h2 className="text-base font-bold text-gray-900">Frequently asked questions</h2>
             {content.faq.length === 0 && <p className="text-gray-500" data-testid="support-faq-empty">No questions have been published yet. Use the form to write to the IPR Cell.</p>}
             {categories.map((cat) => (
-              <div key={cat} className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-                <h3 className="px-4 py-2 bg-gray-50 border-b border-gray-200 font-bold text-gray-700 uppercase tracking-wider text-[11px]">{cat}</h3>
+              <div key={cat} className="bg-white rounded-2xl border border-canvas-line shadow-sm overflow-hidden">
+                <h3 className="px-4 py-2 bg-gray-50 border-b border-canvas-line font-bold text-gray-700 uppercase tracking-wider text-[11px]">{cat}</h3>
                 {content.faq.filter((f) => f.category === cat).map((f) => (
                   <div key={f.id} className="border-b last:border-b-0 border-gray-100">
                     <button type="button" aria-expanded={open === f.id} onClick={() => setOpen(open === f.id ? null : f.id)} data-testid={`faq-q-${f.id}`}
@@ -105,7 +105,7 @@ export function SupportView({ role }: { role: SupportRole }) {
           </section>
 
           <section className="lg:col-span-2 space-y-6">
-            <form onSubmit={(e) => void send(e)} data-testid="support-form" className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-3">
+            <form onSubmit={(e) => void send(e)} data-testid="support-form" className="bg-white rounded-2xl border border-canvas-line shadow-sm p-5 space-y-3">
               <h2 className="text-base font-bold text-gray-900">Contact the IPR Cell</h2>
               <p className="text-gray-500">Your name and e-mail are taken from your account{user ? ` (${user.fullName}, ${user.email})` : ''}.</p>
               <label className="block"><span className="block font-semibold text-gray-700 mb-1">Topic <span className="text-rose-600">*</span></span>
@@ -122,10 +122,10 @@ export function SupportView({ role }: { role: SupportRole }) {
                   {notice.kind === 'error' ? <AlertCircle className="w-4 h-4 shrink-0" /> : <Check className="w-4 h-4 shrink-0" />}{notice.text}
                 </div>
               )}
-              <button type="submit" disabled={busy || !topic || message.trim().length < 10} data-testid="support-send" className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-semibold rounded-xl"><Send className="w-3.5 h-3.5" />{busy ? 'Sending…' : 'Send message'}</button>
+              <button type="submit" disabled={busy || !topic || message.trim().length < 10} data-testid="support-send" className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl"><Send className="w-3.5 h-3.5" />{busy ? 'Sending…' : 'Send message'}</button>
             </form>
 
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 space-y-3" data-testid="support-mine">
+            <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-5 space-y-3" data-testid="support-mine">
               <h2 className="text-base font-bold text-gray-900">My messages</h2>
               {content.myMessages.length === 0 && <p className="text-gray-500" data-testid="support-mine-empty">You have not written to the IPR Cell yet.</p>}
               {content.myMessages.map((m) => (

@@ -23,17 +23,17 @@ export default function StudentConsentStatusPage() {
       subtitle="Track digital signatures and formal consent authorizations across all co-inventors"
     >
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-canvas-line shadow-sm">
           <p className="text-xs text-gray-500 font-semibold uppercase">Total Invitations</p>
           <p className="text-2xl font-bold text-gray-900 mt-1">{consents.length}</p>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-canvas-line shadow-sm">
           <p className="text-xs text-emerald-600 font-semibold uppercase">Verified Consents</p>
           <p className="text-2xl font-bold text-emerald-700 mt-1">
             {consents.filter((c) => c.consentStatus === 'VERIFIED').length}
           </p>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-canvas-line shadow-sm">
           <p className="text-xs text-amber-600 font-semibold uppercase">Pending Signatures</p>
           <p className="text-2xl font-bold text-amber-700 mt-1">
             {consents.filter((c) => c.consentStatus === 'PENDING').length}
@@ -41,7 +41,7 @@ export default function StudentConsentStatusPage() {
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-canvas-line shadow-sm overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex items-center justify-between">
           <h3 className="text-sm font-bold text-gray-900">Consent Audit & Verification Ledger</h3>
           <span className="text-xs text-gray-400 font-medium">Immutable digital records</span>

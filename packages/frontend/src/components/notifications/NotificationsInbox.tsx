@@ -69,8 +69,8 @@ export function NotificationsInbox({ role }: { role: InboxRole }) {
               const unread = item.readAt === null;
               const target = safePortalLink(item.link);
               return (
-                <li key={item.id} data-testid={`inbox-item-${item.id}`} className={`px-4 py-3.5 flex items-start gap-3 ${unread ? 'bg-blue-50/40' : ''}`}>
-                  <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${unread ? 'bg-blue-600' : 'bg-gray-200'}`} aria-label={unread ? 'Unread' : 'Read'} />
+                <li key={item.id} data-testid={`inbox-item-${item.id}`} className={`px-4 py-3.5 flex items-start gap-3 ${unread ? 'bg-primary-50/40' : ''}`}>
+                  <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${unread ? 'bg-brand' : 'bg-gray-200'}`} aria-label={unread ? 'Unread' : 'Read'} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-gray-900">{item.title}</p>
                     <p className="text-gray-600 mt-0.5">{item.body}</p>
@@ -78,10 +78,10 @@ export function NotificationsInbox({ role }: { role: InboxRole }) {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     {target && (
-                      <Link href={target} onClick={() => unread && void n.markRead(item.id)} data-testid={`inbox-open-${item.id}`} className="px-2.5 py-1.5 font-semibold text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-200">Open</Link>
+                      <Link href={target} onClick={() => unread && void n.markRead(item.id)} data-testid={`inbox-open-${item.id}`} className="px-2.5 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200">Open</Link>
                     )}
                     {unread && (
-                      <button type="button" onClick={() => void n.markRead(item.id)} data-testid={`inbox-read-${item.id}`} className="px-2.5 py-1.5 font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-gray-200">Mark read</button>
+                      <button type="button" onClick={() => void n.markRead(item.id)} data-testid={`inbox-read-${item.id}`} className="px-2.5 py-1.5 font-semibold text-gray-700 bg-gray-50 hover:bg-gray-100 rounded-lg border border-canvas-line">Mark read</button>
                     )}
                     <button type="button" onClick={() => void n.remove(item.id)} aria-label="Delete notification" data-testid={`inbox-delete-${item.id}`} className="p-1.5 text-gray-400 hover:text-rose-600 rounded-lg hover:bg-gray-100">
                       <Trash2 className="w-4 h-4" />

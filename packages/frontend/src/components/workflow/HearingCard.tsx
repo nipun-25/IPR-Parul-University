@@ -58,15 +58,15 @@ export function HearingCard({ patentId, workflow, csrfToken, canSet, onChanged }
     }
   };
 
-  const tone = countdown?.state === 'past' ? 'text-gray-500' : countdown?.state === 'today' ? 'text-rose-600' : 'text-indigo-700';
+  const tone = countdown?.state === 'past' ? 'text-gray-500' : countdown?.state === 'today' ? 'text-rose-600' : 'text-brand';
 
   return (
     <DetailCard
       title="Hearing"
-      icon={<CalendarClock className="w-4 h-4 text-indigo-600" />}
+      icon={<CalendarClock className="w-4 h-4 text-brand" />}
       testId="hearing-card"
       actions={settable && !editing && (
-        <button type="button" onClick={open} data-testid="hearing-edit" className="px-2.5 py-1.5 font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200">
+        <button type="button" onClick={open} data-testid="hearing-edit" className="px-2.5 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200">
           {workflow.hearingAt ? 'Change date' : 'Set hearing date'}
         </button>
       )}
@@ -93,7 +93,7 @@ export function HearingCard({ patentId, workflow, csrfToken, canSet, onChanged }
           </label>
           {error && <p role="alert" data-testid="hearing-error" className="text-rose-700">{error}</p>}
           <div className="flex gap-2">
-            <button type="submit" disabled={busy} data-testid="hearing-save" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
+            <button type="submit" disabled={busy} data-testid="hearing-save" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
             <button type="button" onClick={() => setEditing(false)} className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl">Cancel</button>
           </div>
         </form>

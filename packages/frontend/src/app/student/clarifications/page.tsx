@@ -21,7 +21,7 @@ export default function StudentClarificationsPage() {
       title="Revision & Clarification Requests"
       subtitle="Direct queries and amendment requests issued by peer technical reviewers"
     >
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-2xl border border-canvas-line shadow-sm overflow-hidden">
         <div className="p-4 border-b border-gray-100 flex items-center justify-between">
           <h3 className="text-sm font-bold text-gray-900">Technical Reviewer Queries</h3>
           <span className="text-xs text-gray-400 font-medium">Peer Dialogue Channel</span>
@@ -67,11 +67,11 @@ export default function StudentClarificationsPage() {
                       value={replyText}
                       onChange={(e) => setReplyText(e.target.value)}
                       placeholder="Type your technical clarification response and attach reference citations..."
-                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                      className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                     />
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shadow-sm transition"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg shadow-sm transition"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>Submit Response</span>

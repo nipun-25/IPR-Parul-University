@@ -365,32 +365,10 @@ export class AuthService {
       });
     }
 
-    // 2. Account Lockout check (5 consecutive failed attempts lock for 15 minutes)
-    const isLocked = userRow.locked_until && new Date(userRow.locked_until).getTime() > Date.now();
-    if (isLocked) {
-      // Perform dummy verify to equalize response timing
-      await argon2.verify(userRow.password_hash, dto.password).catch(() => false);
-      throw new AppError({
-        statusCode: 401,
-        code: 'INVALID_CREDENTIALS',
-        title: 'Authentication Failed',
-        detail: 'Invalid institutional email or password.'
-      });
-    }
-
+    // 2. Account lockout is intentionally disabled (owner decision: no 15-minute login block).
     // 3. Argon2id password verification
     const isPasswordValid = await argon2.verify(userRow.password_hash, dto.password);
     if (!isPasswordValid) {
-      // Record failed attempt in database
-      try {
-        await dbPool.query(
-          'SELECT failed_attempts, account_locked_until FROM auth_internal.record_login_attempt_v1($1::uuid, $2::boolean)',
-          [userRow.user_id, false]
-        );
-      } catch (err: unknown) {
-        logger.error({ err }, 'Failed to record failed login attempt in database');
-      }
-
       throw new AppError({
         statusCode: 401,
         code: 'INVALID_CREDENTIALS',

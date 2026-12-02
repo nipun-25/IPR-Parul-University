@@ -43,8 +43,8 @@ export function ConfirmModal({
     },
     info: {
       icon: Info,
-      iconBg: 'bg-blue-100 text-blue-600',
-      btn: 'bg-blue-600 hover:bg-blue-700 text-white'
+      iconBg: 'bg-primary-100 text-brand',
+      btn: 'bg-brand hover:bg-brand-hover text-white'
     },
     success: {
       icon: CheckCircle2,

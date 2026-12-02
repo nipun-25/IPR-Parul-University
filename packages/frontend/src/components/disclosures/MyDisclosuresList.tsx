@@ -30,9 +30,9 @@ interface MyDisclosuresListProps {
 
 const THEME: Record<ListRole, { button: string; link: string; action: string }> = {
   Student: {
-    button: 'bg-blue-600 hover:bg-blue-700',
-    link: 'hover:text-blue-600',
-    action: 'text-blue-600 hover:bg-blue-50'
+    button: 'bg-brand hover:bg-brand-hover',
+    link: 'hover:text-brand',
+    action: 'text-primary-600 hover:bg-primary-50'
   },
   Faculty: {
     button: 'bg-emerald-600 hover:bg-emerald-700',

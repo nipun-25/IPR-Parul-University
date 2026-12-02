@@ -123,7 +123,7 @@ export function StageChat({ disclosureId, csrfToken, pollSeconds = 15 }: Props) 
   }
 
   return (
-    <DetailCard title="Case chat" icon={<MessageSquare className="w-4 h-4 text-indigo-600" />} testId="stage-chat">
+    <DetailCard title="Case chat" icon={<MessageSquare className="w-4 h-4 text-brand" />} testId="stage-chat">
       {loadError && <p role="alert" data-testid="chat-load-error" className="mb-2 text-rose-700">{loadError}</p>}
 
       <div className="max-h-96 overflow-y-auto space-y-4 pr-1" data-testid="chat-thread">
@@ -135,7 +135,7 @@ export function StageChat({ disclosureId, csrfToken, pollSeconds = 15 }: Props) 
             <ul className="space-y-2">
               {g.messages.map((m) => (
                 <li key={m.id} data-testid={`chat-message-${m.id}`} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 ${m.mine ? 'bg-indigo-50 border border-indigo-100' : 'bg-gray-50 border border-gray-200'}`}>
+                  <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 ${m.mine ? 'bg-primary-50 border border-primary-100' : 'bg-gray-50 border border-canvas-line'}`}>
                     <p className="text-[11px] text-gray-500"><span className="font-semibold text-gray-700">{m.senderName}</span> · {m.senderRole} · {when(m.createdAt)}</p>
                     {m.body && <p className="mt-0.5 text-gray-900 whitespace-pre-wrap break-words">{m.body}</p>}
                     {m.attachments.length > 0 && (
@@ -143,7 +143,7 @@ export function StageChat({ disclosureId, csrfToken, pollSeconds = 15 }: Props) 
                         {m.attachments.map((a) => (
                           <li key={a.id}>
                             {a.scanStatus === 'CLEAN' ? (
-                              <a href={`/api/bff/attachments/${a.id}/download`} download={a.fileName} data-testid={`chat-file-${a.id}`} className="inline-flex items-center gap-1 text-blue-700 font-semibold hover:underline">
+                              <a href={`/api/bff/attachments/${a.id}/download`} download={a.fileName} data-testid={`chat-file-${a.id}`} className="inline-flex items-center gap-1 text-brand font-semibold hover:underline">
                                 <Paperclip className="w-3 h-3" />{a.fileName} <span className="font-normal text-gray-500">({size(a.fileSizeBytes)})</span>
                               </a>
                             ) : (
@@ -163,7 +163,7 @@ export function StageChat({ disclosureId, csrfToken, pollSeconds = 15 }: Props) 
       </div>
 
       {thread && !thread.canPost && (
-        <p className="mt-3 p-3 rounded-xl bg-gray-50 border border-gray-200 text-gray-600" data-testid="chat-blocked">{thread.blockedReason}</p>
+        <p className="mt-3 p-3 rounded-xl bg-gray-50 border border-canvas-line text-gray-600" data-testid="chat-blocked">{thread.blockedReason}</p>
       )}
 
       {thread?.canPost && (
@@ -194,7 +194,7 @@ export function StageChat({ disclosureId, csrfToken, pollSeconds = 15 }: Props) 
               <Paperclip className="w-3.5 h-3.5" /> Attach files
               <input ref={fileInput} type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.zip" className="sr-only" data-testid="chat-file-input" onChange={(e) => pick(e.target.files)} />
             </label>
-            <button type="submit" disabled={busy || (!text.trim() && files.length === 0)} data-testid="chat-send" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold rounded-xl">
+            <button type="submit" disabled={busy || (!text.trim() && files.length === 0)} data-testid="chat-send" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">
               {busy ? (files.length ? 'Scanning & sending…' : 'Sending…') : 'Send'}
             </button>
           </div>

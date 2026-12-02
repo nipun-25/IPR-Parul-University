@@ -30,7 +30,7 @@ export const monthRange = (year: number, month: number) => ({
   to: `${year}-${pad(month + 1)}-${pad(new Date(Date.UTC(year, month + 1, 0)).getUTCDate())}`
 });
 
-const DOT: Record<CalendarEvent['kind'], string> = { SUBMITTED: 'bg-blue-500', STAGE: 'bg-emerald-500', HEARING: 'bg-rose-500' };
+const DOT: Record<CalendarEvent['kind'], string> = { SUBMITTED: 'bg-primary-500', STAGE: 'bg-emerald-500', HEARING: 'bg-rose-500' };
 
 export function describeEvent(e: CalendarEvent): string {
   if (e.kind === 'SUBMITTED') return 'Disclosure submitted';
@@ -91,8 +91,8 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
 
   return (
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-4 text-xs" data-testid="calendar-widget">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2"><CalendarDays className="w-4 h-4 text-blue-600" />Calendar</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2"><CalendarDays className="w-4 h-4 text-brand" />Calendar</h2>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => move(-1)} aria-label="Previous month" data-testid="calendar-prev" className="p-1.5 rounded-lg hover:bg-gray-100"><ChevronLeft className="w-4 h-4" /></button>
           <span className="font-semibold w-32 text-center" data-testid="calendar-title">{title}</span>
@@ -111,15 +111,15 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
           const kinds = Array.from(new Set(events.map((e) => e.kind)));
           return (
             <button key={key} type="button" onClick={() => setSelected(key)} data-testid={`calendar-day-${key}`} aria-pressed={selected === key}
-              className={`h-10 rounded-lg border flex flex-col items-center justify-center ${selected === key ? 'border-blue-500 bg-blue-50' : key === todayKey ? 'border-blue-200' : 'border-transparent hover:bg-gray-50'}`}>
-              <span className={key === todayKey ? 'font-bold text-blue-700' : 'text-gray-700'}>{d}</span>
+              className={`h-10 rounded-lg border flex flex-col items-center justify-center ${selected === key ? 'border-primary-500 bg-primary-50' : key === todayKey ? 'border-primary-200' : 'border-transparent hover:bg-gray-50'}`}>
+              <span className={key === todayKey ? 'font-bold text-brand' : 'text-gray-700'}>{d}</span>
               <span className="flex gap-0.5 h-1.5">{kinds.map((k) => <span key={k} className={`w-1.5 h-1.5 rounded-full ${DOT[k]}`} />)}</span>
             </button>
           );
         })}
       </div>
 
-      <p className="mt-2 text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1" />Submitted <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mx-1 ml-3" />Stage change <span className="inline-block w-2 h-2 rounded-full bg-rose-500 mx-1 ml-3" />Hearing</p>
+      <p className="mt-2 text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-primary-500 mr-1" />Submitted <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mx-1 ml-3" />Stage change <span className="inline-block w-2 h-2 rounded-full bg-rose-500 mx-1 ml-3" />Hearing</p>
 
       <div className="mt-3 border-t border-gray-100 pt-3" data-testid="calendar-day-events">
         {state.kind === 'loading' ? <p className="text-gray-500">Loading…</p> : !selected ? <p className="text-gray-500">Pick a day to see what happened or is scheduled.</p> : dayEvents.length === 0 ? (
@@ -135,7 +135,7 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
                     <span className="block font-semibold text-gray-900">{describeEvent(e)}</span>
                     <span className="block text-gray-600 truncate">{e.trackingNumber ? `${e.trackingNumber} · ` : ''}{e.title}</span>
                     {e.kind === 'HEARING' && e.notes ? <span className="block text-gray-500">{e.notes}</span> : null}
-                    {href ? <Link href={href} className="text-blue-700 font-semibold">Open</Link> : null}
+                    {href ? <Link href={href} className="text-brand font-semibold">Open</Link> : null}
                   </span>
                 </li>
               );

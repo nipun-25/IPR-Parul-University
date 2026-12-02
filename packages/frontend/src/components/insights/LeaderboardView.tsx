@@ -60,7 +60,7 @@ export function LeaderboardView({ role, currentPath }: { role: LeaderboardRole; 
         <div className="flex flex-wrap gap-2" role="tablist" data-testid="leaderboard-tabs">
           {LEADERBOARD_TABS.map((t) => (
             <button key={t.key} type="button" role="tab" aria-selected={stage === t.key} onClick={() => setStage(t.key)} data-testid={`leaderboard-tab-${t.key}`}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold border ${stage === t.key ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-700 border-gray-200'}`}>{t.label}</button>
+              className={`px-4 py-2 rounded-xl text-xs font-semibold border ${stage === t.key ? 'bg-brand text-white border-brand' : 'bg-white text-gray-700 border-canvas-line'}`}>{t.label}</button>
           ))}
         </div>
         <label className="text-xs text-gray-600 flex items-center gap-2">Year

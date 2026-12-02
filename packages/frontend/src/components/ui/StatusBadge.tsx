@@ -38,7 +38,7 @@ interface StatusBadgeProps {
 export function StatusBadge({ status, size = 'md', className = '' }: StatusBadgeProps) {
   const norm = status.toUpperCase();
 
-  let styles = 'bg-gray-100 text-gray-800 border-gray-200';
+  let styles = 'bg-gray-100 text-gray-800 border-canvas-line';
   let dotColor = 'bg-gray-400';
 
   if (norm === 'DRAFT') {

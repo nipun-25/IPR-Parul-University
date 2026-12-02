@@ -125,7 +125,7 @@ export default function FacultyDraftsPage() {
       actions={
         <Link
           href="/faculty/create"
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition"
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition"
         >
           <PlusCircle className="w-4 h-4" />
           <span>New Draft</span>

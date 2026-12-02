@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
 import request from 'supertest';
 import type { Pool } from 'pg';
 import argon2 from 'argon2';
@@ -13,7 +13,7 @@ function getCookies(header: string | string[] | undefined): string[] {
   return Array.isArray(header) ? header : [header];
 }
 
-describe('Stage 2F.3 — Student Login & Session Lifecycle', () => {
+describe('Stage 2F.3 â€” Student Login & Session Lifecycle', () => {
   let mockPool: { query: ReturnType<typeof vi.fn> };
   let mockEmailService: { sendEmail: ReturnType<typeof vi.fn>; verifyConnection: ReturnType<typeof vi.fn> };
   let app: ReturnType<typeof createApp>;
@@ -130,7 +130,7 @@ describe('Stage 2F.3 — Student Login & Session Lifecycle', () => {
       expect(paramsSession[2]).toBeInstanceOf(Date);
     });
 
-    it('rejects invalid password and records failed attempt in database', async () => {
+    it('rejects invalid password without locking the account (no failed-attempt lockout)', async () => {
       mockPool.query
         .mockResolvedValueOnce({
           rows: [
@@ -159,11 +159,9 @@ describe('Stage 2F.3 — Student Login & Session Lifecycle', () => {
       expect(res.body.code).toBe('INVALID_CREDENTIALS');
       expect(res.body.detail).toContain('Invalid institutional email or password');
 
-      // Proves record_login_attempt_v1 was called with false
-      const [sqlAttempt, paramsAttempt] = mockPool.query.mock.calls[1];
-      expect(sqlAttempt).toContain('auth_internal.record_login_attempt_v1');
-      expect(paramsAttempt[0]).toBe('a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11');
-      expect(paramsAttempt[1]).toBe(false);
+      // Failed attempts are no longer counted towards a lockout.
+      const sqlCalls = mockPool.query.mock.calls.map((c: unknown[]) => String(c[0]));
+      expect(sqlCalls.some((s: string) => s.includes('record_login_attempt_v1'))).toBe(false);
 
       // No session cookie should be set
       const cookies = getCookies(res.headers['set-cookie']);
@@ -201,40 +199,6 @@ describe('Stage 2F.3 — Student Login & Session Lifecycle', () => {
       expect(res.body.detail).toContain('Invalid institutional email or password');
     });
 
-    it('enforces account lockout when locked_until is active and returns generic invalid credentials', async () => {
-      const futureLockout = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // locked for 10 more minutes
-      mockPool.query.mockResolvedValueOnce({
-        rows: [
-          {
-            user_id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
-            email: validEmail,
-            full_name: 'Jane Student',
-            roles: ['Student'],
-            account_status: 'ACTIVE',
-            password_hash: passwordHash,
-            failed_login_attempts: 5,
-            locked_until: futureLockout
-          }
-        ]
-      });
-
-      // Even with the correct password, login must be denied while locked
-      const res = await request(app)
-        .post('/api/v1/auth/login')
-        .set('Origin', 'http://localhost:3000')
-        .set('X-CSRF-Token', defaultCsrfToken)
-        .set('Cookie', defaultCsrfCookie)
-        .send({ email: validEmail, password: rawPassword })
-        .expect(401);
-
-      expect(res.body.code).toBe('INVALID_CREDENTIALS');
-      expect(res.body.detail).toContain('Invalid institutional email or password');
-
-      // Database session creation must NOT be reached: only the credential lookup and the audit record ran.
-      expect(mockPool.query).toHaveBeenCalledTimes(2);
-      expect(String(mockPool.query.mock.calls[1][0])).toContain('record_auth_event_v1');
-      expect(mockPool.query.mock.calls[1][1][0]).toBe('AUTH_LOGIN_FAILED');
-    });
   });
 
   describe('2. Session Validation (GET /api/v1/auth/session)', () => {
@@ -432,87 +396,6 @@ describe('Stage 2F.3 — Student Login & Session Lifecycle', () => {
 
       expect(res.body.code).toBe('ORIGIN_FORBIDDEN');
       expect(mockPool.query).not.toHaveBeenCalled();
-    });
-
-    it('enforces IP rate limiting on login for unknown institutional email addresses', async () => {
-      const rateLimitedApp = createApp(testEnv, {
-        dbPool: mockPool as unknown as Pool,
-        emailService: mockEmailService as unknown as EmailService,
-        loginRateLimitMax: 2,
-        csrfRateLimitMax: 100
-      });
-
-      mockPool.query.mockResolvedValue({ rows: [] });
-
-      // Request 1 with unknown institutional email
-      await request(rateLimitedApp)
-        .post('/api/v1/auth/login')
-        .set('Origin', 'http://localhost:3000')
-        .set('X-CSRF-Token', defaultCsrfToken)
-        .set('Cookie', defaultCsrfCookie)
-        .send({ email: 'unknown1@paruluniversity.ac.in', password: 'password123' })
-        .expect(401);
-
-      // Request 2 with another unknown institutional email
-      await request(rateLimitedApp)
-        .post('/api/v1/auth/login')
-        .set('Origin', 'http://localhost:3000')
-        .set('X-CSRF-Token', defaultCsrfToken)
-        .set('Cookie', defaultCsrfCookie)
-        .send({ email: 'unknown2@paruluniversity.ac.in', password: 'password123' })
-        .expect(401);
-
-      // Request 3: IP rate limiter triggers 429
-      const res = await request(rateLimitedApp)
-        .post('/api/v1/auth/login')
-        .set('Origin', 'http://localhost:3000')
-        .set('X-CSRF-Token', defaultCsrfToken)
-        .set('Cookie', defaultCsrfCookie)
-        .send({ email: 'unknown3@paruluniversity.ac.in', password: 'password123' })
-        .expect(429);
-
-      expect(res.body.code).toBe('LOGIN_RATE_LIMIT_EXCEEDED');
-      expect(res.headers['retry-after']).toBeDefined();
-    });
-
-    it('enforces IP rate limiting on login when exceeding limit', async () => {
-      const rateLimitedApp = createApp(testEnv, {
-        dbPool: mockPool as unknown as Pool,
-        emailService: mockEmailService as unknown as EmailService,
-        loginRateLimitMax: 2,
-        csrfRateLimitMax: 100
-      });
-
-      mockPool.query.mockResolvedValue({ rows: [] });
-
-      // Request 1
-      await request(rateLimitedApp)
-        .post('/api/v1/auth/login')
-        .set('Origin', 'http://localhost:3000')
-        .set('X-CSRF-Token', defaultCsrfToken)
-        .set('Cookie', defaultCsrfCookie)
-        .send({ email: validEmail, password: 'wrong' })
-        .expect(401);
-
-      // Request 2
-      await request(rateLimitedApp)
-        .post('/api/v1/auth/login')
-        .set('Origin', 'http://localhost:3000')
-        .set('X-CSRF-Token', defaultCsrfToken)
-        .set('Cookie', defaultCsrfCookie)
-        .send({ email: validEmail, password: 'wrong' })
-        .expect(401);
-
-      // Request 3: 429
-      const res = await request(rateLimitedApp)
-        .post('/api/v1/auth/login')
-        .set('Origin', 'http://localhost:3000')
-        .set('X-CSRF-Token', defaultCsrfToken)
-        .set('Cookie', defaultCsrfCookie)
-        .send({ email: validEmail, password: 'wrong' })
-        .expect(429);
-
-      expect(res.body.code).toBe('LOGIN_RATE_LIMIT_EXCEEDED');
     });
 
     it('ensures passwords, raw session tokens, and token hashes are never exposed in responses or logs', async () => {

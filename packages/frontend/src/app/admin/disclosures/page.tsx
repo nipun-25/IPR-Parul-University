@@ -88,14 +88,14 @@ export default function AdminDisclosuresPage() {
           <span data-testid="bulk-count" className="font-semibold">{selected.size} selected</span>
           <div className="flex gap-2">
             <button type="button" onClick={() => setSelected(new Map())} data-testid="bulk-clear" className="px-3 py-2 bg-white border border-rose-200 rounded-xl font-semibold">Clear</button>
-            <button type="button" onClick={() => setShowBulk(true)} data-testid="bulk-open" className="inline-flex items-center gap-1.5 px-3 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-semibold"><UserCheck className="w-3.5 h-3.5" /> Assign Legal</button>
+            <button type="button" onClick={() => setShowBulk(true)} data-testid="bulk-open" className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-hover text-white rounded-xl font-semibold"><UserCheck className="w-3.5 h-3.5" /> Assign Legal</button>
           </div>
         </div>
       )}
 
       <CaseOverviewPanel
         role="Administrator"
-        accent="bg-rose-600"
+        accent="bg-brand"
         state={overview.state}
         filters={overview.filters}
         setFilters={overview.setFilters}

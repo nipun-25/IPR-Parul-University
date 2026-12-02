@@ -271,7 +271,7 @@ export default function ReviewerDisclosureDetailPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left 2 Cols: Disclosure Specification (Read-Only) */}
             <div className="lg:col-span-2 space-y-6">
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-3">
+              <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3">
                 <div className="flex items-center justify-between border-b border-gray-100 pb-2">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900">
                     Abstract & Summary of Invention
@@ -281,7 +281,7 @@ export default function ReviewerDisclosureDetailPage() {
                 <p className="text-xs text-gray-700 leading-relaxed">{abstractText}</p>
               </div>
 
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-3">
+              <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 border-b border-gray-100 pb-2">
                   Detailed Technical Specification
                 </h3>
@@ -290,7 +290,7 @@ export default function ReviewerDisclosureDetailPage() {
                 </p>
               </div>
 
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-3">
+              <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 border-b border-gray-100 pb-2">
                   Prior Art Citations & Differentiation
                 </h3>
@@ -298,7 +298,7 @@ export default function ReviewerDisclosureDetailPage() {
               </div>
 
               {/* Research Inventors List (Read-Only) */}
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-3">
+              <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-gray-900 border-b border-gray-100 pb-2 flex items-center gap-1.5">
                   <Users className="w-4 h-4 text-gray-600" /> Institutional Research Team
                 </h3>
@@ -335,7 +335,7 @@ export default function ReviewerDisclosureDetailPage() {
             <div className="space-y-6">
               <form
                 onSubmit={handleSubmitScore}
-                className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-xs"
+                className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs"
               >
                 <div className="border-b border-gray-100 pb-2">
                   <h3 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
@@ -448,7 +448,7 @@ export default function ReviewerDisclosureDetailPage() {
               </form>
 
               {/* Attachments preview */}
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-3 text-xs">
+              <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3 text-xs">
                 <h4 className="font-bold text-gray-900 border-b border-gray-100 pb-2 flex items-center justify-between">
                   <span>Attached Documents</span>
                   <span className="font-mono text-[11px] text-gray-400">

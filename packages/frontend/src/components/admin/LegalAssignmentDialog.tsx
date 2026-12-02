@@ -127,7 +127,7 @@ export function LegalAssignmentDialog({ mode, disclosure, legalOfficers, csrfTok
         </div>
 
         <form onSubmit={submit} className="space-y-4">
-          <div className="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-1">
+          <div className="p-3 bg-gray-50 rounded-xl border border-canvas-line space-y-1">
             <p className="font-semibold text-gray-900">{disclosure.title}</p>
             <p className="text-gray-600">Currently handled by: <strong data-testid="assign-current-owner">{currentLabel}</strong></p>
           </div>
@@ -144,7 +144,7 @@ export function LegalAssignmentDialog({ mode, disclosure, legalOfficers, csrfTok
                       aria-pressed={classification === c}
                       data-testid={`assign-type-${c}`}
                       onClick={() => chooseType(c)}
-                      className={`rounded-xl border px-3 py-2.5 font-semibold transition ${classification === c ? 'border-rose-600 bg-rose-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-rose-300'}`}
+                      className={`rounded-xl border px-3 py-2.5 font-semibold transition ${classification === c ? 'border-brand bg-brand text-white' : 'border-gray-300 bg-white text-gray-700 hover:border-rose-300'}`}
                     >
                       {TYPE_LABEL[c]}
                     </button>
@@ -202,7 +202,7 @@ export function LegalAssignmentDialog({ mode, disclosure, legalOfficers, csrfTok
               type="submit"
               disabled={submitting || (mode === 'ASSIGN' && officersOfType.length === 0)}
               data-testid={confirmStep ? 'assign-confirm-btn' : 'assign-review-btn'}
-              className="px-4 py-2 font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl disabled:opacity-50"
+              className="px-4 py-2 font-semibold text-white bg-brand hover:bg-brand-hover rounded-xl disabled:opacity-50"
             >
               {submitting ? 'Saving…' : confirmStep ? 'Confirm' : mode === 'ASSIGN' ? 'Assign' : 'Take over'}
             </button>

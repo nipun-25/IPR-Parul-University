@@ -6,8 +6,8 @@ import { Clock, ShieldX, PhoneCall, Mail, ArrowLeft } from 'lucide-react';
 
 export default function AccountStatusPage() {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 py-12">
-      <div className="max-w-lg w-full bg-white rounded-2xl shadow-xl border border-gray-200 p-8 space-y-6">
+    <div className="min-h-screen bg-canvas flex flex-col justify-center items-center px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-lg w-full bg-white rounded-2xl shadow-xl border border-canvas-line p-8 space-y-6">
         <div className="text-center space-y-3">
           <div className="w-14 h-14 bg-amber-100 text-amber-700 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
             <Clock className="w-8 h-8" />
@@ -36,20 +36,20 @@ export default function AccountStatusPage() {
               <span className="w-2 h-2 rounded-full bg-blue-500" />
               Student Email Activation
             </h3>
-            <p className="text-xs text-blue-800 leading-relaxed">
+            <p className="text-xs text-brand leading-relaxed">
               If your student account has not yet been activated, please check your student email for the activation link, or request a new one via the resend tool.
             </p>
             <div className="pt-1">
               <Link
                 href="/resend-verification"
-                className="text-xs font-semibold text-blue-600 hover:text-blue-800 underline"
+                className="text-xs font-semibold text-brand hover:text-brand underline"
               >
                 Resend student email verification link &rarr;
               </Link>
             </div>
           </div>
 
-          <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-2 text-xs text-gray-600">
+          <div className="bg-gray-50 border border-canvas-line rounded-xl p-4 space-y-2 text-xs text-gray-600">
             <h4 className="font-bold text-gray-800">IPR Cell Helpdesk & Contact:</h4>
             <div className="space-y-1 text-gray-500">
               <p className="flex items-center gap-2">
@@ -65,7 +65,7 @@ export default function AccountStatusPage() {
         <div className="pt-2 text-center">
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-800"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:text-brand"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Return to Login
           </Link>

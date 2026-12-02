@@ -201,7 +201,7 @@ export default function ReviewerDashboard() {
 
         {/* Evaluation Queue Table / Card */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+          <div className="lg:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-gray-100">
               <div>
                 <h2 className="text-base font-bold text-gray-900">Current Evaluation Queue</h2>
@@ -293,7 +293,7 @@ export default function ReviewerDashboard() {
           </div>
 
           {/* Right Column: Guidelines */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 text-xs">
+          <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">
             <h3 className="text-sm font-bold text-gray-900 border-b border-gray-100 pb-2">
               Statutory Evaluation Criteria
             </h3>

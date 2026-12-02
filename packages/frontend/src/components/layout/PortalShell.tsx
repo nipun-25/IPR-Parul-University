@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -15,14 +15,12 @@ import {
   Library,
   Bell,
   User,
-  Shield,
   Layers,
   Award,
   BookOpen,
   FileCheck,
   Send,
   Eye,
-  Settings,
   Scale,
   FolderLock,
   History,
@@ -30,11 +28,10 @@ import {
   Building,
   Menu,
   X,
-  ChevronDown,
-  LogOut,
-  ExternalLink
+  LogOut
 } from 'lucide-react';
 import { NotificationBell } from '../notifications/NotificationBell';
+import { AppFooter } from './AppFooter';
 
 export type PortalRoleType = 'Student' | 'Faculty' | 'Reviewer' | 'Legal' | 'Administrator';
 
@@ -130,77 +127,27 @@ export function PortalShell({
     }
   };
 
-  const roleThemes: Record<
-    PortalRoleType,
-    {
-      badgeBg: string;
-      badgeText: string;
-      accentBg: string;
-      hoverBg: string;
-      activeBg: string;
-      activeText: string;
-      portalLabel: string;
-      homeUrl: string;
-    }
-  > = {
-    Student: {
-      badgeBg: 'bg-blue-100',
-      badgeText: 'text-blue-800',
-      accentBg: 'bg-blue-600',
-      hoverBg: 'hover:bg-blue-50 hover:text-blue-700',
-      activeBg: 'bg-blue-600 text-white',
-      activeText: 'text-white',
-      portalLabel: 'Student Portal',
-      homeUrl: '/student/dashboard'
-    },
-    Faculty: {
-      badgeBg: 'bg-emerald-100',
-      badgeText: 'text-emerald-800',
-      accentBg: 'bg-emerald-600',
-      hoverBg: 'hover:bg-emerald-50 hover:text-emerald-700',
-      activeBg: 'bg-emerald-600 text-white',
-      activeText: 'text-white',
-      portalLabel: 'Faculty Portal',
-      homeUrl: '/faculty/dashboard'
-    },
-    Reviewer: {
-      badgeBg: 'bg-purple-100',
-      badgeText: 'text-purple-800',
-      accentBg: 'bg-purple-600',
-      hoverBg: 'hover:bg-purple-50 hover:text-purple-700',
-      activeBg: 'bg-purple-600 text-white',
-      activeText: 'text-white',
-      portalLabel: 'Reviewer Portal',
-      homeUrl: '/reviewer/dashboard'
-    },
-    Legal: {
-      badgeBg: 'bg-amber-100',
-      badgeText: 'text-amber-800',
-      accentBg: 'bg-amber-600',
-      hoverBg: 'hover:bg-amber-50 hover:text-amber-700',
-      activeBg: 'bg-amber-600 text-white',
-      activeText: 'text-white',
-      portalLabel: 'Legal & Patent Portal',
-      homeUrl: '/legal/dashboard'
-    },
-    Administrator: {
-      badgeBg: 'bg-rose-100',
-      badgeText: 'text-rose-800',
-      accentBg: 'bg-rose-600',
-      hoverBg: 'hover:bg-rose-50 hover:text-rose-700',
-      activeBg: 'bg-rose-600 text-white',
-      activeText: 'text-white',
-      portalLabel: 'Admin Governance',
-      homeUrl: '/admin/dashboard'
-    }
-  };
 
-  const theme = roleThemes[role];
+  const portalLabels: Record<PortalRoleType, string> = {
+    Student: 'Student Portal',
+    Faculty: 'Faculty Portal',
+    Reviewer: 'Reviewer Portal',
+    Legal: 'Legal & Patent Portal',
+    Administrator: 'Admin Governance'
+  };
+  const supportRoutes: Partial<Record<PortalRoleType, string>> = {
+    Student: '/student/support',
+    Faculty: '/faculty/support',
+    Legal: '/legal/support',
+    Administrator: '/admin/support'
+  };
+  const portalLabel = portalLabels[role];
+  const supportHref = supportRoutes[role];
 
   const navigationConfig: Record<PortalRoleType, NavItem[]> = {
     Student: [
       { name: 'Dashboard', href: '/student/dashboard', icon: Layers },
-      { name: 'My Disclosures', href: '/student/disclosures', icon: FileText, badge: 2 },
+      { name: 'My Disclosures', href: '/student/disclosures', icon: FileText },
       { name: 'Create Disclosure', href: '/student/create', icon: PlusCircle },
       { name: 'Inventor Management', href: '/student/inventors', icon: Users },
       { name: 'Consent Status', href: '/student/consent', icon: CheckSquare },
@@ -216,7 +163,7 @@ export function PortalShell({
     ],
     Faculty: [
       { name: 'Dashboard', href: '/faculty/dashboard', icon: Layers },
-      { name: 'Research Disclosures', href: '/faculty/disclosures', icon: BookOpen, badge: 3 },
+      { name: 'Research Disclosures', href: '/faculty/disclosures', icon: BookOpen },
       { name: 'Patent Tracking', href: '/faculty/tracking', icon: Clock },
       { name: 'Create Disclosure', href: '/faculty/create', icon: PlusCircle },
       { name: 'Manage Drafts', href: '/faculty/drafts', icon: FileText },
@@ -232,8 +179,8 @@ export function PortalShell({
     ],
     Reviewer: [
       { name: 'Dashboard', href: '/reviewer/dashboard', icon: Layers },
-      { name: 'Assigned Disclosures', href: '/reviewer/assigned', icon: FileText, badge: 2 },
-      { name: 'Pending Reviews', href: '/reviewer/pending', icon: Clock, badge: 1 },
+      { name: 'Assigned Disclosures', href: '/reviewer/assigned', icon: FileText },
+      { name: 'Pending Reviews', href: '/reviewer/pending', icon: Clock },
       { name: 'Document Viewer', href: '/reviewer/documents', icon: Eye },
       { name: 'Technical Evaluation', href: '/reviewer/evaluation', icon: Award },
       { name: 'Review Comments', href: '/reviewer/comments', icon: HelpCircle },
@@ -275,7 +222,23 @@ export function PortalShell({
     ]
   };
 
+
   const navItems = navigationConfig[role];
+
+  // Close the mobile drawer with Escape and lock page scroll while it is open.
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileMenuOpen]);
 
   const renderNavItems = (onNavigate?: () => void) => {
     let lastSection: string | undefined;
@@ -292,7 +255,7 @@ export function PortalShell({
       return (
         <React.Fragment key={item.name}>
           {showSectionHeader && (
-            <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-3 pt-3 pb-1 first:pt-0">
+            <p className="px-4 pb-1 pt-4 text-[10px] font-black uppercase tracking-widest text-gray-400 first:pt-0">
               {item.section}
             </p>
           )}
@@ -300,14 +263,14 @@ export function PortalShell({
             <span
               aria-disabled="true"
               title={`${item.name} — Coming soon`}
-              className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-gray-400 cursor-not-allowed select-none"
+              className="flex cursor-not-allowed select-none items-center justify-between rounded-xl px-4 py-3 text-xs font-bold tracking-wide text-gray-400"
             >
-              <div className="flex items-center gap-2.5">
-                <Icon className="w-4 h-4 text-gray-300" />
+              <div className="flex items-center gap-3">
+                <Icon className="h-4 w-4 text-gray-300" />
                 <span>{item.name}</span>
               </div>
               {item.badge !== undefined && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-gray-100 text-gray-400">
+                <span className="rounded-full bg-canvas-sand px-1.5 py-0.5 text-[10px] font-bold text-gray-400">
                   {item.badge}
                 </span>
               )}
@@ -317,22 +280,20 @@ export function PortalShell({
               href={item.href}
               onClick={onNavigate}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              className={`flex items-center justify-between rounded-xl px-4 py-3 text-xs font-bold tracking-wide transition focus:outline-none focus:ring-2 focus:ring-brand/40 ${
                 isActive
-                  ? theme.activeBg
-                  : `text-gray-700 ${theme.hoverBg}`
+                  ? 'bg-brand text-white shadow-md'
+                  : 'text-gray-700 hover:bg-[#eae6db] hover:text-brand'
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-gray-500'}`} />
+              <div className="flex items-center gap-3">
+                <Icon className={`h-4 w-4 ${isActive ? 'text-white' : 'text-gray-500'}`} />
                 <span>{item.name}</span>
               </div>
               {item.badge !== undefined && (
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${
-                    isActive
-                      ? 'bg-white/20 text-white'
-                      : 'bg-gray-100 text-gray-600'
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                    isActive ? 'bg-white/20 text-white' : 'bg-canvas-sand text-gray-600'
                   }`}
                 >
                   {item.badge}
@@ -346,72 +307,68 @@ export function PortalShell({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col antialiased">
-      {/* Top Main Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm">
-        <div className="px-4 sm:px-6 lg:px-8 flex items-center justify-between h-16">
-          {/* Left: Mobile Toggle & Brand */}
+    <div className="flex min-h-screen flex-col bg-canvas antialiased">
+      {/* Top bar: brand, portal label, status, notifications, identity */}
+      <header className="sticky top-0 z-40 border-b border-canvas-line bg-white/95 backdrop-blur">
+        <div className="flex h-16 items-center justify-between px-4 sm:px-6 lg:h-20 lg:px-10">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
-              className="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="rounded-lg p-2 text-gray-600 hover:bg-canvas-sand focus:outline-none focus:ring-2 focus:ring-brand/40 lg:hidden"
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
 
-            <Link href="/" className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-700 to-indigo-900 text-white font-bold flex items-center justify-center text-base shadow-sm">
-                PU
-              </div>
-              <div className="hidden sm:block">
-                <span className="font-extrabold text-gray-900 tracking-tight text-base block leading-none">
-                  Parul University
-                </span>
-                <span className="text-[11px] font-semibold text-gray-500 uppercase tracking-wider block mt-0.5">
-                  IPR & Patent Cell
-                </span>
-              </div>
+            <Link href="/" className="flex items-center gap-3" aria-label="Parul University IPR Cell home">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/parul-logo.png" alt="Parul University" className="h-8 w-auto sm:h-10" />
+              <span className="hidden border-l border-canvas-lineStrong pl-3 sm:block">
+                <span className="block text-sm font-black uppercase leading-none tracking-widest text-brand">IPR & Patent Cell</span>
+              </span>
             </Link>
 
-            <div className="hidden md:flex items-center ml-4 pl-4 border-l border-gray-200">
-              <span className={`px-2.5 py-1 text-xs font-bold rounded-full ${theme.badgeBg} ${theme.badgeText}`}>
-                {theme.portalLabel}
-              </span>
-            </div>
+            <span className="ml-1 hidden rounded-full border border-canvas-line bg-canvas px-3 py-1 text-xs font-bold text-gray-700 md:inline-block">
+              {portalLabel}
+            </span>
           </div>
 
-          {/* Right: Connection Indicator, Profile, Logout */}
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3">
             {isBackendConnected && (
-              <div className="hidden sm:flex items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  Backend Connected
-                </span>
-              </div>
+              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 sm:inline-flex">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                Backend Connected
+              </span>
             )}
 
             {logoutError && (
-              <span role="alert" className="text-xs text-rose-600 font-medium" data-testid="logout-error">
+              <span role="alert" className="text-xs font-medium text-rose-600" data-testid="logout-error">
                 {logoutError}
               </span>
             )}
 
+            {supportHref && (
+              <Link
+                href={supportHref}
+                title="Help & Support"
+                aria-label="Help and support"
+                className="hidden rounded-full p-2 text-gray-500 hover:bg-canvas-sand hover:text-brand sm:inline-flex"
+              >
+                <HelpCircle className="h-5 w-5" />
+              </Link>
+            )}
+
             <NotificationBell role={role} enabled={Boolean(isBackendConnected)} />
 
-            {/* User Profile Capsule */}
-            <div className="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-gray-200">
-              <div className="w-8 h-8 rounded-full bg-gray-900 text-white font-bold flex items-center justify-center text-xs shadow-sm">
+            <div className="flex items-center gap-2.5 border-l border-canvas-line pl-2 sm:pl-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-900 text-xs font-bold text-white shadow-sm lg:h-10 lg:w-10">
                 {avatarInitials}
               </div>
-              <div className="hidden xl:block text-left">
-                <p className="text-xs font-bold text-gray-900 leading-tight">{displayName}</p>
-                {displayEmail && (
-                  <p className="text-[10px] text-gray-500 leading-tight">{displayEmail}</p>
-                )}
+              <div className="hidden text-left xl:block">
+                <p className="text-xs font-black uppercase leading-tight tracking-wide text-gray-900">{displayName}</p>
+                {displayEmail && <p className="text-[10px] leading-tight text-gray-500">{displayEmail}</p>}
               </div>
               <button
                 type="button"
@@ -420,99 +377,78 @@ export function PortalShell({
                 title="Logout"
                 aria-label="Logout"
                 data-testid="shell-logout-button"
-                className="text-gray-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-gray-100 transition disabled:opacity-50"
+                className="rounded-lg p-1.5 text-gray-400 transition hover:bg-canvas-sand hover:text-brand disabled:opacity-50"
               >
-                <LogOut className="w-4 h-4" />
+                <LogOut className="h-4 w-4" />
               </button>
             </div>
           </div>
         </div>
       </header>
 
-      {/* Main Container with Sidebar + Content */}
-      <div className="flex-1 flex max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 gap-6">
-        {/* Desktop Sidebar Navigation */}
-        <aside className="hidden lg:block w-64 shrink-0">
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sticky top-24 space-y-6">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 px-3 mb-2">
-                {role.toUpperCase()} WORKSPACE
-              </p>
-              <nav aria-label={`${role} navigation`} className="space-y-1">
-                {renderNavItems()}
-              </nav>
-            </div>
-
-            {/* Quick Links Footer */}
-            <div className="pt-4 border-t border-gray-100">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 px-3 mb-2">
-                Institutional Portals
-              </p>
-              <div className="space-y-1">
-                <Link
-                  href="/dashboard"
-                  className="flex items-center justify-between px-3 py-1.5 text-xs text-gray-600 hover:text-blue-600 hover:bg-gray-50 rounded-lg transition"
-                >
-                  <span>Student Live Dashboard</span>
-                  <ExternalLink className="w-3 h-3 text-gray-400" />
-                </Link>
-                <Link
-                  href="/unauthorized"
-                  className="flex items-center justify-between px-3 py-1.5 text-xs text-gray-600 hover:text-rose-600 hover:bg-gray-50 rounded-lg transition"
-                >
-                  <span>Security Guard (403)</span>
-                  <Shield className="w-3 h-3 text-gray-400" />
-                </Link>
-              </div>
-            </div>
+      <div className="flex flex-1">
+        {/* Persistent sidebar from lg up */}
+        <aside className="hidden w-64 shrink-0 border-r border-canvas-line bg-white lg:block">
+          <div className="sticky top-20 max-h-[calc(100vh-5rem)] overflow-y-auto p-4">
+            <p className="eyebrow mb-3 px-4">{role.toUpperCase()} WORKSPACE</p>
+            <nav aria-label={`${role} navigation`} className="space-y-1">
+              {renderNavItems()}
+            </nav>
           </div>
         </aside>
 
-        {/* Mobile Sidebar Modal */}
+        {/* Mobile / tablet drawer */}
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden bg-black/40 backdrop-blur-sm flex">
-            <div className="w-72 bg-white h-full p-4 overflow-y-auto space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                <span className="font-bold text-sm text-gray-900">{theme.portalLabel}</span>
+          <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+            <div className="h-full w-72 max-w-[85vw] space-y-4 overflow-y-auto bg-white p-4 shadow-pop">
+              <div className="flex items-center justify-between border-b border-canvas-line pb-3">
+                <span className="text-sm font-black text-gray-900">{portalLabel}</span>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close navigation menu"
-                  className="p-1 text-gray-400 hover:text-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="rounded-lg p-1 text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand/40"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
               <nav aria-label={`${role} mobile navigation`} className="space-y-1">
                 {renderNavItems(() => setMobileMenuOpen(false))}
               </nav>
             </div>
+            <button
+              type="button"
+              aria-label="Close navigation menu"
+              tabIndex={-1}
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex-1 bg-black/40"
+            />
           </div>
         )}
 
-        {/* Center Main Work Content */}
-        <main className="flex-1 min-w-0 space-y-6">
-          {/* Page Sub-Header */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">
-                  {title}
-                </h1>
-                {!isBackendConnected && (
-                  <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full border border-amber-200">
-                    UI Preview
-                  </span>
-                )}
+        {/* Content column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div className="min-w-0">
+                <p className="eyebrow mb-1">{portalLabel}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">{title}</h1>
+                  {!isBackendConnected && (
+                    <span className="rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                      UI Preview
+                    </span>
+                  )}
+                </div>
+                {subtitle && <p className="mt-1 text-sm text-gray-600">{subtitle}</p>}
               </div>
-              {subtitle && <p className="text-xs sm:text-sm text-gray-500 mt-1">{subtitle}</p>}
+              {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
             </div>
-            {actions && <div className="flex items-center gap-3 shrink-0">{actions}</div>}
-          </div>
 
-          {/* Body Content */}
-          <div className="space-y-6">{children}</div>
-        </main>
+            <div className="min-w-0 space-y-6">{children}</div>
+          </main>
+          <AppFooter />
+        </div>
       </div>
     </div>
   );

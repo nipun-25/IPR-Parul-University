@@ -29,16 +29,16 @@ export function ProfileView({ role }: { role: ProfileRole }) {
       {session.status === 'loading' && <p className="text-xs text-gray-500" data-testid="profile-loading">Loading…</p>}
       {user && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
-          <section className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 text-center space-y-2" data-testid="profile-card">
-            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-blue-700 to-indigo-900 text-white font-bold flex items-center justify-center text-2xl mx-auto shadow-md">{initials || <User className="w-8 h-8" />}</div>
+          <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 text-center space-y-2" data-testid="profile-card">
+            <div className="w-20 h-20 rounded-full bg-gradient-to-br from-brand to-brand-deeper text-white font-bold flex items-center justify-center text-2xl mx-auto shadow-md">{initials || <User className="w-8 h-8" />}</div>
             <h2 className="text-lg font-bold text-gray-900" data-testid="profile-name">{user.fullName}</h2>
             <div className="flex flex-wrap justify-center gap-1.5">
-              {user.activeRoles.map((r) => <span key={r} className="px-3 py-1 bg-blue-100 text-blue-800 font-semibold rounded-full" data-testid="profile-role">{r}</span>)}
+              {user.activeRoles.map((r) => <span key={r} className="px-3 py-1 bg-primary-100 text-primary-800 font-semibold rounded-full" data-testid="profile-role">{r}</span>)}
             </div>
           </section>
 
           <section className="lg:col-span-2 space-y-6">
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-3" data-testid="profile-details">
+            <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3" data-testid="profile-details">
               <h3 className="text-base font-bold text-gray-900">Account details</h3>
               <dl className="space-y-3">
                 <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-gray-400" /><dt className="w-28 text-gray-500">E-mail</dt><dd className="font-semibold text-gray-900" data-testid="profile-email">{user.email}</dd></div>
@@ -50,10 +50,10 @@ export function ProfileView({ role }: { role: ProfileRole }) {
               <p className="text-gray-500">Name and e-mail are part of your account. Ask an Administrator if either needs correcting.</p>
             </div>
 
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-3" data-testid="profile-security">
+            <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3" data-testid="profile-security">
               <h3 className="text-base font-bold text-gray-900 flex items-center gap-2"><Shield className="w-4 h-4 text-emerald-600" />Password</h3>
               <p className="text-gray-600">Passwords are stored hashed (Argon2id) and are never shown. Change yours any time; you will need your current password.</p>
-              <Link href="/change-password" data-testid="profile-change-password" className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl"><Key className="w-3.5 h-3.5" /> Change password</Link>
+              <Link href="/change-password" data-testid="profile-change-password" className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl"><Key className="w-3.5 h-3.5" /> Change password</Link>
             </div>
           </section>
         </div>

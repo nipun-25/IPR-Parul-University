@@ -57,7 +57,7 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, onDecided }: Pr
   };
 
   return (
-    <DetailCard title="Cell Review" icon={<ClipboardCheck className="w-4 h-4 text-indigo-600" />} testId="cell-review-panel">
+    <DetailCard title="Cell Review" icon={<ClipboardCheck className="w-4 h-4 text-brand" />} testId="cell-review-panel">
       {withInventor && (
         <p className="mb-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900" data-testid="cell-review-waiting">
           Waiting for the inventor to revise and resubmit the disclosure.
@@ -106,7 +106,7 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, onDecided }: Pr
                 {choice === 'REJECTED' && 'The case is closed as Rejected. This cannot be undone.'}
               </p>
               {error && <p role="alert" data-testid="decision-error" className="text-rose-700">{error}</p>}
-              <button type="submit" disabled={busy} data-testid="decision-submit" className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-semibold rounded-xl">
+              <button type="submit" disabled={busy} data-testid="decision-submit" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">
                 {busy ? 'Saving…' : 'Confirm decision'}
               </button>
             </>

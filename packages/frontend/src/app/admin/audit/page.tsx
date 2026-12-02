@@ -91,7 +91,7 @@ export default function AdminAuditPage() {
           <input type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} data-testid="audit-filter-to" className="w-full px-3 py-2 border border-gray-300 rounded-xl" />
         </label>
         <div className="flex gap-2">
-          <button type="submit" data-testid="audit-apply" className="inline-flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl"><Search className="w-3.5 h-3.5" /> Apply</button>
+          <button type="submit" data-testid="audit-apply" className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl"><Search className="w-3.5 h-3.5" /> Apply</button>
           <button type="button" onClick={reset} data-testid="audit-reset" className="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl">Reset</button>
         </div>
       </form>
@@ -112,7 +112,7 @@ export default function AdminAuditPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left" data-testid="audit-table">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase tracking-wider text-[11px]">
+                  <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
                     <th className="px-4 py-3 font-semibold">When</th>
                     <th className="px-4 py-3 font-semibold">Who</th>
                     <th className="px-4 py-3 font-semibold">Action</th>
@@ -133,8 +133,8 @@ export default function AdminAuditPage() {
                       <td className="px-4 py-3 text-gray-700">{summarizeAudit(item) || <span className="text-gray-400">—</span>}</td>
                       <td className="px-4 py-3">
                         <details>
-                          <summary className="cursor-pointer text-blue-700 font-semibold">View</summary>
-                          <pre className="mt-1 max-w-xs overflow-x-auto bg-gray-50 border border-gray-200 rounded-lg p-2 text-[11px] text-gray-700">{JSON.stringify(item.details, null, 2)}</pre>
+                          <summary className="cursor-pointer text-brand font-semibold">View</summary>
+                          <pre className="mt-1 max-w-xs overflow-x-auto bg-gray-50 border border-canvas-line rounded-lg p-2 text-[11px] text-gray-700">{JSON.stringify(item.details, null, 2)}</pre>
                         </details>
                       </td>
                     </tr>
