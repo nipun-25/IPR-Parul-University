@@ -24,6 +24,17 @@ const ALLOWED_MIME_TYPES = new Set([
   'application/octet-stream'
 ]);
 
+/** Prototype demonstration videos: accepted for disclosure attachments only (never for stage chat). */
+const VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.mov']);
+const VIDEO_MIME_TYPES = new Set(['video/mp4', 'video/webm', 'video/quicktime']);
+
+/** The first bytes must match the extension; the declared name and Content-Type are not trusted for video. */
+export function videoBytesMatchExtension(buf: Buffer, ext: string): boolean {
+  if (ext === '.webm') return buf.length > 4 && buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+  // MP4 and QuickTime files start with a size field followed by the "ftyp" box.
+  return buf.length > 12 && buf.subarray(4, 8).toString('latin1') === 'ftyp';
+}
+
 export function uploadAttachmentContentHandler(
   dbPool?: Pool,
   quarantineStorage?: IQuarantineStorageAdapter,
@@ -204,22 +215,32 @@ export function uploadAttachmentContentHandler(
 
       // Verify File Extension & MIME Type
       const ext = path.extname(record.fileName).toLowerCase();
-      if (!ALLOWED_EXTENSIONS.has(ext)) {
+      const videoAllowed = variant === 'disclosure';
+      if (!ALLOWED_EXTENSIONS.has(ext) && !(videoAllowed && VIDEO_EXTENSIONS.has(ext))) {
         throw new AppError({
           statusCode: 415,
           code: 'UNSUPPORTED_MEDIA_TYPE',
           title: 'Unsupported File Extension',
-          detail: `File extension "${ext}" is not permitted. Permitted extensions: .pdf, .png, .jpg, .jpeg, .zip`
+          detail: `File extension "${ext}" is not permitted. Permitted extensions: .pdf, .png, .jpg, .jpeg, .zip${videoAllowed ? ', .mp4, .webm, .mov' : ''}`
         });
       }
 
       const contentTypeHeader = (req.headers['content-type'] || '').split(';')[0]?.trim().toLowerCase();
-      if (contentTypeHeader && !ALLOWED_MIME_TYPES.has(contentTypeHeader)) {
+      if (contentTypeHeader && !ALLOWED_MIME_TYPES.has(contentTypeHeader) && !(videoAllowed && VIDEO_MIME_TYPES.has(contentTypeHeader))) {
         throw new AppError({
           statusCode: 415,
           code: 'UNSUPPORTED_MEDIA_TYPE',
           title: 'Unsupported Media Type',
-          detail: `Content-Type "${contentTypeHeader}" is not allowed. Permitted MIME types: PDF, PNG, JPEG, ZIP`
+          detail: `Content-Type "${contentTypeHeader}" is not allowed. Permitted MIME types: PDF, PNG, JPEG, ZIP${videoAllowed ? ', MP4, WebM, QuickTime video' : ''}`
+        });
+      }
+
+      if (VIDEO_EXTENSIONS.has(ext) && !videoBytesMatchExtension(fileBuffer, ext)) {
+        throw new AppError({
+          statusCode: 415,
+          code: 'UNSUPPORTED_MEDIA_TYPE',
+          title: 'File Is Not A Video',
+          detail: `The content of "${record.fileName}" does not look like a ${ext.slice(1).toUpperCase()} video, so it was not accepted.`
         });
       }
 

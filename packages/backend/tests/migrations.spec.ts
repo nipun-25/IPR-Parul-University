@@ -34,7 +34,8 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '026_calendar_events.sql',
     '027_support.sql',
     '028_library.sql',
-    '029_stage_reminders.sql'
+    '029_stage_reminders.sql',
+    '030_withdraw_delete_disclosure.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {
@@ -853,6 +854,31 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     expect(content).toMatch(/REVOKE ALL ON FUNCTION public\.queue_stage_reminders_v1\(\) FROM PUBLIC;/);
     expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.queue_stage_reminders_v1\(\) TO ipr_worker;/);
     expect(content).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.queue_stage_reminders_v1\(\) TO ipr_app/);
+  });
+
+  it('030_withdraw_delete_disclosure.sql: both gateways check the primary inventor, only unsubmitted drafts are deleted, withdrawal ends at ABANDONED and stops before acceptance', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '030_withdraw_delete_disclosure.sql'), 'utf-8');
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_DELETE_DRAFT')");
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_WITHDRAW_DISCLOSURE')");
+    expect(content.match(/verify_actor_any_role_context\(v_actor_id, ARRAY\['Student', 'Faculty'\]\)/g)).toHaveLength(2);
+    expect(content.match(/v_d\.primary_inventor_id <> v_actor_id/g)).toHaveLength(2);
+    // Delete: DRAFT only, never once a tracking number or a case exists.
+    expect(content).toContain("v_d.status <> 'DRAFT'");
+    expect(content).toContain('v_d.tracking_number IS NOT NULL OR EXISTS (SELECT 1 FROM public.patent_applications');
+    // The privilege added for it is exactly DELETE on the four tables the draft owns.
+    expect(content).toContain('GRANT DELETE ON TABLE public.disclosures, public.attachments, public.attachment_scan_tokens, public.inventor_consents TO ipr_definer;');
+    expect(content.match(/GRANT DELETE/g)).toHaveLength(1);
+    // Withdraw: only before Cell Review accepted, the case ends at the existing ABANDONED stage, the record stays.
+    expect(content).toContain("v_app.current_stage <> 'CELL_REVIEW'");
+    expect(content).toContain("apply_patent_stage_v1(v_app.id, v_actor_id, 'ABANDONED', v_note)");
+    expect(content).toContain("SET status = 'WITHDRAWN'");
+    expect(content).toContain("CHECK (status IN ('DRAFT', 'SUBMITTED', 'REJECTED', 'APPROVED', 'WITHDRAWN'))");
+    for (const sig of ['delete_draft_disclosure_v1\\(JSONB, UUID\\)', 'withdraw_disclosure_v1\\(JSONB, UUID, TEXT\\)']) {
+      expect(content).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${sig} FROM PUBLIC;`));
+      expect(content).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${sig} TO ipr_app;`));
+    }
+    expect(content).toContain("'DRAFT_DELETED'");
+    expect(content).toContain("'DISCLOSURE_WITHDRAWN'");
   });
 
   it('should ensure function signature arguments in ALTER and GRANT statements do not contain type modifiers', () => {

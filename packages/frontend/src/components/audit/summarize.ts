@@ -31,6 +31,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   LIBRARY_DOCUMENT_SAVED: 'Library document saved',
   LIBRARY_FILE_SET: 'Library file uploaded',
   LIBRARY_DOCUMENT_DELETED: 'Library document deleted',
+  DRAFT_DELETED: 'Draft deleted',
+  DISCLOSURE_WITHDRAWN: 'Disclosure withdrawn by the inventor',
   DISCLOSURE_RESUBMITTED: 'Revised disclosure resubmitted',
   HEARING_DATE_SET: 'Hearing date set'
 };
@@ -78,6 +80,10 @@ export function summarizeAudit(item: Pick<AuditLogItemDto, 'action' | 'details'>
       return [text(d.title), text(d.file_name)].filter(Boolean).join(' · ');
     case 'LIBRARY_DOCUMENT_DELETED':
       return text(d.title);
+    case 'DRAFT_DELETED':
+      return text(d.title);
+    case 'DISCLOSURE_WITHDRAWN':
+      return [text(d.tracking_number), text(d.title), text(d.reason) ? `Reason: ${text(d.reason)}` : ''].filter(Boolean).join(' · ');
     case 'FAQ_SAVED':
       return [text(d.question), d.is_active === false ? 'Hidden' : ''].filter(Boolean).join(' · ');
     case 'DOSSIER_DOWNLOADED':

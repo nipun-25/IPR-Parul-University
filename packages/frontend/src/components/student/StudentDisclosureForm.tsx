@@ -8,6 +8,8 @@ import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, FileTex
 import { PortalShell } from '../layout/PortalShell';
 import {
   DOCUMENT_ACCEPT,
+  MOU_CATEGORY,
+  PROTOTYPE_ACCEPT,
   PROTOTYPE_CATEGORY,
   SIGNATURE_ACCEPT,
   SIGNATURE_CATEGORY,
@@ -183,7 +185,15 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
     update('inventors', form.inventors.filter((_, j) => j !== index));
   };
 
-  const categoryFor = (t: PendingTarget) => (t.kind === 'document' ? t.category : t.kind === 'prototype' ? PROTOTYPE_CATEGORY : SIGNATURE_CATEGORY);
+  const categoryFor = (t: PendingTarget) => (t.kind === 'document' ? t.category : t.kind === 'prototype' ? PROTOTYPE_CATEGORY : t.kind === 'mou' ? MOU_CATEGORY : SIGNATURE_CATEGORY);
+
+  /** Answering No removes the institute name and its MOU proof (queued or already uploaded). */
+  const chooseNoCollaboration = () => {
+    setPending((old) => old.filter((p) => p.target.kind !== 'mou'));
+    setForm((old) => ({ ...old, collaboratingInstitute: 'no', collaboratingInstituteName: '' }));
+    const proof = form.mouProof;
+    if (proof) void removeUploaded(proof, (f) => ({ ...f, mouProof: null }));
+  };
 
   const send = async (url: string, method: 'POST' | 'PATCH', body: unknown) => {
     const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) }, credentials: 'include', body: JSON.stringify(body) });
@@ -224,6 +234,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
         try {
           const uploaded = await uploadAttachment(p.file, id, categoryFor(p.target), csrf);
           const previous = p.target.kind === 'prototype' ? working.prototype
+            : p.target.kind === 'mou' ? working.mouProof
             : p.target.kind === 'signature' ? working.inventors.find((inv) => p.target.kind === 'signature' && inv.id === p.target.inventorId)?.signature ?? null
             : null;
           working = applyUpload(working, p.target, uploaded);
@@ -270,7 +281,8 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
   const fieldErrorCount = Object.keys(errors).length;
   const pendingDocs = pendingFor((t) => t.kind === 'document');
   const pendingPrototype = pendingFor((t) => t.kind === 'prototype')[0];
-  const totalFiles = form.documents.length + pendingDocs.length + (form.prototype || pendingPrototype ? 1 : 0);
+  const pendingMou = pendingFor((t) => t.kind === 'mou')[0];
+  const totalFiles = form.documents.length + pendingDocs.length + (form.prototype || pendingPrototype ? 1 : 0) + (form.mouProof || pendingMou ? 1 : 0);
 
   if (loading) {
     return <PortalShell role={portalRole} currentPath={`/${rolePath}/create`} title="Edit Disclosure Draft" subtitle="Loading your saved draft"><div className="mx-auto max-w-5xl rounded-2xl border border-gray-200 bg-white p-8 text-sm text-gray-600">Loading draft…</div></PortalShell>;
@@ -313,6 +325,10 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
               ? <input className={inputClass} value={inv.institute} onChange={(e) => updateInventor(i, 'institute', e.target.value)} />
               : <InstituteSelect className={inputClass} value={inv.institute} onChange={(name) => updateInventor(i, 'institute', name)} state={institutes.state} onRetry={institutes.reload} />}</Field>
           </div>
+          {(i === 0 || inv.type === 'internal') && <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <Field label="MIS ID"><input className={inputClass} data-testid={`inventor-${i}-misId`} maxLength={64} value={inv.misId} onChange={(e) => updateInventor(i, 'misId', e.target.value)} /></Field>
+            <Field label="Department"><input className={inputClass} data-testid={`inventor-${i}-department`} maxLength={255} value={inv.department} onChange={(e) => updateInventor(i, 'department', e.target.value)} /></Field>
+          </div>}
           <div className="mt-4 grid gap-4 md:grid-cols-3">
             <Field label="Mobile Number" required error={errors[`inventor-${i}-mobile`]}><input className={inputClass} inputMode="tel" value={inv.mobile} onChange={(e) => updateInventor(i, 'mobile', e.target.value)} /></Field>
             <Field label="Email ID" required error={errors[`inventor-${i}-email`]}><input className={inputClass} type="email" readOnly={i === 0 && Boolean(inv.portalUserId)} value={inv.email} onChange={(e) => updateInventor(i, 'email', e.target.value)} /></Field>
@@ -348,6 +364,17 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
         <Field label="Has this invention been disclosed in the public domain?" required error={errors.publicDisclosure}><div className="grid grid-cols-2 gap-2"><Choice label="Yes" active={form.publicDisclosure === 'yes'} onClick={() => update('publicDisclosure', 'yes')} /><Choice label="No" active={form.publicDisclosure === 'no'} onClick={() => update('publicDisclosure', 'no')} /></div></Field>
         {form.publicDisclosure === 'yes' && <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-4"><Field label="Public disclosure URL" required error={errors.publicLinks}><div className="space-y-2">{form.publicLinks.map((link, i) => <div className="flex gap-2" key={i}><input className={inputClass} type="url" value={link} onChange={(e) => update('publicLinks', form.publicLinks.map((x, j) => (j === i ? e.target.value : x)))} />{i > 0 && <button type="button" className="px-2 text-rose-600" onClick={() => update('publicLinks', form.publicLinks.filter((_, j) => j !== i))}><X className="h-4 w-4" /></button>}</div>)}<button type="button" className="text-xs font-semibold text-blue-700" onClick={() => update('publicLinks', [...form.publicLinks, ''])}>+ Add More Links</button></div></Field></div>}
         <Field label="Objective of this Invention" required error={errors.objective}><textarea className={inputClass} rows={4} value={form.objective} onChange={(e) => update('objective', e.target.value)} /></Field>
+        <Field label="Problem Addressed by this Invention" required error={errors.problemAddressed}><textarea className={inputClass} rows={4} data-testid="problem-addressed" value={form.problemAddressed} onChange={(e) => update('problemAddressed', e.target.value)} /></Field>
+        <Field label="Research Gap" required error={errors.researchGap}><textarea className={inputClass} rows={4} data-testid="research-gap" value={form.researchGap} onChange={(e) => update('researchGap', e.target.value)} /></Field>
+        <Field label="Is a collaborating institute involved in this project?" required error={errors.collaboratingInstitute}><div className="grid grid-cols-2 gap-2"><Choice label="Yes" active={form.collaboratingInstitute === 'yes'} onClick={() => update('collaboratingInstitute', 'yes')} /><Choice label="No" active={form.collaboratingInstitute === 'no'} onClick={() => chooseNoCollaboration()} /></div></Field>
+        {form.collaboratingInstitute === 'yes' && <div className="space-y-4 rounded-xl border border-blue-100 bg-blue-50/50 p-4">
+          <Field label="Name of the collaborating institute" required error={errors.collaboratingInstituteName}><input className={inputClass} data-testid="collaborating-institute-name" maxLength={255} value={form.collaboratingInstituteName} onChange={(e) => update('collaboratingInstituteName', e.target.value)} /></Field>
+          <Field label="MOU proof (PDF, PNG, JPG or ZIP)" required error={errors.mouProof}>
+            <input className={inputClass} type="file" accept={DOCUMENT_ACCEPT} data-testid="mou-proof-file" onChange={(e) => { selectFile({ kind: 'mou' }, 'mouProof', e.target.files?.[0]); e.target.value = ''; }} />
+            {pendingMou ? <p className="mt-1.5 text-xs text-amber-700">{pendingMou.file.name} ({kb(pendingMou.file.size)}) — uploads when you save{form.mouProof ? ' (replaces the current file)' : ''}</p>
+              : form.mouProof && <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-gray-700"><FileText className="h-3.5 w-3.5 text-blue-600" />{form.mouProof.fileName}<ScanBadge status={form.mouProof.scanStatus} /><button type="button" disabled={busy} aria-label="Remove MOU proof" onClick={() => { const proof = form.mouProof; if (proof) void removeUploaded(proof, (f) => ({ ...f, mouProof: null })); }} className="text-rose-600 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /></button></p>}
+          </Field>
+        </div>}
         <Field label="Novelty (Uniqueness)" required error={errors.novelty}><textarea className={inputClass} rows={4} value={form.novelty} onChange={(e) => update('novelty', e.target.value)} /></Field>
         <Field label="Keywords" required error={errors.keywords}><textarea className={inputClass} rows={3} value={form.keywords} onChange={(e) => update('keywords', e.target.value)} /></Field>
         <Field label="TRL Level (1–9)" required error={errors.trlLevel}><select className={inputClass} value={form.trlLevel} onChange={(e) => update('trlLevel', e.target.value)}><option value="">Select TRL level</option>{Array.from({ length: 9 }, (_, i) => <option key={i + 1}>TRL {i + 1}</option>)}</select></Field>
@@ -368,7 +395,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
           </div>}
         </div>
         <Field label="Working Prototype" error={errors.prototype}>
-          <button type="button" onClick={() => fileInputs.current.prototype?.click()} className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 py-8 text-sm font-semibold text-gray-700 hover:border-blue-400"><Upload className="mb-2 h-5 w-5" />Click to upload prototype evidence<span className="mt-1 text-xs font-normal text-gray-500">PDF, PNG, JPG or ZIP · maximum 25 MB. Video files are not yet accepted by the upload service.</span><input ref={(el) => { fileInputs.current.prototype = el; }} hidden type="file" accept={DOCUMENT_ACCEPT} onChange={(e) => { selectFile({ kind: 'prototype' }, 'prototype', e.target.files?.[0]); e.target.value = ''; }} /></button>
+          <button type="button" onClick={() => fileInputs.current.prototype?.click()} className="flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 py-8 text-sm font-semibold text-gray-700 hover:border-blue-400"><Upload className="mb-2 h-5 w-5" />Click to upload a prototype video or other prototype evidence<span className="mt-1 text-xs font-normal text-gray-500">MP4, WebM or MOV video, or PDF, PNG, JPG or ZIP · maximum 25 MB. For a longer video, compress it first.</span><input ref={(el) => { fileInputs.current.prototype = el; }} hidden type="file" accept={PROTOTYPE_ACCEPT} data-testid="prototype-file" onChange={(e) => { selectFile({ kind: 'prototype' }, 'prototype', e.target.files?.[0]); e.target.value = ''; }} /></button>
           {pendingPrototype ? <p className="mt-2 flex items-center gap-2 text-xs text-amber-700">{pendingPrototype.file.name} ({kb(pendingPrototype.file.size)}) — uploads when you save<button type="button" aria-label="Remove queued prototype" onClick={() => setPending((old) => old.filter((x) => x.key !== pendingPrototype.key))} className="text-rose-600"><X className="h-3.5 w-3.5" /></button></p>
             : form.prototype && <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-700">{form.prototype.fileName} ({kb(form.prototype.fileSizeBytes)})<ScanBadge status={form.prototype.scanStatus} /><button type="button" disabled={busy} aria-label="Remove prototype" onClick={() => { const proto = form.prototype; if (proto) void removeUploaded(proto, (f) => ({ ...f, prototype: null })); }} className="text-rose-600 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /></button></p>}
         </Field>
@@ -378,8 +405,8 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
 
       {step === 4 && <div className="space-y-5">
         <div className="rounded-2xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">Review every section carefully. Use Modify to return to a step; your entries remain in this form.</div>
-        <Section title="A. Inventor Details" onModify={() => setStep(1)}><div className="space-y-3">{form.inventors.map((inv, i) => <p className="text-sm text-gray-800" key={inv.id}><b>{i === 0 ? 'Primary inventor' : `Inventor ${i + 1}`}:</b> {fullName(inv)} · {i === 0 ? 'internal' : inv.type} · {inv.email} · {inv.mobile}{portalRole === 'Student' && inv.enrollmentNumber && ` · Enrollment ${inv.enrollmentNumber}`}{inv.institute && ` · ${inv.institute}`}</p>)}</div></Section>
-        <Section title="B. Invention Details" onModify={() => setStep(2)}><div className="grid gap-3 text-sm md:grid-cols-2"><p><b>Title:</b> {form.title}</p><p><b>Mode:</b> {form.modeOfFiling}</p><p><b>Source:</b> {form.sourceOfInvention}</p><p><b>Related to:</b> {form.inventionRelatedTo}</p><p><b>TRL:</b> {form.trlLevel}</p><p><b>Public disclosure:</b> {form.publicDisclosure}</p></div>{form.publicDisclosure === 'yes' && <p className="mt-3 text-sm"><b>URLs:</b> {form.publicLinks.filter(Boolean).join(', ')}</p>}</Section>
+        <Section title="A. Inventor Details" onModify={() => setStep(1)}><div className="space-y-3">{form.inventors.map((inv, i) => <p className="text-sm text-gray-800" key={inv.id}><b>{i === 0 ? 'Primary inventor' : `Inventor ${i + 1}`}:</b> {fullName(inv)} · {i === 0 ? 'internal' : inv.type} · {inv.email} · {inv.mobile}{portalRole === 'Student' && inv.enrollmentNumber && ` · Enrollment ${inv.enrollmentNumber}`}{inv.institute && ` · ${inv.institute}`}{inv.misId && ` · MIS ${inv.misId}`}{inv.department && ` · ${inv.department}`}</p>)}</div></Section>
+        <Section title="B. Invention Details" onModify={() => setStep(2)}><div className="grid gap-3 text-sm md:grid-cols-2"><p><b>Title:</b> {form.title}</p><p><b>Mode:</b> {form.modeOfFiling}</p><p><b>Source:</b> {form.sourceOfInvention}</p><p><b>Related to:</b> {form.inventionRelatedTo}</p><p><b>TRL:</b> {form.trlLevel}</p><p><b>Public disclosure:</b> {form.publicDisclosure}</p><p><b>Collaborating institute:</b> {form.collaboratingInstitute === 'yes' ? `Yes — ${form.collaboratingInstituteName}` : form.collaboratingInstitute}</p></div><p className="mt-3 whitespace-pre-wrap text-sm"><b>Problem addressed:</b> {form.problemAddressed}</p><p className="mt-3 whitespace-pre-wrap text-sm"><b>Research gap:</b> {form.researchGap}</p>{form.publicDisclosure === 'yes' && <p className="mt-3 text-sm"><b>URLs:</b> {form.publicLinks.filter(Boolean).join(', ')}</p>}</Section>
         <Section title="C. Detailed Project Description" onModify={() => setStep(3)}><p className="whitespace-pre-wrap text-sm"><b>Background:</b> {form.background}</p><p className="mt-3 whitespace-pre-wrap text-sm"><b>Results:</b> {form.results}</p><p className="mt-3 whitespace-pre-wrap text-sm"><b>Prior art:</b> {Object.entries(form.priorArt).map(([k, v]) => `${k}: ${v}`).join('\n') || 'None selected'}</p></Section>
         <Section title="D. Supporting Documents and Prototype" onModify={() => setStep(3)}><p className="text-sm text-gray-700">{totalFiles} file(s) attached{pending.length > 0 && `, ${pending.length} of which will upload when you submit`}.</p></Section>
         <Section title="E. Public Disclosure and Royalty Information" onModify={() => setStep(2)}><p className="text-sm text-gray-700">Public disclosure: <b>{form.publicDisclosure}</b>. Royalty required: <b>{form.royaltyUsed}</b>{form.royaltyUsed === 'yes' && form.royaltyDetails && ` — ${form.royaltyDetails}`}</p></Section>

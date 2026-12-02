@@ -42,7 +42,9 @@ export const OPERATION_SCOPES = [
   'OP_SEND_SUPPORT_MESSAGE',
   'OP_MANAGE_SUPPORT',
   'OP_VIEW_LIBRARY',
-  'OP_MANAGE_LIBRARY'
+  'OP_MANAGE_LIBRARY',
+  'OP_DELETE_DRAFT',
+  'OP_WITHDRAW_DISCLOSURE'
 ] as const;
 
 export type OperationScope = (typeof OPERATION_SCOPES)[number];
@@ -306,6 +308,18 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
     permittedMethods: ['POST', 'DELETE'],
     permittedRoles: ['Administrator'],
     description: 'Add, publish, upload files for and delete resources and policy documents'
+  },
+  OP_DELETE_DRAFT: {
+    scope: 'OP_DELETE_DRAFT',
+    permittedMethods: ['DELETE'],
+    permittedRoles: ['Student', 'Faculty'],
+    description: 'Delete a draft that was never submitted, with its uploaded files'
+  },
+  OP_WITHDRAW_DISCLOSURE: {
+    scope: 'OP_WITHDRAW_DISCLOSURE',
+    permittedMethods: ['POST'],
+    permittedRoles: ['Student', 'Faculty'],
+    description: 'Withdraw a submitted disclosure before the IPR Cell has accepted it'
   }
 };
 

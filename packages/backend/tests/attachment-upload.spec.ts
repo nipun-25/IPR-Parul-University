@@ -11,6 +11,7 @@ import {
   OperationScope
 } from '@ipr/shared';
 import { createApp } from '../src/app.js';
+import { videoBytesMatchExtension } from '../src/controllers/attachment-upload.controller.js';
 import { BackendEnv } from '../src/config/env.config.js';
 import { AntivirusScannerService, EICAR_SIGNATURE } from '../src/services/scanner.service.js';
 import { TestSignatureEngine } from '../src/services/antivirus/test-signature-engine.js';
@@ -70,14 +71,17 @@ describe('Stage 2G.2 — Attachment Upload & Quarantine Pipeline Endpoints', () 
     actorId?: string;
     roles?: string[];
     contentType?: string;
+    /** Defaults to the disclosure upload; the stage-chat upload passes its own path and scope. */
+    basePath?: string;
+    scope?: OperationScope;
   }) {
     const timestamp = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const nonce = 'up_nonce_' + Math.random().toString(36).substring(2) + Date.now();
     const actorId = params.actorId || primaryInventorId;
     const roles = params.roles || ['Student'];
     const bodyHash = computeSha256(params.bodyBuffer);
-    const canonicalPath = `/api/v1/attachments/${params.attachmentId}/upload`;
-    const scope: OperationScope = 'OP_UPLOAD_ATTACHMENT';
+    const canonicalPath = `/api/v1/${params.basePath ?? 'attachments'}/${params.attachmentId}/upload`;
+    const scope: OperationScope = params.scope ?? 'OP_UPLOAD_ATTACHMENT';
 
     const canonicalString = buildCanonicalAssertionString({
       method: 'POST',
@@ -259,6 +263,71 @@ describe('Stage 2G.2 — Attachment Upload & Quarantine Pipeline Endpoints', () 
 
       expect(res.status).toBe(415);
       expect(res.body.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+    });
+
+    describe('prototype video (feature 4)', () => {
+      const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypmp42'), Buffer.alloc(32, 1)]);
+      const MOV = Buffer.concat([Buffer.from([0, 0, 0, 20]), Buffer.from('ftypqt  '), Buffer.alloc(32, 2)]);
+      const WEBM = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(40, 3)]);
+      const registered = (content: Buffer, name: string, mime: string) => ({
+        rows: [{
+          out_attachment_id: attachmentId, out_disclosure_id: disclosureId, out_file_name: name,
+          out_file_size_bytes: String(content.length), out_mime_type: mime,
+          out_sha256_hash: crypto.createHash('sha256').update(content).digest('hex'),
+          out_storage_path: `disclosures/${name}`, out_token_id: tokenId
+        }]
+      });
+
+      it.each([
+        ['demo.mp4', 'video/mp4', MP4],
+        ['demo.mov', 'video/quicktime', MOV],
+        ['demo.webm', 'video/webm', WEBM]
+      ])('accepts a real %s, scans it and stores it', async (name, mime, content) => {
+        const headers = makeBffUploadHeaders({ attachmentId, bodyBuffer: content, contentType: mime });
+        mockPool.query.mockResolvedValueOnce(registered(content, name, mime));
+        mockScannerPool.query.mockResolvedValueOnce({ rows: [] });
+        const res = await request(app).post(`/api/v1/attachments/${attachmentId}/upload`).set(headers).send(content);
+        expect(res.status).toBe(200);
+        expect(res.body.scanStatus).toBe('CLEAN');
+        expect(await quarantineStorage.getApprovedObject(attachmentId)).not.toBeNull();
+      });
+
+      it('refuses a file named .mp4 whose bytes are not a video, before anything is stored or scanned', async () => {
+        const content = Buffer.from('this is plain text pretending to be a video, padded to be long enough');
+        const headers = makeBffUploadHeaders({ attachmentId, bodyBuffer: content, contentType: 'video/mp4' });
+        mockPool.query.mockResolvedValueOnce(registered(content, 'fake.mp4', 'video/mp4'));
+        const res = await request(app).post(`/api/v1/attachments/${attachmentId}/upload`).set(headers).send(content);
+        expect(res.status).toBe(415);
+        expect(res.body.code).toBe('UNSUPPORTED_MEDIA_TYPE');
+        expect(mockScannerPool.query).not.toHaveBeenCalled();
+        expect(await quarantineStorage.getApprovedObject(attachmentId)).toBeNull();
+      });
+
+      it('refuses a WebM name on MP4 bytes, and other video types such as .mkv', async () => {
+        const headers = makeBffUploadHeaders({ attachmentId, bodyBuffer: MP4, contentType: 'video/webm' });
+        mockPool.query.mockResolvedValueOnce(registered(MP4, 'clip.webm', 'video/webm'));
+        expect((await request(app).post(`/api/v1/attachments/${attachmentId}/upload`).set(headers).send(MP4)).status).toBe(415);
+        const mkvHeaders = makeBffUploadHeaders({ attachmentId, bodyBuffer: WEBM, contentType: 'video/x-matroska' });
+        mockPool.query.mockResolvedValueOnce(registered(WEBM, 'clip.mkv', 'video/x-matroska'));
+        expect((await request(app).post(`/api/v1/attachments/${attachmentId}/upload`).set(mkvHeaders).send(WEBM)).status).toBe(415);
+      });
+
+      it('does not accept video in the stage chat', async () => {
+        const headers = makeBffUploadHeaders({ attachmentId, bodyBuffer: MP4, contentType: 'video/mp4', basePath: 'chat-attachments', scope: 'OP_UPLOAD_CHAT_ATTACHMENT' });
+        mockPool.query.mockResolvedValueOnce(registered(MP4, 'demo.mp4', 'video/mp4'));
+        const res = await request(app).post(`/api/v1/chat-attachments/${attachmentId}/upload`).set(headers).send(MP4);
+        expect(res.status).toBe(415);
+        expect(res.body.detail).not.toContain('.webm'); // the chat's list of permitted types has no video
+      });
+
+      it('matches the file signature to the extension', () => {
+        expect(videoBytesMatchExtension(MP4, '.mp4')).toBe(true);
+        expect(videoBytesMatchExtension(MOV, '.mov')).toBe(true);
+        expect(videoBytesMatchExtension(WEBM, '.webm')).toBe(true);
+        expect(videoBytesMatchExtension(WEBM, '.mp4')).toBe(false);
+        expect(videoBytesMatchExtension(MP4, '.webm')).toBe(false);
+        expect(videoBytesMatchExtension(Buffer.from('ftyp'), '.mp4')).toBe(false);
+      });
     });
 
     it('returns 422 CHECKSUM_MISMATCH when actual byte SHA-256 does not match registered hash', async () => {

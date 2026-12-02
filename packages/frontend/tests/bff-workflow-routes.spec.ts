@@ -78,7 +78,10 @@ describe('BFF workflow routes (migration 020)', () => {
     ['GET', `/library/${ID}`, `/api/v1/library/${ID}`, 'OP_VIEW_LIBRARY'],
     ['DELETE', `/library/${ID}`, `/api/v1/library/${ID}`, 'OP_MANAGE_LIBRARY'],
     ['GET', `/library/${ID}/file`, `/api/v1/library/${ID}/file`, 'OP_VIEW_LIBRARY'],
-    ['POST', `/library/${ID}/file`, `/api/v1/library/${ID}/file`, 'OP_MANAGE_LIBRARY']
+    ['POST', `/library/${ID}/file`, `/api/v1/library/${ID}/file`, 'OP_MANAGE_LIBRARY'],
+    // Delete a draft / withdraw a pending disclosure (migration 030)
+    ['DELETE', `/drafts/${ID}`, `/api/v1/drafts/${ID}`, 'OP_DELETE_DRAFT'],
+    ['POST', `/disclosures/${ID}/withdraw`, `/api/v1/disclosures/${ID}/withdraw`, 'OP_WITHDRAW_DISCLOSURE']
   ];
 
   it.each(routes)('forwards %s %s with its own scope', async (method, path, backendPath, scope) => {

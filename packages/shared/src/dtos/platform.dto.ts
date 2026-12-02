@@ -61,7 +61,9 @@ export const AUDIT_ACTIONS = [
   'FAQ_SAVED',
   'LIBRARY_DOCUMENT_SAVED',
   'LIBRARY_FILE_SET',
-  'LIBRARY_DOCUMENT_DELETED'
+  'LIBRARY_DOCUMENT_DELETED',
+  'DRAFT_DELETED',
+  'DISCLOSURE_WITHDRAWN'
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

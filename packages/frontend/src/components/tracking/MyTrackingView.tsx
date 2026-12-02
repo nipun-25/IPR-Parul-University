@@ -232,7 +232,9 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
                   <div className="space-y-3">
                     {isClosed && (
                       <p className="text-rose-700 font-semibold" data-testid={`tracking-closed-${item.disclosureId}`}>
-                        This patent case was closed at {PATENT_STAGE_LABELS[item.currentStage]}.
+                        {item.disclosureStatus === 'WITHDRAWN'
+                          ? 'You withdrew this disclosure, so the case is closed.'
+                          : `This patent case was closed at ${PATENT_STAGE_LABELS[item.currentStage]}.`}
                       </p>
                     )}
 

@@ -12,7 +12,7 @@ export interface ProvisionalPIDCSInventor {
 export interface ProvisionalPIDCSAttachment {
   readonly id: string;
   readonly fileName: string;
-  readonly mimeType: 'application/pdf' | 'image/png' | 'image/jpeg' | 'application/zip';
+  readonly mimeType: 'application/pdf' | 'image/png' | 'image/jpeg' | 'application/zip' | 'video/mp4' | 'video/webm' | 'video/quicktime';
   readonly fileSizeBytes: number;
   readonly sha256Checksum: string;
 }

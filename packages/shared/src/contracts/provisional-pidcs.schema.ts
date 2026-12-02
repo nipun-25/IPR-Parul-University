@@ -4,7 +4,11 @@ export const ALLOWED_ATTACHMENT_MIME_TYPES = [
   'application/pdf',
   'image/png',
   'image/jpeg',
-  'application/zip'
+  'application/zip',
+  // Prototype demonstration videos (Working Prototype slot only; see the upload controller).
+  'video/mp4',
+  'video/webm',
+  'video/quicktime'
 ] as const;
 
 export const ProvisionalPIDCSInventorSchema = z.object({

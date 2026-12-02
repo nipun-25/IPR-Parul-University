@@ -58,6 +58,9 @@ function completeForm(): FormState {
     industrialApplication: 'Agriculture',
     publicDisclosure: 'no',
     objective: 'Save water',
+    problemAddressed: 'Fields are over-watered',
+    researchGap: 'No low-cost soil-adaptive schedule exists',
+    collaboratingInstitute: 'no',
     novelty: 'Adaptive soil model',
     keywords: 'irrigation, IoT',
     trlLevel: 'TRL 4',
@@ -260,10 +263,111 @@ describe('file rules', () => {
   it('match the backend whitelist and 25 MB limit', () => {
     expect(resolveMimeType('a.ZIP')).toBe('application/zip');
     expect(resolveMimeType('a.svg')).toBeNull();
-    expect(checkFile({ name: 'clip.mp4', size: 10 }, { kind: 'prototype' })).toMatch(/not a permitted type/);
+    expect(checkFile({ name: 'clip.mkv', size: 10 }, { kind: 'prototype' })).toMatch(/not a permitted type/);
     expect(checkFile({ name: 'a.pdf', size: 26214401 }, { kind: 'document', category: 'Graph' })).toMatch(/25 MB/);
     expect(checkFile({ name: 'a.zip', size: 10 }, { kind: 'signature', inventorId: 'x' })).toMatch(/signature/i);
     expect(checkFile({ name: 'a.jpeg', size: 10 }, { kind: 'signature', inventorId: 'x' })).toBeNull();
+  });
+});
+
+describe('prototype video (feature 4)', () => {
+  it('accepts MP4, WebM and MOV for the Working Prototype only, within the 25 MB limit', () => {
+    expect(resolveMimeType('demo.mp4')).toBe('video/mp4');
+    expect(resolveMimeType('demo.WEBM')).toBe('video/webm');
+    expect(resolveMimeType('demo.mov')).toBe('video/quicktime');
+    for (const name of ['demo.mp4', 'demo.webm', 'demo.mov']) {
+      expect(checkFile({ name, size: 1000 }, { kind: 'prototype' })).toBeNull();
+      expect(checkFile({ name, size: 1000 }, { kind: 'document', category: 'Graph' })).toMatch(/Working Prototype/);
+      expect(checkFile({ name, size: 1000 }, { kind: 'signature', inventorId: 'x' })).toMatch(/Working Prototype/);
+      expect(checkFile({ name, size: 1000 }, { kind: 'mou' })).toMatch(/Working Prototype/);
+    }
+    expect(checkFile({ name: 'big.mp4', size: 26214401 }, { kind: 'prototype' })).toMatch(/25 MB/);
+  });
+
+  it('registers and uploads a video with its real MIME type', async () => {
+    const calls: Array<{ url: string; type: string | null }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const headers = init?.headers as Record<string, string>;
+      calls.push({ url, type: headers['Content-Type'] });
+      return new Response(JSON.stringify(url.endsWith('/attachments') ? { attachmentId: '55555555-5555-4555-8555-555555555555' } : { scanStatus: 'CLEAN' }), { status: 200 });
+    }));
+    const file = new File([new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70])], 'demo.mp4', { type: 'video/mp4' });
+    const done = await uploadAttachment(file, '66666666-6666-4666-8666-666666666666', 'Working Prototype', 'csrf');
+    expect(done).toMatchObject({ fileName: 'demo.mp4', mimeType: 'video/mp4', scanStatus: 'CLEAN' });
+    expect(calls.map((c) => c.type)).toEqual(['application/json', 'video/mp4']);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('extra form fields (feature 3)', () => {
+  it('requires the problem addressed, the research gap and the collaboration answer', () => {
+    const f = completeForm();
+    f.problemAddressed = ' ';
+    f.researchGap = '';
+    f.collaboratingInstitute = '';
+    expect(validateStep(f, 2)).toMatchObject({
+      problemAddressed: expect.any(String),
+      researchGap: expect.any(String),
+      collaboratingInstitute: expect.any(String)
+    });
+    expect(validateStep(completeForm(), 2)).toEqual({});
+  });
+
+  it('needs the institute name and the MOU proof when a collaborating institute is involved', () => {
+    const f = completeForm();
+    f.collaboratingInstitute = 'yes';
+    expect(validateStep(f, 2)).toMatchObject({ collaboratingInstituteName: expect.any(String), mouProof: expect.any(String) });
+    f.collaboratingInstituteName = 'Example University';
+    // A queued file counts as the proof; an uploaded one does too.
+    expect(validateStep(f, 2, [{ key: 'k', file: new File(['x'], 'mou.pdf'), target: { kind: 'mou' } }])).toEqual({});
+    f.mouProof = upload('77777777-7777-4777-8777-777777777777', 'Collaboration MOU Proof');
+    expect(validateStep(f, 2)).toEqual({});
+  });
+
+  it('saves the new fields and their MOU proof, and reads them back', () => {
+    const f = completeForm();
+    f.collaboratingInstitute = 'yes';
+    f.collaboratingInstituteName = ' Example University ';
+    f.mouProof = upload('77777777-7777-4777-8777-777777777777', 'Collaboration MOU Proof');
+    f.inventors[0].misId = ' MIS-1234 ';
+    f.inventors[0].department = ' Computer Science ';
+    f.inventors[2].misId = 'should-not-be-kept'; // external inventors have no MIS ID or department
+    f.inventors[2].department = 'nor-this';
+    const payload = buildDraftPayload(f, 'Faculty');
+    const data = payload.pidcsData as Record<string, unknown> & { inventors: Array<Record<string, unknown>>; attachments: Array<{ id: string }> };
+    expect(data).toMatchObject({ problemAddressed: 'Fields are over-watered', researchGap: 'No low-cost soil-adaptive schedule exists', collaboratingInstitute: 'yes', collaboratingInstituteName: 'Example University' });
+    expect(data.inventors[0]).toMatchObject({ misId: 'MIS-1234', department: 'Computer Science' });
+    expect(data.inventors[2]).toMatchObject({ misId: '', department: '' });
+    expect(data.attachments.map((a) => a.id)).toContain('77777777-7777-4777-8777-777777777777');
+    expect(ProvisionalPIDCSDraftSnapshotSchema.safeParse(data).success).toBe(true);
+
+    const back = hydrateForm(JSON.parse(JSON.stringify(data)), f.title).form;
+    expect(back).toMatchObject({ problemAddressed: 'Fields are over-watered', researchGap: 'No low-cost soil-adaptive schedule exists', collaboratingInstitute: 'yes', collaboratingInstituteName: 'Example University' });
+    expect(back.mouProof?.attachmentId).toBe('77777777-7777-4777-8777-777777777777');
+    expect(back.inventors[0]).toMatchObject({ misId: 'MIS-1234', department: 'Computer Science' });
+  });
+
+  it('drops the institute name and proof when the answer is No (the proof key is cleared for the merge patch)', () => {
+    const f = completeForm();
+    f.collaboratingInstitute = 'no';
+    f.collaboratingInstituteName = 'Leftover';
+    f.mouProof = upload('77777777-7777-4777-8777-777777777777', 'Collaboration MOU Proof');
+    const data = buildDraftPayload(f, 'Student').pidcsData as Record<string, unknown>;
+    expect(data.collaboratingInstituteName).toBe('');
+    expect(data.mouProof).toBeNull();
+  });
+
+  it('puts an uploaded MOU proof in its slot and removes it when the server says it was abandoned', () => {
+    const proof = upload('77777777-7777-4777-8777-777777777777', 'Collaboration MOU Proof');
+    const placed = applyUpload(completeForm(), { kind: 'mou' }, proof);
+    expect(placed.mouProof?.attachmentId).toBe(proof.attachmentId);
+    expect(reconcileAttachments(placed, [{ id: proof.attachmentId, scanStatus: 'ABANDONED' }]).mouProof).toBeNull();
+    expect(reconcileAttachments(placed, [{ id: proof.attachmentId, scanStatus: 'CLEAN' }]).mouProof?.scanStatus).toBe('CLEAN');
+  });
+
+  it('leaves older drafts without the new fields blank', () => {
+    const { form } = hydrateForm({ title: 'Old draft' }, 'Old draft');
+    expect(form).toMatchObject({ problemAddressed: '', researchGap: '', collaboratingInstitute: '', collaboratingInstituteName: '', mouProof: null });
   });
 });
 

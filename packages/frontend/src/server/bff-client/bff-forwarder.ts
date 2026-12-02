@@ -79,6 +79,18 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     mapToBackendPath: (m) => `/api/v1/drafts/${m[1]}`
   },
   {
+    regex: /^\/drafts\/([a-zA-Z0-9-]+)$/,
+    method: 'DELETE',
+    scope: 'OP_DELETE_DRAFT',
+    mapToBackendPath: (m) => `/api/v1/drafts/${m[1]}`
+  },
+  {
+    regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/withdraw$/,
+    method: 'POST',
+    scope: 'OP_WITHDRAW_DISCLOSURE',
+    mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/withdraw`
+  },
+  {
     regex: /^\/attachments$/,
     method: 'POST',
     scope: 'OP_UPLOAD_ATTACHMENT',

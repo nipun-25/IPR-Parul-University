@@ -45,6 +45,10 @@ export interface InventorForm {
   country: string;
   nationality: string;
   activeMou: YesNo;
+  /** Parul University MIS ID (internal inventors only; optional). */
+  misId: string;
+  /** Department of an internal inventor (optional free text; no fixed list has been supplied). */
+  department: string;
   signature: UploadedFile | null;
 }
 
@@ -59,9 +63,16 @@ export interface FormState {
   publicDisclosure: YesNo;
   publicLinks: string[];
   objective: string;
+  problemAddressed: string;
+  researchGap: string;
   novelty: string;
   keywords: string;
   trlLevel: string;
+  /** Is a collaborating institute involved in the project (project level, not per inventor)? */
+  collaboratingInstitute: YesNo;
+  collaboratingInstituteName: string;
+  /** Proof of the MOU with the collaborating institute (one file). */
+  mouProof: UploadedFile | null;
   background: string;
   results: string;
   priorArt: Record<string, string>;
@@ -75,6 +86,7 @@ export interface FormState {
 export type PendingTarget =
   | { kind: 'document'; category: string }
   | { kind: 'prototype' }
+  | { kind: 'mou' }
   | { kind: 'signature'; inventorId: string };
 
 export interface PendingFile {
@@ -94,13 +106,20 @@ const EXTENSION_MIME: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
-  '.zip': 'application/zip'
+  '.zip': 'application/zip',
+  // Prototype demonstration video: accepted for the Working Prototype slot only (see checkFile).
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime'
 };
 export const DOCUMENT_ACCEPT = '.pdf,.png,.jpg,.jpeg,.zip';
+export const PROTOTYPE_ACCEPT = '.pdf,.png,.jpg,.jpeg,.zip,.mp4,.webm,.mov';
 export const SIGNATURE_ACCEPT = '.pdf,.png,.jpg,.jpeg';
 const SIGNATURE_MIME = new Set(['application/pdf', 'image/png', 'image/jpeg']);
+const isVideoMime = (mime: string): boolean => mime.startsWith('video/');
 export const SIGNATURE_CATEGORY = 'Inventor Signature';
 export const PROTOTYPE_CATEGORY = 'Working Prototype';
+export const MOU_CATEGORY = 'Collaboration MOU Proof';
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SHA256_RE = /^[0-9a-f]{64}$/i;
@@ -119,7 +138,8 @@ export function resolveMimeType(fileName: string): string | null {
 /** Returns an error message, or null when the file is acceptable for the target. */
 export function checkFile(file: { name: string; size: number }, target: PendingTarget): string | null {
   const mime = resolveMimeType(file.name);
-  if (!mime) return `"${file.name}" is not a permitted type. Allowed: PDF, PNG, JPG, ZIP.`;
+  if (!mime) return `"${file.name}" is not a permitted type. Allowed: ${target.kind === 'prototype' ? 'PDF, PNG, JPG, ZIP, MP4, WebM, MOV' : 'PDF, PNG, JPG, ZIP'}.`;
+  if (isVideoMime(mime) && target.kind !== 'prototype') return 'Videos can only be attached as the Working Prototype.';
   if (target.kind === 'signature' && !SIGNATURE_MIME.has(mime)) return 'The signature must be a PDF, PNG or JPG file.';
   if (file.size <= 0) return `"${file.name}" is empty.`;
   if (file.size > MAX_ATTACHMENT_BYTES) return `"${file.name}" exceeds the 25 MB limit.`;
@@ -151,6 +171,8 @@ export const emptyInventor = (type: InventorType = 'internal'): InventorForm => 
   country: '',
   nationality: '',
   activeMou: '',
+  misId: '',
+  department: '',
   signature: null
 });
 
@@ -165,9 +187,14 @@ export const initialFormState = (): FormState => ({
   publicDisclosure: '',
   publicLinks: [''],
   objective: '',
+  problemAddressed: '',
+  researchGap: '',
   novelty: '',
   keywords: '',
   trlLevel: '',
+  collaboratingInstitute: '',
+  collaboratingInstituteName: '',
+  mouProof: null,
   background: '',
   results: '',
   priorArt: {},
@@ -185,6 +212,7 @@ export function allUploadedFiles(form: FormState): UploadedFile[] {
   return [
     ...form.documents,
     ...(form.prototype ? [form.prototype] : []),
+    ...(form.mouProof ? [form.mouProof] : []),
     ...form.inventors.flatMap((inv) => (inv.signature ? [inv.signature] : []))
   ];
 }
@@ -228,6 +256,9 @@ function toInventorRecord(inv: InventorForm, index: number, role: PortalFormRole
     // Older readers (the submitted-disclosure view) show one combined line.
     cityState: [inv.city.trim(), inv.state.trim()].filter(Boolean).join(', '),
     activeMou: type === 'external' ? inv.activeMou : '',
+    // MIS ID and department apply to Parul inventors only.
+    misId: type === 'internal' ? inv.misId.trim() : '',
+    department: type === 'internal' ? inv.department.trim() : '',
     signature: inv.signature
   };
 
@@ -287,9 +318,15 @@ export function buildDraftPayload(form: FormState, role: PortalFormRole): { titl
     publicDisclosure: form.publicDisclosure,
     publicLinks: form.publicDisclosure === 'yes' ? form.publicLinks.map((l) => l.trim()).filter(Boolean) : [],
     objective: form.objective,
+    problemAddressed: form.problemAddressed,
+    researchGap: form.researchGap,
     novelty: form.novelty,
     keywords: form.keywords,
     trlLevel: form.trlLevel,
+    collaboratingInstitute: form.collaboratingInstitute,
+    collaboratingInstituteName: form.collaboratingInstitute === 'yes' ? form.collaboratingInstituteName.trim() : '',
+    // null deletes the key under JSON Merge Patch (no collaborating institute, or the proof was removed).
+    mouProof: form.collaboratingInstitute === 'yes' ? form.mouProof : null,
     background: form.background,
     results: form.results,
     // Array, not object: JSON Merge Patch replaces arrays wholesale, so a
@@ -370,6 +407,8 @@ function hydrateInventor(raw: unknown): InventorForm | null {
     country: str(raw.country),
     nationality: str(raw.nationality),
     activeMou: yesNo(raw.activeMou),
+    misId: str(raw.misId),
+    department: str(raw.department),
     signature: toUploaded(raw.signature, SIGNATURE_CATEGORY)
   };
 }
@@ -400,6 +439,7 @@ export function hydrateForm(saved: Record<string, unknown>, title: string): Hydr
   }
   const prototype = toUploaded(saved.prototype, PROTOTYPE_CATEGORY);
   if (!prototype && isRecord(saved.prototype) && str(saved.prototype.fileName)) droppedFileNames.push(str(saved.prototype.fileName));
+  const mouProof = toUploaded(saved.mouProof, MOU_CATEGORY);
 
   let priorArt: Record<string, string> = {};
   if (Array.isArray(saved.priorArt)) {
@@ -422,9 +462,14 @@ export function hydrateForm(saved: Record<string, unknown>, title: string): Hydr
     publicDisclosure: yesNo(saved.publicDisclosure),
     publicLinks: links.length > 0 ? links : [''],
     objective: str(saved.objective) || str(saved.abstract),
+    problemAddressed: str(saved.problemAddressed),
+    researchGap: str(saved.researchGap),
     novelty: str(saved.novelty),
     keywords: str(saved.keywords),
     trlLevel: str(saved.trlLevel),
+    collaboratingInstitute: yesNo(saved.collaboratingInstitute),
+    collaboratingInstituteName: str(saved.collaboratingInstituteName),
+    mouProof,
     background: str(saved.background) || str(saved.detailedDescription),
     results: str(saved.results) || str(saved.commercialPotential),
     priorArt,
@@ -452,6 +497,7 @@ export function reconcileAttachments(form: FormState, serverAttachments: Array<{
     ...form,
     documents: form.documents.map(sync).filter((f): f is UploadedFile => f !== null),
     prototype: sync(form.prototype),
+    mouProof: sync(form.mouProof),
     inventors: form.inventors.map((inv) => ({ ...inv, signature: sync(inv.signature) }))
   };
 }
@@ -460,6 +506,7 @@ export function reconcileAttachments(form: FormState, serverAttachments: Array<{
 export function applyUpload(form: FormState, target: PendingTarget, uploaded: UploadedFile): FormState {
   if (target.kind === 'document') return { ...form, documents: [...form.documents, uploaded] };
   if (target.kind === 'prototype') return { ...form, prototype: uploaded };
+  if (target.kind === 'mou') return { ...form, mouProof: uploaded };
   return { ...form, inventors: form.inventors.map((inv) => (inv.id === target.inventorId ? { ...inv, signature: uploaded } : inv)) };
 }
 
@@ -510,6 +557,14 @@ export function validateStep(form: FormState, step: number, pending: PendingFile
     if (!form.publicDisclosure) e.publicDisclosure = 'Please choose Yes or No';
     if (form.publicDisclosure === 'yes' && !form.publicLinks.some((l) => l.trim())) e.publicLinks = 'Add at least one public URL';
     if (!form.objective.trim()) e.objective = 'Objective is required';
+    if (!form.problemAddressed.trim()) e.problemAddressed = 'Describe the problem this invention addresses';
+    if (!form.researchGap.trim()) e.researchGap = 'Describe the research gap';
+    if (!form.collaboratingInstitute) e.collaboratingInstitute = 'Please choose Yes or No';
+    if (form.collaboratingInstitute === 'yes') {
+      if (!form.collaboratingInstituteName.trim()) e.collaboratingInstituteName = 'Name of the collaborating institute is required';
+      const hasProof = form.mouProof !== null || pending.some((p) => p.target.kind === 'mou');
+      if (!hasProof) e.mouProof = 'Upload the MOU proof for the collaborating institute';
+    }
     if (!form.novelty.trim()) e.novelty = 'Novelty is required';
     if (!form.keywords.trim()) e.keywords = 'Keywords are required';
     if (!form.trlLevel) e.trlLevel = 'TRL level is required';

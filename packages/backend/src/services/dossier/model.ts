@@ -73,6 +73,10 @@ export function buildDossier(src: DossierSource): Dossier {
         { label: 'Name', value: orNone(inventorName(i)) },
         { label: 'Type', value: external ? 'External' : 'Internal' },
         { label: external ? 'Organisation' : 'Institute', value: orNone(str(i.institute)) },
+        ...(external ? [] : [
+          { label: 'MIS ID', value: orNone(str(i.misId)) },
+          { label: 'Department', value: orNone(str(i.department)) }
+        ]),
         { label: 'Designation', value: orNone(str(i.designation)) },
         { label: 'E-mail', value: orNone(str(i.email)) },
         { label: 'Mobile', value: orNone(str(i.mobile)) },
@@ -96,6 +100,8 @@ export function buildDossier(src: DossierSource): Dossier {
       ...(p.publicDisclosure === 'yes' ? [{ label: 'Public links', value: links.length ? links.join('\n') : NOT_PROVIDED, long: true }] : []),
       { label: 'Keywords', value: orNone(str(p.keywords)) },
       { label: 'Technology readiness level', value: orNone(str(p.trlLevel)) },
+      { label: 'Collaborating institute', value: p.collaboratingInstitute === 'yes' ? orNone(str(p.collaboratingInstituteName)) : yesNo(p.collaboratingInstitute) },
+      ...(p.collaboratingInstitute === 'yes' ? [{ label: 'MOU proof', value: orNone(str(rec(p.mouProof).fileName)) }] : []),
       { label: 'Royalty / revenue sharing', value: yesNo(p.royaltyUsed) },
       ...(p.royaltyUsed === 'yes' ? [{ label: 'Royalty details', value: orNone(str(p.royaltyDetails)), long: true }] : [])
     ]
@@ -105,6 +111,8 @@ export function buildDossier(src: DossierSource): Dossier {
     heading: 'Detailed description',
     fields: [
       { label: 'Objective', value: orNone(str(p.objective)), long: true },
+      { label: 'Problem addressed', value: orNone(str(p.problemAddressed)), long: true },
+      { label: 'Research gap', value: orNone(str(p.researchGap)), long: true },
       { label: 'Novelty', value: orNone(str(p.novelty)), long: true },
       { label: 'Background', value: orNone(str(p.background)), long: true },
       { label: 'Results', value: orNone(str(p.results)), long: true }

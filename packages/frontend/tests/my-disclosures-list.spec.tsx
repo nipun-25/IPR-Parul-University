@@ -169,6 +169,110 @@ describe.each(PAGES)('$role My disclosures list', ({ role, Page }) => {
     expect(fetchMock.mock.calls.map((c) => String(c[0]))).not.toContain('/api/bff/disclosures');
   });
 
+  describe('delete a draft and withdraw a pending disclosure', () => {
+    const REVISION_ROW = { ...ROWS[0], id: 'rev-1', title: 'Returned For Revision', trackingNumber: 'IPR-2026-0007' };
+    const WITHDRAW_ROW = { ...ROWS[1], id: 'sub-2', title: 'Accepted Invention', trackingNumber: 'IPR-2026-0043' };
+
+    function install(stage: string | null | undefined, extra: (url: string, init?: RequestInit) => Response | undefined = () => undefined) {
+      vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        const handled = extra(url, init);
+        if (handled) return handled;
+        if (url === '/api/bff/auth/session') return jsonResponse(SESSION);
+        if (url === '/api/bff/tracking/mine') {
+          return jsonResponse({ items: stage === undefined ? [] : [{ disclosureId: 'sub-1', currentStage: stage }, { disclosureId: 'sub-2', currentStage: 'DRAFTING' }] });
+        }
+        if (url === '/api/bff/disclosures') return jsonResponse({ success: true, disclosures: [ROWS[0], ROWS[1], REVISION_ROW, WITHDRAW_ROW] });
+        return jsonResponse({}, false, 404);
+      }));
+    }
+    const calls = () => (globalThis.fetch as unknown as ReturnType<typeof vi.fn>).mock.calls as Array<[string, RequestInit | undefined]>;
+    const click = async (testId: string) => {
+      await act(async () => { (container.querySelector(`[data-testid="${testId}"]`) as HTMLButtonElement).click(); });
+      await act(async () => { await flush(); });
+    };
+
+    it('offers Delete only for a draft that was never submitted, and Withdraw only before the IPR Cell has accepted', async () => {
+      install('CELL_REVIEW');
+      await render();
+      expect(container.querySelector('[data-testid="delete-draft-draft-1"]')).not.toBeNull();
+      expect(container.querySelector('[data-testid="delete-draft-rev-1"]')).toBeNull(); // already has a tracking number
+      expect(container.querySelector('[data-testid="withdraw-draft-1"]')).toBeNull();
+      expect(container.querySelector('[data-testid="withdraw-sub-1"]')).not.toBeNull(); // at Cell Review
+      expect(container.querySelector('[data-testid="withdraw-rev-1"]')).not.toBeNull(); // returned for revision
+      expect(container.querySelector('[data-testid="withdraw-sub-2"]')).toBeNull(); // accepted: at Drafting
+    });
+
+    it('also offers Withdraw while the case still waits for assignment (no stage yet)', async () => {
+      install(null);
+      await render();
+      expect(container.querySelector('[data-testid="withdraw-sub-1"]')).not.toBeNull();
+    });
+
+    it('hides Withdraw for submitted cases when the stage could not be loaded', async () => {
+      install(undefined);
+      await render();
+      expect(container.querySelector('[data-testid="withdraw-sub-1"]')).toBeNull();
+      expect(container.querySelector('[data-testid="delete-draft-draft-1"]')).not.toBeNull();
+    });
+
+    it('deletes a draft after confirmation and removes the row', async () => {
+      install('CELL_REVIEW', (url, init) => (url === '/api/bff/drafts/draft-1' && init?.method === 'DELETE' ? jsonResponse({ success: true, deleted: true }) : undefined));
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      await render();
+      await click('delete-draft-draft-1');
+      expect(confirm).toHaveBeenCalledWith(expect.stringContaining('cannot be undone'));
+      const del = calls().find(([u]) => u === '/api/bff/drafts/draft-1');
+      expect(del?.[1]).toMatchObject({ method: 'DELETE', credentials: 'include', headers: { 'X-CSRF-Token': 'csrf' } });
+      expect(container.textContent).not.toContain('Real Draft Invention');
+      expect(container.textContent).toContain('The draft and its uploaded files were deleted.');
+    });
+
+    it('does nothing when the delete is not confirmed', async () => {
+      install('CELL_REVIEW');
+      vi.spyOn(window, 'confirm').mockReturnValue(false);
+      await render();
+      await click('delete-draft-draft-1');
+      expect(calls().some(([u]) => u === '/api/bff/drafts/draft-1')).toBe(false);
+      expect(container.textContent).toContain('Real Draft Invention');
+    });
+
+    it('withdraws with the reason typed, then marks the row withdrawn and offers nothing more', async () => {
+      install('CELL_REVIEW', (url, init) => (url === '/api/bff/disclosures/sub-1/withdraw' && init?.method === 'POST' ? jsonResponse({ success: true, withdrawn: true }) : undefined));
+      vi.spyOn(window, 'prompt').mockReturnValue('  Filed elsewhere  ');
+      await render();
+      await click('withdraw-sub-1');
+      const post = calls().find(([u]) => u === '/api/bff/disclosures/sub-1/withdraw');
+      expect(post?.[1]).toMatchObject({ method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': 'csrf' } });
+      expect(JSON.parse(String(post?.[1]?.body))).toEqual({ reason: 'Filed elsewhere' });
+      expect(container.textContent).toContain('WITHDRAWN');
+      expect(container.textContent).toContain('The disclosure was withdrawn.');
+      expect(container.querySelector('[data-testid="withdraw-sub-1"]')).toBeNull();
+    });
+
+    it('withdraws without a reason when none is typed, and not at all when the prompt is cancelled', async () => {
+      install('CELL_REVIEW', (url, init) => (url.endsWith('/withdraw') && init?.method === 'POST' ? jsonResponse({ success: true }) : undefined));
+      const prompt = vi.spyOn(window, 'prompt').mockReturnValueOnce(null).mockReturnValueOnce('');
+      await render();
+      await click('withdraw-sub-1');
+      expect(calls().some(([u]) => u.endsWith('/withdraw'))).toBe(false);
+      await click('withdraw-sub-1');
+      const post = calls().find(([u]) => u.endsWith('/withdraw'));
+      expect(JSON.parse(String(post?.[1]?.body))).toEqual({});
+      expect(prompt).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows the server explanation and keeps the row when the withdrawal is refused', async () => {
+      install('CELL_REVIEW', (url) => (url.endsWith('/withdraw') ? jsonResponse({ detail: 'The IPR Cell has already taken this case beyond Cell Review (DRAFTING).' }, false, 422) : undefined));
+      vi.spyOn(window, 'prompt').mockReturnValue('');
+      await render();
+      await click('withdraw-sub-1');
+      expect(container.textContent).toContain('already taken this case beyond Cell Review');
+      expect(container.textContent).toContain('Real Submitted Invention');
+      expect(container.querySelector('[data-testid="withdraw-sub-1"]')).not.toBeNull();
+    });
+  });
+
   it('shows an empty state when the user has no disclosures', async () => {
     stubFetch((url) => {
       if (url === '/api/bff/auth/session') return jsonResponse(SESSION);

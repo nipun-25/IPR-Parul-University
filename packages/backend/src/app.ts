@@ -62,6 +62,7 @@ import { FileSystemQuarantineStorage } from './services/storage/filesystem-quara
 import { createAntivirusEngine, type AntivirusEngine } from './services/antivirus/index.js';
 import { RealtimeHub } from './services/realtime.service.js';
 import { downloadAttachmentHandler } from './controllers/attachment-download.controller.js';
+import { deleteDraftHandler, withdrawDisclosureHandler } from './controllers/disclosure-lifecycle.controller.js';
 import {
   listNotificationsHandler,
   markNotificationReadHandler,
@@ -337,6 +338,10 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     '/attachments/:id/abandon',
     abandonAttachmentHandler(options?.dbPool, quarantineStorage)
   );
+
+  // Delete a never-submitted draft (with its stored files) / withdraw a pending disclosure (migration 030)
+  protectedApiRouter.delete('/drafts/:id', deleteDraftHandler(options?.dbPool, quarantineStorage));
+  protectedApiRouter.post('/disclosures/:id/withdraw', withdrawDisclosureHandler(options?.dbPool));
 
   // Authorized download of scanned-clean attachments (migration 019)
   protectedApiRouter.get('/attachments/:id/download', downloadAttachmentHandler(options?.dbPool, quarantineStorage));

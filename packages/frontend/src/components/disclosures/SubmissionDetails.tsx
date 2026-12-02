@@ -46,6 +46,10 @@ export function InventionDetailsCard({ title, form, testId = 'invention-card', d
         <DetailRow label="Industrial application" value={form.industrialApplication} />
         <DetailRow label="Disclosed publicly?" value={form.publicDisclosure === 'yes' ? `Yes — ${form.publicLinks.filter(Boolean).join(', ') || 'no links given'}` : form.publicDisclosure === 'no' ? 'No' : ''} />
         <DetailRow label="Objective" value={form.objective} />
+        <DetailRow label="Problem addressed" value={form.problemAddressed} />
+        <DetailRow label="Research gap" value={form.researchGap} />
+        <DetailRow label="Collaborating institute" value={form.collaboratingInstitute === 'yes' ? `Yes — ${form.collaboratingInstituteName || 'name not given'}` : form.collaboratingInstitute === 'no' ? 'No' : ''} />
+        {form.collaboratingInstitute === 'yes' && <DetailRow label="MOU proof" value={form.mouProof ? form.mouProof.fileName : ''} />}
         <DetailRow label="Novelty" value={form.novelty} />
         <DetailRow label="Keywords" value={form.keywords} />
         <DetailRow label="TRL level" value={form.trlLevel} />
@@ -71,6 +75,8 @@ export function InventorsCard({ form, testIdPrefix = 'inventor', testId = 'inven
             <p className="text-gray-600">{i === 0 || inv.type === 'internal' ? 'Internal' : 'External'} inventor{inv.institute && ` · ${inv.institute}`}{inv.designation && ` · ${inv.designation}`}</p>
             {inv.email && <p className="text-gray-600">{inv.email}{inv.mobile && ` · ${inv.mobile}`}</p>}
             {inv.enrollmentNumber && <p className="text-gray-500">Enrollment No. {inv.enrollmentNumber}</p>}
+            {inv.misId && <p className="text-gray-500">MIS ID: {inv.misId}</p>}
+            {inv.department && <p className="text-gray-500">Department: {inv.department}</p>}
             {(inv.address || inv.city || inv.state || inv.pincode || inv.country) && <p className="text-gray-500">{[inv.address, inv.city, inv.state, inv.pincode, inv.country].filter(Boolean).join(', ')}</p>}
             {inv.nationality && <p className="text-gray-500">Nationality: {inv.nationality}</p>}
             {inv.type === 'external' && inv.activeMou && <p className="text-gray-500">Active MOU with Parul University: {inv.activeMou === 'yes' ? 'Yes' : 'No'}</p>}
