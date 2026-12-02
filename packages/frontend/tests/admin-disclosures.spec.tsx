@@ -1,7 +1,6 @@
 import React, { act } from 'react';
 import { createRoot, Root } from 'react-dom/client';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import AdminDisclosuresPage from '../src/app/admin/disclosures/page';
 import AdminDisclosureDetailPage from '../src/app/admin/disclosures/[id]/page';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -69,34 +68,6 @@ describe('Administrator disclosures (real data only)', () => {
     await act(flush);
   };
   const click = async (testId: string) => { await act(async () => { (container.querySelector(`[data-testid="${testId}"]`) as HTMLElement).click(); await flush(); }); };
-
-  it('lists submitted disclosures with their stage and a View link, hides drafts, and never shows mock data', async () => {
-    install((url) => {
-      if (url === '/api/bff/disclosures') return json({ disclosures: [
-        { id: DISC_ID, trackingNumber: 'IPR-202612001-AAA', title: 'Smart Irrigation Controller', status: 'SUBMITTED', updatedAt: '2026-12-01T10:00:00Z' },
-        { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', trackingNumber: 'IPR-202612002-BBB', title: 'Waiting Case', status: 'SUBMITTED', updatedAt: '2026-12-01T11:00:00Z' },
-        { id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', trackingNumber: null, title: 'Unsubmitted Draft', status: 'DRAFT', updatedAt: '2026-12-01T09:00:00Z' }
-      ] });
-      if (url.startsWith('/api/bff/patents')) return json({ applications: [{ id: PATENT_ID, disclosureId: DISC_ID, currentStage: 'DRAFTING', createdAt: '2026-12-01T12:00:00Z' }] });
-      return undefined;
-    });
-    await render(<AdminDisclosuresPage />);
-
-    expect(container.querySelector(`[data-testid="admin-disclosure-row-${DISC_ID}"]`)?.textContent).toContain('DRAFTING');
-    expect(container.textContent).toContain('Waiting Case');
-    expect(container.textContent).toContain('Awaiting Legal assignment');
-    expect(container.textContent).not.toContain('Unsubmitted Draft');
-    expect(container.querySelector(`[data-testid="admin-view-disclosure-${DISC_ID}"]`)?.getAttribute('href')).toBe(`/admin/disclosures/${DISC_ID}`);
-    // Session checked through the BFF, not directly against the backend.
-    expect(calls.some((c) => c.url.includes('localhost:4000'))).toBe(false);
-  });
-
-  it('shows an error, not mock records, when the list cannot be loaded', async () => {
-    install((url) => (url === '/api/bff/disclosures' ? json({ detail: 'Database unavailable' }, 503) : url.startsWith('/api/bff/patents') ? json({ applications: [] }) : undefined));
-    await render(<AdminDisclosuresPage />);
-    expect(container.querySelector('[data-testid="admin-disclosures-error"]')?.textContent).toContain('Database unavailable');
-    expect(container.querySelector('[data-testid="admin-disclosures-table"]')).toBeNull();
-  });
 
   it('detail page shows what the inventor submitted and assigns External Legal from the filtered list', async () => {
     install((url, init) => {

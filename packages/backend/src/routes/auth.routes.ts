@@ -1,4 +1,4 @@
-import express, { Router } from 'express';
+import express, { Router, type RequestHandler } from 'express';
 import type { Pool } from 'pg';
 import { EmailService } from '../services/email.service.js';
 import { AuthService } from '../services/auth.service.js';
@@ -70,12 +70,15 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
   });
 
   // Login: max requests per 15 minutes per IP (defaults to 5 in production)
-  const loginRateLimiter = createRateLimiter({
+  // Not enforced outside production (local development) unless a limit is set explicitly, as the tests do.
+  const loginLimiterEnabled = Boolean(options.isProduction) || options.loginRateLimitMax !== undefined;
+  const enforcedLoginLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,
     maxRequests: options.loginRateLimitMax ?? 5,
     message: 'Too many login attempts from this IP. Please try again after 15 minutes.',
     code: 'LOGIN_RATE_LIMIT_EXCEEDED'
   });
+  const loginRateLimiter: RequestHandler = loginLimiterEnabled ? enforcedLoginLimiter : (_req, _res, next) => next();
 
   // Bootstrap pre-auth CSRF token & cookie
   router.get(

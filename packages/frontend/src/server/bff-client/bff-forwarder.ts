@@ -237,6 +237,67 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     scope: 'OP_VIEW_AUDIT_LOG',
     mapToBackendPath: () => '/api/v1/audit-log'
   },
+  // ----- Cell Review, hearing date and stage chat (migration 020) -----
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/cell-review$/,
+    method: 'POST',
+    scope: 'OP_DECIDE_CELL_REVIEW',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/cell-review`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/hearing$/,
+    method: 'POST',
+    scope: 'OP_SET_PATENT_HEARING',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/hearing`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/workflow$/,
+    method: 'GET',
+    scope: 'OP_VIEW_PATENT_WORKFLOW',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/workflow`
+  },
+  {
+    regex: /^\/revisions\/mine$/,
+    method: 'GET',
+    scope: 'OP_VIEW_PATENT_WORKFLOW',
+    mapToBackendPath: () => '/api/v1/revisions/mine'
+  },
+  {
+    regex: /^\/case-overview$/,
+    method: 'GET',
+    scope: 'OP_VIEW_DISCLOSURE',
+    mapToBackendPath: () => '/api/v1/case-overview'
+  },
+  {
+    regex: /^\/disclosures\/bulk-legal-assignment$/,
+    method: 'POST',
+    scope: 'OP_ASSIGN_LEGAL_OFFICER',
+    mapToBackendPath: () => '/api/v1/disclosures/bulk-legal-assignment'
+  },
+  {
+    regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/chat$/,
+    method: 'GET',
+    scope: 'OP_VIEW_PATENT_WORKFLOW',
+    mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/chat`
+  },
+  {
+    regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/chat$/,
+    method: 'POST',
+    scope: 'OP_PATENT_CHAT',
+    mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/chat`
+  },
+  {
+    regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/chat\/attachments$/,
+    method: 'POST',
+    scope: 'OP_PATENT_CHAT',
+    mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/chat/attachments`
+  },
+  {
+    regex: /^\/chat-attachments\/([a-zA-Z0-9-]+)\/upload$/,
+    method: 'POST',
+    scope: 'OP_UPLOAD_CHAT_ATTACHMENT',
+    mapToBackendPath: (m) => `/api/v1/chat-attachments/${m[1]}/upload`
+  },
   {
     regex: /^\/reports\/summary$/,
     method: 'GET',
@@ -388,7 +449,7 @@ export class BffForwarder {
     if (['POST', 'PUT', 'PATCH'].includes(method)) {
       const arrayBuf = await request.arrayBuffer();
       bodyBytes = Buffer.from(arrayBuf);
-      const isUpload = matchedRule.scope === 'OP_UPLOAD_ATTACHMENT' && normalizedSubpath.endsWith('/upload');
+      const isUpload = (matchedRule.scope === 'OP_UPLOAD_ATTACHMENT' || matchedRule.scope === 'OP_UPLOAD_CHAT_ATTACHMENT') && normalizedSubpath.endsWith('/upload');
       const maxPayloadBytes = isUpload ? 26214400 : 1048576;
       if (bodyBytes.length > maxPayloadBytes) {
         return createProblemResponse(

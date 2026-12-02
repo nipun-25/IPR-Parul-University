@@ -14,8 +14,13 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   PATENT_STAGE_CHANGED: 'Patent stage changed',
   ATTACHMENT_REGISTERED: 'File registered',
   ATTACHMENT_SCANNED: 'File scanned',
-  ATTACHMENT_DOWNLOADED: 'File downloaded'
+  ATTACHMENT_DOWNLOADED: 'File downloaded',
+  CELL_REVIEW_DECIDED: 'Cell Review decision',
+  DISCLOSURE_RESUBMITTED: 'Revised disclosure resubmitted',
+  HEARING_DATE_SET: 'Hearing date set'
 };
+
+const DECISION_TEXT: Record<string, string> = { ACCEPTED: 'Accepted', REVISION_REQUESTED: 'Revision requested', REJECTED: 'Rejected' };
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 const stage = (v: unknown): string => (isPatentStage(text(v)) ? PATENT_STAGE_LABELS[text(v) as keyof typeof PATENT_STAGE_LABELS] : text(v));
@@ -35,6 +40,14 @@ export function summarizeAudit(item: Pick<AuditLogItemDto, 'action' | 'details'>
       return [text(d.tracking_number), text(d.assignment_type) === 'EXTERNAL_LEGAL' ? 'External Legal' : 'Internal Legal'].filter(Boolean).join(' · ');
     case 'ADMIN_LEGAL_TAKEOVER':
       return text(d.tracking_number);
+    case 'CELL_REVIEW_DECIDED':
+      return [text(d.tracking_number), DECISION_TEXT[text(d.decision)] ?? text(d.decision), text(d.remark) ? `Remark: ${text(d.remark)}` : ''].filter(Boolean).join(' · ');
+    case 'DISCLOSURE_RESUBMITTED':
+      return [text(d.tracking_number), text(d.title), d.revision ? `Revision ${String(d.revision)}` : ''].filter(Boolean).join(' · ');
+    case 'HEARING_DATE_SET': {
+      const at = new Date(text(d.hearing_at));
+      return [text(d.tracking_number), Number.isNaN(at.getTime()) ? '' : at.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })].filter(Boolean).join(' · ');
+    }
     case 'USER_CREATED':
       return [text(d.email), list(d.roles), text(d.legal_classification)].filter(Boolean).join(' · ');
     case 'USER_UPDATED': {

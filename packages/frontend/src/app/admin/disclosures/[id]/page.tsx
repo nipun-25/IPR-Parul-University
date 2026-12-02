@@ -14,6 +14,10 @@ import { StageTransitionDialog } from '../../../../components/patents/StageTrans
 import { StageTrack } from '../../../../components/patents/StageTrack';
 import { AttachmentsCard, DetailCard as Card, DetailRow as Row, InventionDetailsCard, InventorsCard } from '../../../../components/disclosures/SubmissionDetails';
 import { hydrateForm, type FormState } from '../../../../components/student/disclosure-form-model';
+import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
+import { HearingCard } from '../../../../components/workflow/HearingCard';
+import { StageChat } from '../../../../components/workflow/StageChat';
+import { useWorkflow } from '../../../../components/workflow/useWorkflow';
 
 interface DisclosureDetail {
   id: string;
@@ -92,7 +96,9 @@ export default function AdminDisclosureDetailPage() {
   const activeAssignment = useMemo(() => data?.history.find((h) => h.status === 'ACTIVE') ?? null, [data]);
   const csrf = session.status === 'ready' ? session.csrfToken : '';
   const user = session.status === 'ready' ? { fullName: session.user.fullName, email: session.user.email } : null;
-  const done = (message: string) => { setAssignMode(null); setShowStageDialog(false); setBanner(message); void load(); };
+  const patentId = data?.patent?.id ?? null;
+  const { workflow, reload: reloadWorkflow } = useWorkflow(patentId);
+  const done = (message: string) => { setAssignMode(null); setShowStageDialog(false); setBanner(message); void load(); reloadWorkflow(); };
 
   const handlerLabel = activeAssignment
     ? activeAssignment.assignmentType === 'ADMIN_TAKEOVER'
@@ -141,7 +147,7 @@ export default function AdminDisclosureDetailPage() {
                       <button type="button" data-testid="detail-takeover" onClick={() => setAssignMode('TAKEOVER')} className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200"><ShieldAlert className="w-3.5 h-3.5" />Take over</button>
                     </>
                   )}
-                  {data.patent && caseOpen && (
+                  {data.patent && caseOpen && data.patent.currentStage !== 'CELL_REVIEW' && (
                     <button type="button" data-testid="detail-change-stage" onClick={() => setShowStageDialog(true)} className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200"><ArrowRightLeft className="w-3.5 h-3.5" />Change stage</button>
                   )}
                 </div>
@@ -154,6 +160,14 @@ export default function AdminDisclosureDetailPage() {
               </dl>
               {data.patent && <div className="mt-3"><StageTrack stage={data.patent.currentStage} testId="admin-stage-track" /></div>}
             </Card>
+
+            {data.patent && workflow && (
+              <>
+                <CellReviewPanel patentId={data.patent.id} workflow={workflow} csrfToken={csrf} onDecided={done} />
+                <HearingCard patentId={data.patent.id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => done('Hearing date saved.')} />
+              </>
+            )}
+            {data.patent && <StageChat disclosureId={data.disclosure.id} csrfToken={csrf} />}
 
             <InventionDetailsCard title={data.disclosure.title} form={data.form} testId="admin-invention-card" />
           </div>

@@ -70,6 +70,17 @@ import {
   notificationStreamHandler
 } from './controllers/notification.controller.js';
 import { listAuditLogHandler } from './controllers/audit.controller.js';
+import {
+  decideCellReviewHandler,
+  setPatentHearingHandler,
+  getPatentWorkflowHandler,
+  listMyOpenRevisionsHandler,
+  listChatHandler,
+  listCaseOverviewHandler,
+  bulkAssignLegalHandler,
+  postChatHandler,
+  registerChatAttachmentHandler
+} from './controllers/workflow.controller.js';
 
 export interface CreateAppOptions {
   readonly nonceStore?: INonceStore;
@@ -136,6 +147,15 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
 
   // Raw stream body parser for binary/multipart attachment upload (up to 26MB)
   app.use('/api/v1/attachments/:id/upload', express.raw({
+    type: () => true,
+    limit: '26mb',
+    verify: (req: Request, _res: Response, buf: Buffer) => {
+      req.rawBody = buf;
+    }
+  }));
+
+  // Same for the bytes of a stage-chat file (migration 020)
+  app.use('/api/v1/chat-attachments/:id/upload', express.raw({
     type: () => true,
     limit: '26mb',
     verify: (req: Request, _res: Response, buf: Buffer) => {
@@ -272,6 +292,10 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     uploadAttachmentContentHandler(options?.dbPool, quarantineStorage, scannerService)
   );
   protectedApiRouter.post(
+    '/chat-attachments/:id/upload',
+    uploadAttachmentContentHandler(options?.dbPool, quarantineStorage, scannerService, 'chat')
+  );
+  protectedApiRouter.post(
     '/attachments/:id/abandon',
     abandonAttachmentHandler(options?.dbPool, quarantineStorage)
   );
@@ -308,6 +332,17 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.post('/patents/:id/assign-legal', assignPatentLegalOfficerHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/stage-transition', recordPatentStageTransitionHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id', getPatentApplicationHandler(options?.dbPool));
+
+  // Cell Review decisions, hearing date, stage chat (migration 020)
+  protectedApiRouter.post('/patents/:id/cell-review', decideCellReviewHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/hearing', setPatentHearingHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/workflow', getPatentWorkflowHandler(options?.dbPool));
+  protectedApiRouter.get('/revisions/mine', listMyOpenRevisionsHandler(options?.dbPool));
+  protectedApiRouter.get('/case-overview', listCaseOverviewHandler(options?.dbPool));
+  protectedApiRouter.post('/disclosures/bulk-legal-assignment', bulkAssignLegalHandler(options?.dbPool));
+  protectedApiRouter.get('/disclosures/:id/chat', listChatHandler(options?.dbPool));
+  protectedApiRouter.post('/disclosures/:id/chat', postChatHandler(options?.dbPool));
+  protectedApiRouter.post('/disclosures/:id/chat/attachments', registerChatAttachmentHandler(options?.dbPool));
 
   // Submitter tracking (migration 018): own disclosures and current patent stage
   protectedApiRouter.get('/tracking/mine', listMyPatentTrackingHandler(options?.dbPool));

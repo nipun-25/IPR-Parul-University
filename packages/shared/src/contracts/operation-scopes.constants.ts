@@ -22,7 +22,12 @@ export const OPERATION_SCOPES = [
   'OP_VIEW_NOTIFICATIONS',
   'OP_MANAGE_NOTIFICATIONS',
   'OP_VIEW_AUDIT_LOG',
-  'OP_DOWNLOAD_ATTACHMENT'
+  'OP_DOWNLOAD_ATTACHMENT',
+  'OP_DECIDE_CELL_REVIEW',
+  'OP_SET_PATENT_HEARING',
+  'OP_VIEW_PATENT_WORKFLOW',
+  'OP_PATENT_CHAT',
+  'OP_UPLOAD_CHAT_ATTACHMENT'
 ] as const;
 
 export type OperationScope = (typeof OPERATION_SCOPES)[number];
@@ -166,6 +171,36 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
     permittedMethods: ['GET'],
     permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
     description: 'Download a scanned-clean attachment the actor is authorized to read (filer, actively assigned Legal, Administrator)'
+  },
+  OP_DECIDE_CELL_REVIEW: {
+    scope: 'OP_DECIDE_CELL_REVIEW',
+    permittedMethods: ['POST'],
+    permittedRoles: ['Legal', 'Administrator'],
+    description: 'Accept, request a revision of, or reject a case at Cell Review (assigned Legal officer or Administrator)'
+  },
+  OP_SET_PATENT_HEARING: {
+    scope: 'OP_SET_PATENT_HEARING',
+    permittedMethods: ['POST'],
+    permittedRoles: ['Legal', 'Administrator'],
+    description: 'Set or change the hearing date of a case at FER or Hearing'
+  },
+  OP_VIEW_PATENT_WORKFLOW: {
+    scope: 'OP_VIEW_PATENT_WORKFLOW',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'Read a case\'s hearing date, Cell Review decisions, pending revision request and chat thread'
+  },
+  OP_PATENT_CHAT: {
+    scope: 'OP_PATENT_CHAT',
+    permittedMethods: ['POST'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'Post a stage chat message and register a chat file (stage rules are enforced by the database)'
+  },
+  OP_UPLOAD_CHAT_ATTACHMENT: {
+    scope: 'OP_UPLOAD_CHAT_ATTACHMENT',
+    permittedMethods: ['POST'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'Upload the bytes of a chat file the actor registered'
   }
 };
 

@@ -66,6 +66,45 @@ export function renderEmailTemplate(template: string, data: Record<string, unkno
       };
     }
 
+    case 'REVISION_REQUESTED': {
+      const remark = str(data.remark);
+      return {
+        subject: oneLine(`Revision requested: ${trackingNumber || title}`),
+        text: [
+          'Dear Researcher,',
+          '',
+          'The IPR Cell has reviewed your invention disclosure and asked you to revise it before it can proceed.',
+          '',
+          `Disclosure: ${title}`,
+          trackingNumber ? `Tracking number: ${trackingNumber}` : '',
+          remark ? `Remark from the IPR Cell: ${remark}` : '',
+          '',
+          `Your disclosure is open for editing again. Please update it and submit it once more: ${where}`,
+          SIGNATURE
+        ].filter((line, i, all) => !(line === '' && all[i - 1] === '')).join('\n')
+      };
+    }
+
+    case 'HEARING_SCHEDULED': {
+      const when = str(data.when);
+      const notes = str(data.notes);
+      return {
+        subject: oneLine(`Hearing date set${trackingNumber ? ` (${trackingNumber})` : ''}${when ? `: ${when}` : ''}`),
+        text: [
+          'Dear Researcher,',
+          '',
+          `The hearing for your patent case has been scheduled${when ? ` for ${when}` : ''}.`,
+          '',
+          `Disclosure: ${title}`,
+          trackingNumber ? `Tracking number: ${trackingNumber}` : '',
+          notes ? `Notes: ${notes}` : '',
+          '',
+          `Details: ${where}`,
+          SIGNATURE
+        ].filter((line, i, all) => !(line === '' && all[i - 1] === '')).join('\n')
+      };
+    }
+
     default:
       throw new UnknownEmailTemplateError(template);
   }

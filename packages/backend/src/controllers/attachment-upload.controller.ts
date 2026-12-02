@@ -27,8 +27,11 @@ const ALLOWED_MIME_TYPES = new Set([
 export function uploadAttachmentContentHandler(
   dbPool?: Pool,
   quarantineStorage?: IQuarantineStorageAdapter,
-  scannerService?: AntivirusScannerService
+  scannerService?: AntivirusScannerService,
+  /** 'chat' uploads the bytes of a stage-chat file (migration 020); the default serves disclosure files. */
+  variant: 'disclosure' | 'chat' = 'disclosure'
 ) {
+  const contextFunction = variant === 'chat' ? 'get_chat_attachment_upload_context_v1' : 'get_attachment_upload_context_v1';
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       if (!dbPool) {
@@ -111,7 +114,7 @@ export function uploadAttachmentContentHandler(
             out_sha256_hash,
             out_storage_path,
             out_token_id
-          FROM public.get_attachment_upload_context_v1($1::jsonb, $2::uuid)`,
+          FROM public.${contextFunction}($1::jsonb, $2::uuid)`,
           [JSON.stringify(req.assertion), attachmentId]
         );
 
@@ -152,7 +155,9 @@ export function uploadAttachmentContentHandler(
             statusCode: 403,
             code: 'ATTACHMENT_FORBIDDEN',
             title: 'Forbidden Access',
-            detail: 'Only the primary inventor may upload file content to this disclosure.'
+            detail: variant === 'chat'
+              ? 'Only the person who registered this file may upload its content.'
+              : 'Only the primary inventor may upload file content to this disclosure.'
           });
         }
 

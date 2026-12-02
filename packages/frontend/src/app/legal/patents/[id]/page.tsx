@@ -14,6 +14,10 @@ import { StageTrack } from '../../../../components/patents/StageTrack';
 import { StageTransitionDialog } from '../../../../components/patents/StageTransitionDialog';
 import { AttachmentsCard, DetailCard, DetailRow, InventionDetailsCard, InventorsCard } from '../../../../components/disclosures/SubmissionDetails';
 import { hydrateForm, type FormState } from '../../../../components/student/disclosure-form-model';
+import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
+import { HearingCard } from '../../../../components/workflow/HearingCard';
+import { StageChat } from '../../../../components/workflow/StageChat';
+import { useWorkflow } from '../../../../components/workflow/useWorkflow';
 
 interface PatentCase {
   id: string;
@@ -101,6 +105,8 @@ export default function LegalPatentCasePage() {
   const ready = state.kind === 'ready' ? state : null;
   const title = ready?.disclosure?.title ?? 'Patent case';
   const caseOpen = ready ? !(isPatentStage(ready.patent.currentStage) && TERMINAL_PATENT_STAGES.includes(ready.patent.currentStage)) : false;
+  const { workflow, reload: reloadWorkflow } = useWorkflow(ready ? id : null);
+  const refreshAll = () => { void load(); reloadWorkflow(); };
 
   return (
     <PortalShell
@@ -140,7 +146,7 @@ export default function LegalPatentCasePage() {
               title="Patent case"
               icon={<ArrowRightLeft className="w-4 h-4 text-indigo-600" />}
               testId="legal-case-card"
-              actions={caseOpen && (
+              actions={caseOpen && ready.patent.currentStage !== 'CELL_REVIEW' && (
                 <button type="button" data-testid="legal-change-stage" onClick={() => setShowStageDialog(true)} className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200">
                   <ArrowRightLeft className="w-3.5 h-3.5" /> Change stage
                 </button>
@@ -154,6 +160,14 @@ export default function LegalPatentCasePage() {
               <div className="mt-3"><StageTrack stage={ready.patent.currentStage} testId="legal-stage-track" /></div>
               {!caseOpen && <p className="mt-3 text-gray-500" data-testid="legal-case-closed">This case is closed and can no longer change stage.</p>}
             </DetailCard>
+
+            {workflow && (
+              <>
+                <CellReviewPanel patentId={id} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setBanner(m); refreshAll(); }} />
+                <HearingCard patentId={id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => { setBanner('Hearing date saved.'); refreshAll(); }} />
+              </>
+            )}
+            <StageChat disclosureId={ready.patent.disclosureId} csrfToken={csrf} />
 
             {ready.disclosure ? (
               <InventionDetailsCard title={ready.disclosure.title} form={ready.disclosure.form} testId="legal-invention-card" />

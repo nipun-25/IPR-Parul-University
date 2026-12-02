@@ -24,10 +24,12 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '016_disclosure_legal_assignments_and_admin_oversight.sql',
     '017_remove_student_disclosure_share_gate.sql',
     '018_patent_workflow_cell_review_stages.sql',
-    '019_platform_foundations.sql'
+    '019_platform_foundations.sql',
+    '020_workflow_decisions_hearing_chat.sql',
+    '021_case_overview_bulk_assign.sql'
   ];
 
-  it('should contain all 19 required migration files in the expected order', () => {
+  it('should contain all 21 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
   });
@@ -636,6 +638,70 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
         expect(matches.length % 2).toBe(0);
       }
     }
+  });
+
+  it('020_workflow_decisions_hearing_chat.sql: decisions, hearing, chat gateways are scoped and definer-owned', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '020_workflow_decisions_hearing_chat.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+
+    for (const table of ['public.cell_review_decisions', 'public.patent_messages', 'public.patent_message_attachments']) {
+      expect(content).toContain(`ALTER TABLE ${table} OWNER TO ipr_admin;`);
+      expect(content).not.toMatch(new RegExp(`GRANT[^;]*ON TABLE ${table.replace('.', '\\.')}[^;]*TO ipr_app`, 'i'));
+    }
+    for (const trigger of ['trg_cell_review_decided', 'trg_hearing_set', 'trg_patent_message_posted']) {
+      expect(content).toContain(`CREATE TRIGGER ${trigger}`);
+    }
+
+    const gateways: Array<[string, string]> = [
+      ['decide_cell_review_v1', 'OP_DECIDE_CELL_REVIEW'],
+      ['set_patent_hearing_v1', 'OP_SET_PATENT_HEARING'],
+      ['get_patent_workflow_v1', 'OP_VIEW_PATENT_WORKFLOW'],
+      ['list_my_open_revisions_v1', 'OP_VIEW_PATENT_WORKFLOW'],
+      ['register_chat_attachment_v1', 'OP_PATENT_CHAT'],
+      ['get_chat_attachment_upload_context_v1', 'OP_UPLOAD_CHAT_ATTACHMENT'],
+      ['post_patent_message_v1', 'OP_PATENT_CHAT'],
+      ['list_patent_messages_v1', 'OP_VIEW_PATENT_WORKFLOW']
+    ];
+    for (const [fn, scope] of gateways) {
+      const start = content.indexOf(`CREATE OR REPLACE FUNCTION public.${fn}(`);
+      expect(start, `${fn} defined`).toBeGreaterThan(-1);
+      const body = content.slice(start, content.indexOf('$$;', content.indexOf('$$', start + 200)) + 3);
+      expect(body, `${fn} verifies its scope`).toContain(`'${scope}'`);
+      expect(content).toMatch(new RegExp(`ALTER FUNCTION public\\.${fn}\\([^)]*\\) OWNER TO ipr_definer;`));
+      expect(content).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO ipr_app;`));
+      expect(content).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC;`));
+    }
+  });
+
+  it('021_case_overview_bulk_assign.sql: bulk assign and overview gateways are scoped, definer-owned and keep per-item isolation', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '021_case_overview_bulk_assign.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+
+    // The shared assignment core is internal: never executable by the application role.
+    expect(content).toContain('REVOKE ALL ON FUNCTION auth_internal.assign_legal_core_v1(UUID, UUID, UUID, VARCHAR, TEXT) FROM ipr_app;');
+    expect(content).not.toMatch(/GRANT EXECUTE ON FUNCTION auth_internal\.assign_legal_core_v1/);
+
+    const gateways: Array<[string, string]> = [
+      ['assign_disclosure_legal_v1', 'OP_ASSIGN_LEGAL_OFFICER'],
+      ['bulk_assign_disclosure_legal_v1', 'OP_ASSIGN_LEGAL_OFFICER'],
+      ['list_case_overview_v1', 'OP_VIEW_DISCLOSURE']
+    ];
+    for (const [fn, scope] of gateways) {
+      const start = content.indexOf(`CREATE OR REPLACE FUNCTION public.${fn}(`);
+      expect(start, `${fn} defined`).toBeGreaterThan(-1);
+      expect(content.slice(start, start + 6000), `${fn} verifies its scope`).toContain(`'${scope}'`);
+      expect(content).toMatch(new RegExp(`ALTER FUNCTION public\\.${fn}\\([^)]*\\) OWNER TO ipr_definer;`));
+      expect(content).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${fn}\\([^)]*\\) TO ipr_app;`));
+      expect(content).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${fn}\\([^)]*\\) FROM PUBLIC;`));
+    }
+    // Bulk work is Administrator-only and each disclosure runs in its own sub-transaction.
+    expect(content).toMatch(/bulk_assign_disclosure_legal_v1[\s\S]*verify_actor_role_context\(v_actor_id, 'Administrator'\)/);
+    expect(content).toContain('EXCEPTION WHEN OTHERS THEN');
+    expect(content).toContain('At most 100 disclosures');
+    // The overview narrows Legal officers to cases they actively handle.
+    expect(content).toContain('is_active_legal_assignee_v1(d.id, v_actor_id)');
   });
 
   it('should ensure function signature arguments in ALTER and GRANT statements do not contain type modifiers', () => {

@@ -10,6 +10,8 @@ import { PortalShell } from '../layout/PortalShell';
 import { StageTrack } from '../patents/StageTrack';
 import { StatusBadge } from '../ui/StatusBadge';
 import { usePortalSession } from '../session/usePortalSession';
+import { RevisionBanner } from '../workflow/RevisionBanner';
+import { TrackingCaseExtras } from '../workflow/TrackingCaseExtras';
 
 type TrackingRole = 'Student' | 'Faculty';
 
@@ -127,6 +129,8 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
           />
         </div>
       </section>
+
+      <RevisionBanner enabled={session.status === 'ready'} />
 
       {(session.status === 'error' || load.kind === 'error') && (
         <div
@@ -250,6 +254,10 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
                           </li>
                         ))}
                       </ol>
+                    )}
+
+                    {item.patentApplicationId && (
+                      <TrackingCaseExtras patentApplicationId={item.patentApplicationId} disclosureId={item.disclosureId} csrfToken={session.csrfToken} />
                     )}
                   </div>
                 )}

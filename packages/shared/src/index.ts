@@ -29,6 +29,7 @@ export * from './dtos/auth.dto.js';
 export * from './dtos/disclosure.dto.js';
 export * from './dtos/patent.dto.js';
 export * from './dtos/platform.dto.js';
+export * from './dtos/workflow.dto.js';
 export * from './dtos/reporting.dto.js';
 
 // Types

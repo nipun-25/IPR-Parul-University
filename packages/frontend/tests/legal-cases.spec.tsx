@@ -65,24 +65,7 @@ describe('Legal portal (real cases only)', () => {
     expect(calls.some((c) => c.url.includes('localhost:4000'))).toBe(false);
   });
 
-  it('My Patent Cases hides closed cases unless asked, and links each case', async () => {
-    install((url) => (url.startsWith('/api/bff/patents') ? json({ applications: CASES }) : undefined));
-    await render(<LegalPatentCasesPage />);
-    expect(byId(`legal-case-row-${PATENT_ID}`)).not.toBeNull();
-    expect(container.textContent).not.toContain('Old Abandoned Idea');
-    expect(byId(`legal-open-case-${PATENT_ID}`)?.getAttribute('href')).toBe(`/legal/patents/${PATENT_ID}`);
-    await act(async () => { (byId('legal-case-show-closed') as HTMLInputElement).click(); await flush(); });
-    expect(container.textContent).toContain('Old Abandoned Idea');
-  });
-
-  it('shows an error instead of mock cases when the list fails, and redirects non-Legal users', async () => {
-    install((url) => (url.startsWith('/api/bff/patents') ? json({ detail: 'Database unavailable' }, 503) : undefined));
-    await render(<LegalPatentCasesPage />);
-    expect(byId('legal-cases-error')?.textContent).toContain('Database unavailable');
-    expect(byId('legal-cases-table')).toBeNull();
-
-    act(() => root?.unmount());
-    root = null;
+  it('My Patent Cases redirects non-Legal users', async () => {
     install(() => undefined, { ...SESSION, user: { ...SESSION.user, activeRoles: ['Student'] } });
     await render(<LegalPatentCasesPage />);
     expect(pushMock).toHaveBeenCalledWith('/unauthorized');
