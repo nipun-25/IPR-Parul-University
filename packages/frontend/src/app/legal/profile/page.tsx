@@ -1,6 +1,8 @@
-import { redirect } from 'next/navigation';
+'use client';
 
-/** Profile showed mock data; it returns when a real profile page is built. */
+import React from 'react';
+import { ProfileView } from '../../../components/account/ProfileView';
+
 export default function LegalProfilePage() {
-  redirect('/legal/dashboard');
+  return <ProfileView role="Legal" />;
 }

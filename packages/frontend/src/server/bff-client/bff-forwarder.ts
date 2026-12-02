@@ -333,6 +333,23 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
   { regex: /^\/leaderboard$/, method: 'GET', scope: 'OP_VIEW_LEADERBOARD', mapToBackendPath: () => '/api/v1/leaderboard' },
   { regex: /^\/calendar$/, method: 'GET', scope: 'OP_VIEW_CALENDAR', mapToBackendPath: () => '/api/v1/calendar' },
   { regex: /^\/analytics$/, method: 'GET', scope: 'OP_VIEW_ANALYTICS', mapToBackendPath: () => '/api/v1/analytics' },
+  { regex: /^\/support$/, method: 'GET', scope: 'OP_VIEW_SUPPORT', mapToBackendPath: () => '/api/v1/support' },
+  { regex: /^\/support\/admin$/, method: 'GET', scope: 'OP_MANAGE_SUPPORT', mapToBackendPath: () => '/api/v1/support/admin' },
+  { regex: /^\/support\/messages$/, method: 'POST', scope: 'OP_SEND_SUPPORT_MESSAGE', mapToBackendPath: () => '/api/v1/support/messages' },
+  {
+    regex: /^\/support\/messages\/([a-zA-Z0-9-]+)\/reply$/,
+    method: 'POST',
+    scope: 'OP_MANAGE_SUPPORT',
+    mapToBackendPath: (m) => `/api/v1/support/messages/${m[1]}/reply`
+  },
+  { regex: /^\/support\/announcements$/, method: 'POST', scope: 'OP_MANAGE_SUPPORT', mapToBackendPath: () => '/api/v1/support/announcements' },
+  { regex: /^\/support\/faq$/, method: 'POST', scope: 'OP_MANAGE_SUPPORT', mapToBackendPath: () => '/api/v1/support/faq' },
+  { regex: /^\/library$/, method: 'GET', scope: 'OP_VIEW_LIBRARY', mapToBackendPath: () => '/api/v1/library' },
+  { regex: /^\/library$/, method: 'POST', scope: 'OP_MANAGE_LIBRARY', mapToBackendPath: () => '/api/v1/library' },
+  { regex: /^\/library\/([a-zA-Z0-9-]+)$/, method: 'GET', scope: 'OP_VIEW_LIBRARY', mapToBackendPath: (m) => `/api/v1/library/${m[1]}` },
+  { regex: /^\/library\/([a-zA-Z0-9-]+)$/, method: 'DELETE', scope: 'OP_MANAGE_LIBRARY', mapToBackendPath: (m) => `/api/v1/library/${m[1]}` },
+  { regex: /^\/library\/([a-zA-Z0-9-]+)\/file$/, method: 'GET', scope: 'OP_VIEW_LIBRARY', mapToBackendPath: (m) => `/api/v1/library/${m[1]}/file` },
+  { regex: /^\/library\/([a-zA-Z0-9-]+)\/file$/, method: 'POST', scope: 'OP_MANAGE_LIBRARY', mapToBackendPath: (m) => `/api/v1/library/${m[1]}/file` },
   {
     regex: /^\/reports\/summary$/,
     method: 'GET',

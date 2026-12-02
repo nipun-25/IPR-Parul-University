@@ -37,7 +37,12 @@ export const OPERATION_SCOPES = [
   'OP_DOWNLOAD_DOSSIER',
   'OP_VIEW_LEADERBOARD',
   'OP_VIEW_ANALYTICS',
-  'OP_VIEW_CALENDAR'
+  'OP_VIEW_CALENDAR',
+  'OP_VIEW_SUPPORT',
+  'OP_SEND_SUPPORT_MESSAGE',
+  'OP_MANAGE_SUPPORT',
+  'OP_VIEW_LIBRARY',
+  'OP_MANAGE_LIBRARY'
 ] as const;
 
 export type OperationScope = (typeof OPERATION_SCOPES)[number];
@@ -271,6 +276,36 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
     permittedMethods: ['GET'],
     permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
     description: 'View the calendar of submissions, stage changes and hearings'
+  },
+  OP_VIEW_SUPPORT: {
+    scope: 'OP_VIEW_SUPPORT',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'View the FAQ, announcements and my own support messages'
+  },
+  OP_SEND_SUPPORT_MESSAGE: {
+    scope: 'OP_SEND_SUPPORT_MESSAGE',
+    permittedMethods: ['POST'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'Send a message to the IPR Cell'
+  },
+  OP_MANAGE_SUPPORT: {
+    scope: 'OP_MANAGE_SUPPORT',
+    permittedMethods: ['GET', 'POST', 'PUT'],
+    permittedRoles: ['Administrator'],
+    description: 'Read support messages, reply, and manage announcements and the FAQ'
+  },
+  OP_VIEW_LIBRARY: {
+    scope: 'OP_VIEW_LIBRARY',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'View and download published resources and policy documents'
+  },
+  OP_MANAGE_LIBRARY: {
+    scope: 'OP_MANAGE_LIBRARY',
+    permittedMethods: ['POST', 'DELETE'],
+    permittedRoles: ['Administrator'],
+    description: 'Add, publish, upload files for and delete resources and policy documents'
   }
 };
 

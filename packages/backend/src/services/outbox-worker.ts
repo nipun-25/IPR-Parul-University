@@ -22,6 +22,8 @@ export interface OutboxWorkerOptions {
   readonly pollIntervalMs?: number;
   readonly batchSize?: number;
   readonly leaseSeconds?: number;
+  /** How often to ask the database for due stage reminders; 0 turns them off. Default 5 minutes. */
+  readonly reminderIntervalMs?: number;
   readonly log?: Pick<typeof defaultLogger, 'info' | 'warn' | 'error'>;
 }
 
@@ -46,6 +48,8 @@ export class OutboxWorker {
   private readonly batchSize: number;
   private readonly leaseSeconds: number;
   private readonly log: NonNullable<OutboxWorkerOptions['log']>;
+  private readonly reminderIntervalMs: number;
+  private lastReminderRun = 0;
   private timer: NodeJS.Timeout | null = null;
   private running = false;
   private stopping = false;
@@ -57,6 +61,7 @@ export class OutboxWorker {
     this.batchSize = options.batchSize ?? 10;
     this.leaseSeconds = options.leaseSeconds ?? 120;
     this.log = options.log ?? defaultLogger;
+    this.reminderIntervalMs = options.reminderIntervalMs ?? 5 * 60_000;
   }
 
   public start(): void {
@@ -79,13 +84,32 @@ export class OutboxWorker {
   private schedule(delayMs: number): void {
     if (this.stopping) return;
     this.timer = setTimeout(() => {
-      this.current = this.runOnce()
+      this.current = this.queueRemindersIfDue()
+        .then(() => this.runOnce())
         .catch((err: unknown) => {
           this.log.error({ err: err instanceof Error ? err.message : String(err) }, 'Outbox worker cycle failed');
         })
         .finally(() => this.schedule(this.pollIntervalMs));
     }, delayMs);
     this.timer.unref?.();
+  }
+
+  /**
+   * Queues the stage reminders for the Administrators (migration 029). The database decides what is due and never
+   * repeats a reminder, so this only has to ask now and then. A failure is logged and never stops the e-mail loop.
+   */
+  public async queueRemindersIfDue(): Promise<number> {
+    if (this.reminderIntervalMs <= 0 || Date.now() - this.lastReminderRun < this.reminderIntervalMs) return 0;
+    this.lastReminderRun = Date.now();
+    try {
+      const res = await this.options.pool.query<{ queued: number }>('SELECT public.queue_stage_reminders_v1() AS queued');
+      const queued = Number(res.rows[0]?.queued ?? 0);
+      if (queued > 0) this.log.info({ queued }, 'Stage reminder e-mails queued');
+      return queued;
+    } catch (err) {
+      this.log.error({ err: err instanceof Error ? err.message : String(err) }, 'Stage reminders could not be queued');
+      return 0;
+    }
   }
 
   /** Claims and processes one batch. Exposed for tests and for an immediate flush. */

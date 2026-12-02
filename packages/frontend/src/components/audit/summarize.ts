@@ -24,6 +24,13 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   FILING_DETAILS_SET: 'Filing details recorded',
   FORMS_GENERATED: 'Patent form downloaded',
   DOSSIER_DOWNLOADED: 'Disclosure dossier downloaded',
+  SUPPORT_MESSAGE_SENT: 'Support message sent',
+  SUPPORT_MESSAGE_REPLIED: 'Support message answered',
+  ANNOUNCEMENT_SAVED: 'Announcement saved',
+  FAQ_SAVED: 'FAQ entry saved',
+  LIBRARY_DOCUMENT_SAVED: 'Library document saved',
+  LIBRARY_FILE_SET: 'Library file uploaded',
+  LIBRARY_DOCUMENT_DELETED: 'Library document deleted',
   DISCLOSURE_RESUBMITTED: 'Revised disclosure resubmitted',
   HEARING_DATE_SET: 'Hearing date set'
 };
@@ -59,6 +66,20 @@ export function summarizeAudit(item: Pick<AuditLogItemDto, 'action' | 'details'>
     case 'INSTITUTE_CREATED':
     case 'INSTITUTE_UPDATED':
       return [text(d.name), d.isActive === false ? 'Inactive' : ''].filter(Boolean).join(' · ');
+    case 'SUPPORT_MESSAGE_SENT':
+      return [text(d.topic), text(d.tracking_number)].filter(Boolean).join(' · ');
+    case 'SUPPORT_MESSAGE_REPLIED':
+      return text(d.topic);
+    case 'ANNOUNCEMENT_SAVED':
+      return [text(d.title), d.is_active === false ? 'Hidden' : ''].filter(Boolean).join(' · ');
+    case 'LIBRARY_DOCUMENT_SAVED':
+      return [text(d.title), text(d.category) === 'POLICY' ? 'Policy' : 'Resource', d.is_published === false ? 'Not published' : ''].filter(Boolean).join(' · ');
+    case 'LIBRARY_FILE_SET':
+      return [text(d.title), text(d.file_name)].filter(Boolean).join(' · ');
+    case 'LIBRARY_DOCUMENT_DELETED':
+      return text(d.title);
+    case 'FAQ_SAVED':
+      return [text(d.question), d.is_active === false ? 'Hidden' : ''].filter(Boolean).join(' · ');
     case 'DOSSIER_DOWNLOADED':
       return [text(d.tracking_number), text(d.format).toUpperCase()].filter(Boolean).join(' · ');
     case 'FORMS_GENERATED':

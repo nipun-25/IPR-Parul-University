@@ -64,7 +64,21 @@ describe('BFF workflow routes (migration 020)', () => {
     ['GET', `/disclosures/${ID}/dossier/docx`, `/api/v1/disclosures/${ID}/dossier/docx`, 'OP_DOWNLOAD_DOSSIER'],
     ['GET', '/leaderboard', '/api/v1/leaderboard', 'OP_VIEW_LEADERBOARD'],
     ['GET', '/analytics', '/api/v1/analytics', 'OP_VIEW_ANALYTICS'],
-    ['GET', '/calendar', '/api/v1/calendar', 'OP_VIEW_CALENDAR']
+    ['GET', '/calendar', '/api/v1/calendar', 'OP_VIEW_CALENDAR'],
+    // Phase 10b (migration 027)
+    ['GET', '/support', '/api/v1/support', 'OP_VIEW_SUPPORT'],
+    ['GET', '/support/admin', '/api/v1/support/admin', 'OP_MANAGE_SUPPORT'],
+    ['POST', '/support/messages', '/api/v1/support/messages', 'OP_SEND_SUPPORT_MESSAGE'],
+    ['POST', `/support/messages/${ID}/reply`, `/api/v1/support/messages/${ID}/reply`, 'OP_MANAGE_SUPPORT'],
+    ['POST', '/support/announcements', '/api/v1/support/announcements', 'OP_MANAGE_SUPPORT'],
+    ['POST', '/support/faq', '/api/v1/support/faq', 'OP_MANAGE_SUPPORT'],
+    // Phase 10b-2 (migration 028)
+    ['GET', '/library', '/api/v1/library', 'OP_VIEW_LIBRARY'],
+    ['POST', '/library', '/api/v1/library', 'OP_MANAGE_LIBRARY'],
+    ['GET', `/library/${ID}`, `/api/v1/library/${ID}`, 'OP_VIEW_LIBRARY'],
+    ['DELETE', `/library/${ID}`, `/api/v1/library/${ID}`, 'OP_MANAGE_LIBRARY'],
+    ['GET', `/library/${ID}/file`, `/api/v1/library/${ID}/file`, 'OP_VIEW_LIBRARY'],
+    ['POST', `/library/${ID}/file`, `/api/v1/library/${ID}/file`, 'OP_MANAGE_LIBRARY']
   ];
 
   it.each(routes)('forwards %s %s with its own scope', async (method, path, backendPath, scope) => {

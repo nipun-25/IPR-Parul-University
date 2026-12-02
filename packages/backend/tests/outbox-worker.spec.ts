@@ -61,7 +61,7 @@ describe('email templates', () => {
 describe('OutboxWorker', () => {
   let pool: { query: ReturnType<typeof vi.fn> };
   let sendEmail: ReturnType<typeof vi.fn>;
-  const make = () => new OutboxWorker({ pool: pool as unknown as Pool, emailService: { sendEmail: sendEmail as unknown as (to: string, subject: string, text: string) => Promise<void> }, baseUrl: BASE, workerId: 'test-worker', pollIntervalMs: 500, log: silent });
+  const make = (reminderIntervalMs = 0) => new OutboxWorker({ pool: pool as unknown as Pool, emailService: { sendEmail: sendEmail as unknown as (to: string, subject: string, text: string) => Promise<void> }, baseUrl: BASE, workerId: 'test-worker', pollIntervalMs: 500, reminderIntervalMs, log: silent });
   const calls = () => pool.query.mock.calls.map((c) => ({ sql: String(c[0]), params: c[1] as unknown[] }));
 
   beforeEach(() => {
@@ -110,6 +110,49 @@ describe('OutboxWorker', () => {
     pool.query.mockResolvedValueOnce({ rows: [] });
     expect(await make().runOnce()).toEqual({ claimed: 0, completed: 0, failed: 0 });
     expect(pool.query).toHaveBeenCalledTimes(1);
+  });
+
+  describe('stage reminders', () => {
+    it('asks the database for due reminders, but no more often than the interval', async () => {
+      pool.query.mockResolvedValue({ rows: [{ queued: 3 }] });
+      const worker = make(60_000);
+      expect(await worker.queueRemindersIfDue()).toBe(3);
+      expect(String(pool.query.mock.calls[0][0])).toContain('queue_stage_reminders_v1');
+      expect(await worker.queueRemindersIfDue()).toBe(0);
+      expect(pool.query).toHaveBeenCalledTimes(1);
+    });
+
+    it('is switched off by an interval of 0', async () => {
+      expect(await make(0).queueRemindersIfDue()).toBe(0);
+      expect(pool.query).not.toHaveBeenCalled();
+    });
+
+    it('logs a failure and carries on, so the e-mail loop is never stopped by it', async () => {
+      pool.query.mockRejectedValueOnce(new Error('permission denied'));
+      const worker = make(60_000);
+      expect(await worker.queueRemindersIfDue()).toBe(0);
+      expect(silent.error).toHaveBeenCalled();
+    });
+
+    it('renders each reminder with the disclosure id and the real number of days', () => {
+      const base = { title: 'Smart Irrigation', trackingNumber: 'IPR-1', disclosureId: 'd-123', link: '/admin/disclosures/d-123' };
+      const six = renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'CELL_REVIEW', days: 6, milestone: 'D6' }, BASE);
+      expect(six.subject).toBe('Reminder: disclosure IPR-1 has not been reviewed yet');
+      expect(six.text).toContain('has not been reviewed yet');
+      expect(six.text).toContain('since 6 days');
+      expect(six.text).toContain('Disclosure id: d-123');
+      expect(six.text).toContain(`${BASE}/admin/disclosures/d-123`);
+      expect(renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'CELL_REVIEW', days: 12, milestone: 'D12' }, BASE).text).toContain('since 12 days');
+      expect(renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'CELL_REVIEW', days: 15, milestone: 'DAILY' }, BASE).text).toContain('still not been reviewed');
+      expect(renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'DRAFTING', days: 20, milestone: 'DAILY' }, BASE).text).toContain('Drafting has not been completed yet');
+      const filing = renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'FILING', days: 1, milestone: 'DAILY' }, BASE);
+      expect(filing.subject).toBe('Reminder: filing not done for IPR-1');
+      expect(filing.text).toContain('for 1 day.');
+    });
+
+    it('refuses a reminder for a stage that has none', () => {
+      expect(() => renderEmailTemplate('STAGE_REMINDER', { stage: 'GRANTED', days: 3 }, BASE)).toThrow(UnknownEmailTemplateError);
+    });
   });
 
   describe('polling loop', () => {

@@ -11,6 +11,8 @@ import {
   Paperclip,
   Clock,
   HelpCircle,
+  LifeBuoy,
+  Library,
   Bell,
   User,
   Shield,
@@ -208,7 +210,9 @@ export function PortalShell({
       { name: 'Clarifications', href: '/student/clarifications', icon: HelpCircle },
       { name: 'Leaderboard', href: '/student/leaderboard', icon: Award },
       { name: 'Notifications', href: '/student/notifications', icon: Bell },
-      { name: 'Profile & Settings', href: '/student/profile', icon: User }
+      { name: 'Resources & Policies', href: '/student/library', icon: Library },
+      { name: 'Help & Support', href: '/student/support', icon: LifeBuoy },
+      { name: 'My Profile', href: '/student/profile', icon: User }
     ],
     Faculty: [
       { name: 'Dashboard', href: '/faculty/dashboard', icon: Layers },
@@ -222,7 +226,9 @@ export function PortalShell({
       { name: 'Submission History', href: '/faculty/history', icon: History },
       { name: 'Leaderboard', href: '/faculty/leaderboard', icon: Award },
       { name: 'Notifications', href: '/faculty/notifications', icon: Bell },
-      { name: 'Profile & Settings', href: '/faculty/profile', icon: User }
+      { name: 'Resources & Policies', href: '/faculty/library', icon: Library },
+      { name: 'Help & Support', href: '/faculty/support', icon: LifeBuoy },
+      { name: 'My Profile', href: '/faculty/profile', icon: User }
     ],
     Reviewer: [
       { name: 'Dashboard', href: '/reviewer/dashboard', icon: Layers },
@@ -243,7 +249,9 @@ export function PortalShell({
       { name: 'Reports', href: '/legal/reports', icon: BarChart3 },
       { name: 'Leaderboard', href: '/legal/leaderboard', icon: Award },
       { name: 'Notifications', href: '/legal/notifications', icon: Bell },
-      { name: 'Profile & Settings', href: '/legal/profile', icon: User, disabled: true, badge: 'Soon' }
+      { name: 'Resources & Policies', href: '/legal/library', icon: Library },
+      { name: 'Help & Support', href: '/legal/support', icon: LifeBuoy },
+      { name: 'My Profile', href: '/legal/profile', icon: User }
     ],
     Administrator: [
       { name: 'Dashboard', href: '/admin', icon: Layers, section: 'Overview' },
@@ -253,6 +261,7 @@ export function PortalShell({
       { name: 'Legal Officers', href: '/admin/legal', icon: Scale, section: 'Management' },
       { name: 'Institutes', href: '/admin/institutes', icon: Building, section: 'Management' },
       { name: 'Patent Agent', href: '/admin/agent-profile', icon: User, section: 'Management' },
+      { name: 'Resources & Policies', href: '/admin/library', icon: Library, section: 'Management' },
       { name: 'Disclosures', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
       { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations' },
       { name: 'Consent Verification', href: '/admin/consent-verification', icon: CheckSquare, section: 'IPR Operations', disabled: true, badge: 'Soon' },
@@ -260,7 +269,9 @@ export function PortalShell({
       { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'Monitoring' },
       { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'Monitoring' },
       { name: 'Analytics', href: '/admin/analytics', icon: BarChart3, section: 'Monitoring' },
-      { name: 'Leaderboard', href: '/admin/leaderboard', icon: Award, section: 'Monitoring' }
+      { name: 'Leaderboard', href: '/admin/leaderboard', icon: Award, section: 'Monitoring' },
+      { name: 'Support', href: '/admin/support', icon: LifeBuoy, section: 'Monitoring' },
+      { name: 'My Profile', href: '/admin/profile', icon: User, section: 'Monitoring' }
     ]
   };
 

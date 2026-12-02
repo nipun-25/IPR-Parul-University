@@ -93,6 +93,12 @@ import {
 } from './controllers/forms-foundation.controller.js';
 import { downloadDossierHandler } from './controllers/dossier.controller.js';
 import { analyticsHandler, calendarHandler, leaderboardHandler } from './controllers/insights.controller.js';
+import {
+  supportContentHandler, supportAdminHandler, sendSupportMessageHandler, replySupportMessageHandler, saveAnnouncementHandler, saveFaqItemHandler
+} from './controllers/support.controller.js';
+import {
+  listLibraryHandler, getLibraryDocumentHandler, getLibraryFileHandler, saveLibraryDocumentHandler, uploadLibraryFileHandler, deleteLibraryDocumentHandler
+} from './controllers/library.controller.js';
 import { listCaseFormsHandler, downloadCaseFormHandler } from './controllers/forms.controller.js';
 
 export interface CreateAppOptions {
@@ -180,6 +186,15 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   app.use('/api/v1/agent-profile/signature', express.raw({
     type: () => true,
     limit: '1mb',
+    verify: (req: Request, _res: Response, buf: Buffer) => {
+      req.rawBody = buf;
+    }
+  }));
+
+  // A library document's file (migration 028): raw bytes, up to 15 MB
+  app.use('/api/v1/library/:id/file', express.raw({
+    type: () => true,
+    limit: '16mb',
     verify: (req: Request, _res: Response, buf: Buffer) => {
       req.rawBody = buf;
     }
@@ -386,6 +401,20 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.get('/leaderboard', leaderboardHandler(options?.dbPool));
   protectedApiRouter.get('/calendar', calendarHandler(options?.dbPool));
   protectedApiRouter.get('/analytics', analyticsHandler(options?.dbPool));
+  // Support (migration 027)
+  protectedApiRouter.get('/support', supportContentHandler(options?.dbPool));
+  protectedApiRouter.get('/support/admin', supportAdminHandler(options?.dbPool));
+  protectedApiRouter.post('/support/messages', sendSupportMessageHandler(options?.dbPool));
+  protectedApiRouter.post('/support/messages/:id/reply', replySupportMessageHandler(options?.dbPool));
+  protectedApiRouter.post('/support/announcements', saveAnnouncementHandler(options?.dbPool));
+  protectedApiRouter.post('/support/faq', saveFaqItemHandler(options?.dbPool));
+  // Resources and policy documents (migration 028)
+  protectedApiRouter.get('/library', listLibraryHandler(options?.dbPool));
+  protectedApiRouter.post('/library', saveLibraryDocumentHandler(options?.dbPool));
+  protectedApiRouter.get('/library/:id', getLibraryDocumentHandler(options?.dbPool));
+  protectedApiRouter.get('/library/:id/file', getLibraryFileHandler(options?.dbPool));
+  protectedApiRouter.post('/library/:id/file', uploadLibraryFileHandler(options?.dbPool, scannerService));
+  protectedApiRouter.delete('/library/:id', deleteLibraryDocumentHandler(options?.dbPool));
   protectedApiRouter.get('/reports/summary', getReportingSummaryHandler(options?.dbPool));
   protectedApiRouter.get('/reports/export/disclosures.csv', exportDisclosuresCsvHandler(options?.dbPool));
 

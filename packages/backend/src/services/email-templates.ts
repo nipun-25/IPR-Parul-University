@@ -105,6 +105,60 @@ export function renderEmailTemplate(template: string, data: Record<string, unkno
       };
     }
 
+    case 'STAGE_REMINDER': {
+      const stage = str(data.stage);
+      const days = typeof data.days === 'number' ? data.days : Number(data.days);
+      const dayText = Number.isFinite(days) ? `${days} day${days === 1 ? '' : 's'}` : 'several days';
+      const disclosureId = str(data.disclosureId);
+      const ref = trackingNumber || disclosureId || title;
+      const facts: Record<string, { subject: string; line: string }> = {
+        CELL_REVIEW: {
+          subject: `Reminder: disclosure ${ref} has not been reviewed yet`,
+          line: str(data.milestone) === 'D12' || str(data.milestone) === 'D6'
+            ? `The disclosure has not been reviewed yet. It has been waiting in Cell Review since ${dayText}.`
+            : `The disclosure has still not been reviewed. It has been waiting in Cell Review since ${dayText}.`
+        },
+        DRAFTING: { subject: `Reminder: drafting not completed for ${ref}`, line: `Drafting has not been completed yet. The case has been in Drafting for ${dayText}.` },
+        FILING: { subject: `Reminder: filing not done for ${ref}`, line: `Filing has not been done yet. The case has been in Filing for ${dayText}.` }
+      };
+      const fact = facts[stage];
+      if (!fact) throw new UnknownEmailTemplateError(`${template}:${stage}`);
+      return {
+        subject: oneLine(fact.subject),
+        text: [
+          'Dear Administrator,',
+          '',
+          fact.line,
+          '',
+          `Disclosure: ${title}`,
+          trackingNumber ? `Tracking number: ${trackingNumber}` : '',
+          disclosureId ? `Disclosure id: ${disclosureId}` : '',
+          '',
+          `Open it here: ${where}`,
+          SIGNATURE
+        ].filter((line, i, all) => !(line === '' && all[i - 1] === '')).join('\n')
+      };
+    }
+
+    case 'SUPPORT_MESSAGE_RECEIVED': {
+      const name = oneLine(str(data.name));
+      const topic = oneLine(str(data.topic));
+      return {
+        subject: oneLine(`We received your message${topic ? `: ${topic}` : ''}`),
+        text: [
+          `Dear ${name || 'Researcher'},`,
+          '',
+          'Thank you for contacting the IPR Cell. Your message has been received and an Administrator will respond through the portal.',
+          '',
+          topic ? `Topic: ${topic}` : '',
+          trackingNumber ? `Tracking number: ${trackingNumber}` : '',
+          '',
+          `You can see replies under Support in the portal: ${baseUrl}/login`,
+          SIGNATURE
+        ].filter((line, i, all) => !(line === '' && all[i - 1] === '')).join('\n')
+      };
+    }
+
     default:
       throw new UnknownEmailTemplateError(template);
   }

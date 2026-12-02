@@ -1,6 +1,7 @@
 // Constants
 export * from './constants/roles.constants.js';
 export * from './constants/stages.constants.js';
+export * from './constants/support.constants.js';
 
 // Contracts
 export * from './contracts/api-response.interface.js';
@@ -28,6 +29,8 @@ export * from './adapters/test-resource-authorization-provider.js';
 export * from './dtos/auth.dto.js';
 export * from './dtos/disclosure.dto.js';
 export * from './dtos/patent.dto.js';
+export * from './dtos/support.dto.js';
+export * from './dtos/library.dto.js';
 export * from './dtos/platform.dto.js';
 export * from './dtos/workflow.dto.js';
 export * from './dtos/reporting.dto.js';

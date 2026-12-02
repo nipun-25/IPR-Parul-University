@@ -58,9 +58,10 @@ describe('Step 1 — Real Auth, Root Redirect, Role Protection, Logout & Fail-Cl
     vi.unstubAllEnvs();
   });
 
-  it('redirects unauthenticated root / requests to /login', async () => {
+  it('shows the public landing page to unauthenticated root / requests instead of redirecting', async () => {
     cookieGetMock.mockReturnValue(undefined);
-    await expect(HomePage()).rejects.toThrow('NEXT_REDIRECT:/login');
+    const page = await HomePage();
+    expect((page as { type: { name: string } }).type.name).toBe('LandingPage');
   });
 
   it('redirects authenticated root / requests to the user active role dashboard', async () => {

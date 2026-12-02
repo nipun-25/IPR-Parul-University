@@ -31,7 +31,10 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '023_case_form_data.sql',
     '024_dossier.sql',
     '025_leaderboard_analytics.sql',
-    '026_calendar_events.sql'
+    '026_calendar_events.sql',
+    '027_support.sql',
+    '028_library.sql',
+    '029_stage_reminders.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {
@@ -800,6 +803,56 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     expect(content).toContain('pa.assigned_legal_officer_id = v_actor_id');
     expect(content).toMatch(/REVOKE ALL ON FUNCTION public\.get_calendar_events_v1\(JSONB, DATE, DATE\) FROM PUBLIC;/);
     expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_calendar_events_v1\(JSONB, DATE, DATE\) TO ipr_app;/);
+  });
+
+  it('027_support.sql: every gateway is scoped, management is Administrator-only, the sender comes from the account', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '027_support.sql'), 'utf-8');
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_VIEW_SUPPORT')");
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_SEND_SUPPORT_MESSAGE')");
+    expect(content.match(/verify_and_consume_request_assertion_v1\(p_assertion, 'OP_MANAGE_SUPPORT'\)/g)).toHaveLength(4);
+    expect(content.match(/verify_actor_role_context\(v_actor_id, 'Administrator'\)/g)).toHaveLength(4);
+    expect(content).not.toMatch(/p_(email|name|user_id)\b/);
+    for (const sig of [
+      'get_support_content_v1\\(JSONB\\)', 'submit_support_message_v1\\(JSONB, TEXT, TEXT, TEXT\\)', 'get_support_admin_v1\\(JSONB\\)',
+      'save_announcement_v1\\(JSONB, UUID, TEXT, TEXT, TEXT\\[\\], TIMESTAMPTZ, BOOLEAN\\)', 'save_faq_item_v1\\(JSONB, UUID, TEXT, TEXT, TEXT, INT, BOOLEAN\\)',
+      'reply_support_message_v1\\(JSONB, UUID, TEXT\\)'
+    ]) {
+      expect(content).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${sig} FROM PUBLIC;`));
+      expect(content).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${sig} TO ipr_app;`));
+    }
+    expect(content).not.toMatch(/GRANT EXECUTE ON FUNCTION auth_internal/);
+  });
+
+  it('028_library.sql: nothing is seeded, reads are scoped, management is Administrator-only, only PDF and Word are stored', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '028_library.sql'), 'utf-8');
+    expect(content.match(/INSERT INTO public\.library_documents/g)).toHaveLength(1); // only the Administrator's save gateway inserts; no seed rows
+    expect(content.match(/verify_and_consume_request_assertion_v1\(p_assertion, 'OP_VIEW_LIBRARY'\)/g)).toHaveLength(3);
+    expect(content.match(/verify_and_consume_request_assertion_v1\(p_assertion, 'OP_MANAGE_LIBRARY'\)/g)).toHaveLength(3);
+    expect(content.match(/verify_actor_role_context\(v_actor_id, 'Administrator'\)/g)).toHaveLength(3);
+    expect(content).toContain("'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'");
+    expect(content).toContain('library_published_file_present');
+    expect(content).toContain("link_url ~ '^https?://");
+    for (const sig of [
+      'list_library_v1\\(JSONB, BOOLEAN\\)', 'get_library_document_v1\\(JSONB, UUID\\)', 'get_library_file_v1\\(JSONB, UUID\\)',
+      'save_library_document_v1\\(JSONB, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INT, BOOLEAN\\)',
+      'set_library_file_v1\\(JSONB, UUID, BYTEA, TEXT, TEXT\\)', 'delete_library_document_v1\\(JSONB, UUID\\)'
+    ]) {
+      expect(content).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${sig} FROM PUBLIC;`));
+      expect(content).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${sig} TO ipr_app;`));
+    }
+  });
+
+  it('029_stage_reminders.sql: only the worker login can run it, reminders are deduplicated, only three stages are watched', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '029_stage_reminders.sql'), 'utf-8');
+    expect(content).toContain("SESSION_USER != 'ipr_worker'");
+    expect(content).toContain("pa.current_stage IN ('CELL_REVIEW', 'DRAFTING', 'FILING')");
+    expect(content).toContain('uq_stage_reminder_once');
+    expect(content).toContain('uq_stage_reminder_daily');
+    expect(content).toContain('ON CONFLICT DO NOTHING');
+    expect(content).toContain("d.status = 'SUBMITTED'");
+    expect(content).toMatch(/REVOKE ALL ON FUNCTION public\.queue_stage_reminders_v1\(\) FROM PUBLIC;/);
+    expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.queue_stage_reminders_v1\(\) TO ipr_worker;/);
+    expect(content).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.queue_stage_reminders_v1\(\) TO ipr_app/);
   });
 
   it('should ensure function signature arguments in ALTER and GRANT statements do not contain type modifiers', () => {

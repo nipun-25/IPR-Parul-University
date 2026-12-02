@@ -1,6 +1,6 @@
 import { AlignmentType, Packer, type FileChild } from 'docx';
 import {
-  addressee, agentSignBlock, blank, box, cell, center, dateLine, formHeader, labelRows, longDate, makeDocument, mixed,
+  addressee, agentSignBlock, blank, box, cell, dateLine, formHeader, labelRows, longDate, makeDocument, mixed,
   PAGE_WIDTH, para, row, shortDate, table, tick
 } from './docx-kit.js';
 import {

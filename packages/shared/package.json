@@ -11,6 +11,10 @@
     "./stages": {
       "import": "./dist/constants/stages.constants.js",
       "types": "./dist/constants/stages.constants.d.ts"
+    },
+    "./support": {
+      "import": "./dist/constants/support.constants.js",
+      "types": "./dist/constants/support.constants.d.ts"
     }
   },
   "main": "./dist/index.js",
