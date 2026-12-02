@@ -36,8 +36,8 @@ export function buildOverviewQuery(filters: CaseFilters, page: number): string {
  * Server-side filtered case list. Text search waits briefly after typing so each keystroke
  * does not hit the database; every other filter applies at once. Changing a filter returns to page 1.
  */
-export function useCaseOverview(enabled: boolean, debounceMs = 300) {
-  const [filters, setFiltersState] = useState<CaseFilters>(EMPTY_FILTERS);
+export function useCaseOverview(enabled: boolean, debounceMs = 300, initialStage = '') {
+  const [filters, setFiltersState] = useState<CaseFilters>({ ...EMPTY_FILTERS, stage: initialStage });
   const [debouncedQ, setDebouncedQ] = useState('');
   const [page, setPage] = useState(0);
   const [state, setState] = useState<OverviewState>({ kind: 'loading' });

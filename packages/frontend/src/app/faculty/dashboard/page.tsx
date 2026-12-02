@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { PortalShell } from '../../../components/layout/PortalShell';
+import { InsightsRow } from '../../../components/insights/InsightsRow';
 import { StatCard } from '../../../components/ui/StatCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { MOCK_DISCLOSURES, MOCK_USERS } from '../../../data/mock-portal-data';
@@ -387,6 +388,7 @@ export default function FacultyDashboard() {
           </div>
         </div>
       )}
+      <InsightsRow role="Faculty" />
     </PortalShell>
   );
 }

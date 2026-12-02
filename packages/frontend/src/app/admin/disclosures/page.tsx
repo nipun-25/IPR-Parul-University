@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { isPatentStage } from '@ipr/shared/stages';
 import { CheckCircle2, RefreshCw, UserCheck, X } from 'lucide-react';
 import type { AdminUserListItemDto, CaseOverviewItemDto } from '@ipr/shared';
 import { PortalShell } from '../../../components/layout/PortalShell';
@@ -18,7 +20,8 @@ import { useCaseOverview } from '../../../components/cases/useCaseOverview';
 export default function AdminDisclosuresPage() {
   const session = useAdminSession();
   const ready = session.status === 'ready';
-  const overview = useCaseOverview(ready);
+  const stageParam = useSearchParams().get('stage') ?? '';
+  const overview = useCaseOverview(ready, 300, isPatentStage(stageParam) ? stageParam : '');
   const [officers, setOfficers] = useState<AdminUserListItemDto[]>([]);
   const [selected, setSelected] = useState<Map<string, string>>(new Map());
   const [showBulk, setShowBulk] = useState(false);

@@ -34,7 +34,10 @@ export const OPERATION_SCOPES = [
   'OP_MANAGE_AGENT_PROFILE',
   'OP_SET_FILING_DETAILS',
   'OP_GENERATE_FORMS',
-  'OP_DOWNLOAD_DOSSIER'
+  'OP_DOWNLOAD_DOSSIER',
+  'OP_VIEW_LEADERBOARD',
+  'OP_VIEW_ANALYTICS',
+  'OP_VIEW_CALENDAR'
 ] as const;
 
 export type OperationScope = (typeof OPERATION_SCOPES)[number];
@@ -250,6 +253,24 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
     permittedMethods: ['GET'],
     permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
     description: 'Download the full disclosure dossier as PDF or Word'
+  },
+  OP_VIEW_LEADERBOARD: {
+    scope: 'OP_VIEW_LEADERBOARD',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'View the inventor leaderboard'
+  },
+  OP_VIEW_ANALYTICS: {
+    scope: 'OP_VIEW_ANALYTICS',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Administrator'],
+    description: 'View portal analytics and the annual patent performance tracker'
+  },
+  OP_VIEW_CALENDAR: {
+    scope: 'OP_VIEW_CALENDAR',
+    permittedMethods: ['GET'],
+    permittedRoles: ['Student', 'Faculty', 'Legal', 'Administrator'],
+    description: 'View the calendar of submissions, stage changes and hearings'
   }
 };
 

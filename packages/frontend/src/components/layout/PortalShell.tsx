@@ -206,6 +206,7 @@ export function PortalShell({
       { name: 'Submission Checklist', href: '/student/checklist', icon: FileCheck },
       { name: 'Submission Tracking', href: '/student/tracking', icon: Clock },
       { name: 'Clarifications', href: '/student/clarifications', icon: HelpCircle },
+      { name: 'Leaderboard', href: '/student/leaderboard', icon: Award },
       { name: 'Notifications', href: '/student/notifications', icon: Bell },
       { name: 'Profile & Settings', href: '/student/profile', icon: User }
     ],
@@ -219,6 +220,7 @@ export function PortalShell({
       { name: 'Consent Status', href: '/faculty/consent', icon: CheckSquare },
       { name: 'Attachments', href: '/faculty/attachments', icon: Paperclip },
       { name: 'Submission History', href: '/faculty/history', icon: History },
+      { name: 'Leaderboard', href: '/faculty/leaderboard', icon: Award },
       { name: 'Notifications', href: '/faculty/notifications', icon: Bell },
       { name: 'Profile & Settings', href: '/faculty/profile', icon: User }
     ],
@@ -239,6 +241,7 @@ export function PortalShell({
       { name: 'Dashboard', href: '/legal/dashboard', icon: Layers },
       { name: 'My Patent Cases', href: '/legal/patents', icon: Scale },
       { name: 'Reports', href: '/legal/reports', icon: BarChart3 },
+      { name: 'Leaderboard', href: '/legal/leaderboard', icon: Award },
       { name: 'Notifications', href: '/legal/notifications', icon: Bell },
       { name: 'Profile & Settings', href: '/legal/profile', icon: User, disabled: true, badge: 'Soon' }
     ],
@@ -255,7 +258,9 @@ export function PortalShell({
       { name: 'Consent Verification', href: '/admin/consent-verification', icon: CheckSquare, section: 'IPR Operations', disabled: true, badge: 'Soon' },
       { name: 'Notifications', href: '/admin/notifications', icon: Bell, section: 'Monitoring' },
       { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'Monitoring' },
-      { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'Monitoring' }
+      { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'Monitoring' },
+      { name: 'Analytics', href: '/admin/analytics', icon: BarChart3, section: 'Monitoring' },
+      { name: 'Leaderboard', href: '/admin/leaderboard', icon: Award, section: 'Monitoring' }
     ]
   };
 

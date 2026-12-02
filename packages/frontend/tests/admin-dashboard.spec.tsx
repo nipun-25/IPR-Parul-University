@@ -80,7 +80,7 @@ describe('Task 2A — Administrator Dashboard & Authorization', () => {
         pushMock.mockClear();
         vi.stubGlobal(
           'fetch',
-          vi.fn().mockResolvedValue(
+          vi.fn().mockImplementation(async () =>
             new Response(
               JSON.stringify({
                 authenticated: true,

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PortalShell } from '../../../components/layout/PortalShell';
+import { InsightsRow } from '../../../components/insights/InsightsRow';
 import { StatCard } from '../../../components/ui/StatCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import {
@@ -715,6 +716,7 @@ export default function StudentDashboardPage() {
           </div>
         </div>
       )}
+      <InsightsRow role="Student" />
     </PortalShell>
   );
 }

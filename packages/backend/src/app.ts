@@ -92,6 +92,7 @@ import {
   setFilingDetailsHandler
 } from './controllers/forms-foundation.controller.js';
 import { downloadDossierHandler } from './controllers/dossier.controller.js';
+import { analyticsHandler, calendarHandler, leaderboardHandler } from './controllers/insights.controller.js';
 import { listCaseFormsHandler, downloadCaseFormHandler } from './controllers/forms.controller.js';
 
 export interface CreateAppOptions {
@@ -382,6 +383,9 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.get('/tracking/mine', listMyPatentTrackingHandler(options?.dbPool));
 
   // Reporting & Role-Enforced CSV Export (Gate P2 Step 5)
+  protectedApiRouter.get('/leaderboard', leaderboardHandler(options?.dbPool));
+  protectedApiRouter.get('/calendar', calendarHandler(options?.dbPool));
+  protectedApiRouter.get('/analytics', analyticsHandler(options?.dbPool));
   protectedApiRouter.get('/reports/summary', getReportingSummaryHandler(options?.dbPool));
   protectedApiRouter.get('/reports/export/disclosures.csv', exportDisclosuresCsvHandler(options?.dbPool));
 

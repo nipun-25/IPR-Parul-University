@@ -29,7 +29,9 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '021_case_overview_bulk_assign.sql',
     '022_institutes_agent_profile_filing.sql',
     '023_case_form_data.sql',
-    '024_dossier.sql'
+    '024_dossier.sql',
+    '025_leaderboard_analytics.sql',
+    '026_calendar_events.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {
@@ -775,6 +777,29 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     expect(content).toMatch(/ALTER FUNCTION public\.get_dossier_v1\(JSONB, UUID, TEXT\) OWNER TO ipr_definer;/);
     expect(content).toMatch(/REVOKE ALL ON FUNCTION public\.get_dossier_v1\(JSONB, UUID, TEXT\) FROM PUBLIC;/);
     expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_dossier_v1\(JSONB, UUID, TEXT\) TO ipr_app;/);
+  });
+
+  it('025_leaderboard_analytics.sql: both gateways are scoped, the analytics is Administrator-only, nothing is granted to PUBLIC', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '025_leaderboard_analytics.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_VIEW_LEADERBOARD')");
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_VIEW_ANALYTICS')");
+    expect(content).toContain("verify_actor_role_context(v_actor_id, 'Administrator')");
+    expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_leaderboard_v1\(JSONB, TEXT, INT\) TO ipr_app;/);
+    expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_analytics_v1\(JSONB, INT\) TO ipr_app;/);
+    expect(content).toMatch(/REVOKE ALL ON FUNCTION auth_internal\.leaderboard_rows_v1\(TEXT, INT\) FROM PUBLIC;/);
+    expect(content).not.toMatch(/GRANT EXECUTE ON FUNCTION auth_internal/);
+  });
+
+  it('026_calendar_events.sql: the calendar gateway is scoped, limits the range and scopes events to the caller', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '026_calendar_events.sql'), 'utf-8');
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_VIEW_CALENDAR')");
+    expect(content).toContain('p_to - p_from > 93');
+    expect(content).toContain('d.primary_inventor_id = v_actor_id');
+    expect(content).toContain('pa.assigned_legal_officer_id = v_actor_id');
+    expect(content).toMatch(/REVOKE ALL ON FUNCTION public\.get_calendar_events_v1\(JSONB, DATE, DATE\) FROM PUBLIC;/);
+    expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_calendar_events_v1\(JSONB, DATE, DATE\) TO ipr_app;/);
   });
 
   it('should ensure function signature arguments in ALTER and GRANT statements do not contain type modifiers', () => {

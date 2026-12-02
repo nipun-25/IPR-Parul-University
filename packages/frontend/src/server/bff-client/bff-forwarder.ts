@@ -330,6 +330,9 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     scope: 'OP_DOWNLOAD_DOSSIER',
     mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/dossier/${m[2]}`
   },
+  { regex: /^\/leaderboard$/, method: 'GET', scope: 'OP_VIEW_LEADERBOARD', mapToBackendPath: () => '/api/v1/leaderboard' },
+  { regex: /^\/calendar$/, method: 'GET', scope: 'OP_VIEW_CALENDAR', mapToBackendPath: () => '/api/v1/calendar' },
+  { regex: /^\/analytics$/, method: 'GET', scope: 'OP_VIEW_ANALYTICS', mapToBackendPath: () => '/api/v1/analytics' },
   {
     regex: /^\/reports\/summary$/,
     method: 'GET',

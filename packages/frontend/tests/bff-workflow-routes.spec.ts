@@ -58,7 +58,13 @@ describe('BFF workflow routes (migration 020)', () => {
     ['POST', `/patents/${ID}/filing-details`, `/api/v1/patents/${ID}/filing-details`, 'OP_SET_FILING_DETAILS'],
     // Phase 8b (migration 023)
     ['GET', `/patents/${ID}/forms`, `/api/v1/patents/${ID}/forms`, 'OP_GENERATE_FORMS'],
-    ['GET', `/patents/${ID}/forms/18/download`, `/api/v1/patents/${ID}/forms/18/download`, 'OP_GENERATE_FORMS']
+    ['GET', `/patents/${ID}/forms/18/download`, `/api/v1/patents/${ID}/forms/18/download`, 'OP_GENERATE_FORMS'],
+    // Phase 8c and 9a (migrations 024, 025)
+    ['GET', `/disclosures/${ID}/dossier/pdf`, `/api/v1/disclosures/${ID}/dossier/pdf`, 'OP_DOWNLOAD_DOSSIER'],
+    ['GET', `/disclosures/${ID}/dossier/docx`, `/api/v1/disclosures/${ID}/dossier/docx`, 'OP_DOWNLOAD_DOSSIER'],
+    ['GET', '/leaderboard', '/api/v1/leaderboard', 'OP_VIEW_LEADERBOARD'],
+    ['GET', '/analytics', '/api/v1/analytics', 'OP_VIEW_ANALYTICS'],
+    ['GET', '/calendar', '/api/v1/calendar', 'OP_VIEW_CALENDAR']
   ];
 
   it.each(routes)('forwards %s %s with its own scope', async (method, path, backendPath, scope) => {

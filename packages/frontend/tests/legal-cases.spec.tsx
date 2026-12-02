@@ -12,7 +12,7 @@ const DISC_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const pushMock = vi.fn();
 const mockRouter = { push: pushMock, replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() };
 const mockParams = { id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' };
-vi.mock('next/navigation', () => ({ useRouter: () => mockRouter, useParams: () => mockParams }));
+vi.mock('next/navigation', () => ({ useRouter: () => mockRouter, useParams: () => mockParams, useSearchParams: () => new URLSearchParams() }));
 
 const flush = () => new Promise((r) => setTimeout(r, 30));
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });

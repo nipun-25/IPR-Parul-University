@@ -1,0 +1,148 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { PATENT_STAGE_LABELS, isPatentStage } from '@ipr/shared/stages';
+
+export type CalendarRole = 'Student' | 'Faculty' | 'Legal' | 'Administrator';
+
+export interface CalendarEvent {
+  kind: 'SUBMITTED' | 'STAGE' | 'HEARING';
+  at: string;
+  stage: string | null;
+  title: string;
+  trackingNumber: string | null;
+  disclosureId: string;
+  patentApplicationId: string | null;
+  notes: string | null;
+}
+
+type State = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; events: CalendarEvent[] };
+
+const IST = 'Asia/Kolkata';
+const pad = (n: number) => String(n).padStart(2, '0');
+/** The calendar day (YYYY-MM-DD) an instant falls on in India, where the University works. */
+export const istDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso));
+const istTime = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: IST, hour: '2-digit', minute: '2-digit', hour12: true }).format(new Date(iso));
+export const monthRange = (year: number, month: number) => ({
+  from: `${year}-${pad(month + 1)}-01`,
+  to: `${year}-${pad(month + 1)}-${pad(new Date(Date.UTC(year, month + 1, 0)).getUTCDate())}`
+});
+
+const DOT: Record<CalendarEvent['kind'], string> = { SUBMITTED: 'bg-blue-500', STAGE: 'bg-emerald-500', HEARING: 'bg-rose-500' };
+
+export function describeEvent(e: CalendarEvent): string {
+  if (e.kind === 'SUBMITTED') return 'Disclosure submitted';
+  if (e.kind === 'HEARING') return `Hearing at ${istTime(e.at)} IST`;
+  return `Moved to ${e.stage && isPatentStage(e.stage) ? PATENT_STAGE_LABELS[e.stage].split(' (')[0] : e.stage ?? 'a new stage'}`;
+}
+
+function hrefFor(role: CalendarRole, e: CalendarEvent): string | null {
+  if (role === 'Legal') return e.patentApplicationId ? `/legal/patents/${encodeURIComponent(e.patentApplicationId)}` : null;
+  if (role === 'Administrator') return `/admin/disclosures/${encodeURIComponent(e.disclosureId)}`;
+  return `/disclosures/${encodeURIComponent(e.disclosureId)}`;
+}
+
+/**
+ * A month calendar of real dated events only: submissions, stage changes and hearing dates set by Legal or the
+ * Administrator. Nothing is projected or invented, so a quiet month is simply empty.
+ */
+export function CalendarWidget({ role }: { role: CalendarRole }) {
+  const today = useMemo(() => new Date(), []);
+  const [cursor, setCursor] = useState({ year: today.getFullYear(), month: today.getMonth() });
+  const [selected, setSelected] = useState<string | null>(istDay(today.toISOString()));
+  const [state, setState] = useState<State>({ kind: 'loading' });
+
+  const load = useCallback(async (year: number, month: number) => {
+    setState({ kind: 'loading' });
+    try {
+      const { from, to } = monthRange(year, month);
+      const res = await fetch(`/api/bff/calendar?from=${from}&to=${to}`, { credentials: 'include', cache: 'no-store' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !Array.isArray(body.events)) throw new Error(body.detail || body.message || 'Unable to load the calendar.');
+      setState({ kind: 'ready', events: body.events as CalendarEvent[] });
+    } catch (err) {
+      setState({ kind: 'error', message: err instanceof Error ? err.message : 'Unable to load the calendar.' });
+    }
+  }, []);
+
+  useEffect(() => { void load(cursor.year, cursor.month); }, [cursor, load]);
+
+  const byDay = useMemo(() => {
+    const map = new Map<string, CalendarEvent[]>();
+    if (state.kind === 'ready') for (const e of state.events) { const d = istDay(e.at); map.set(d, [...(map.get(d) ?? []), e]); }
+    return map;
+  }, [state]);
+
+  const first = new Date(Date.UTC(cursor.year, cursor.month, 1));
+  const daysInMonth = new Date(Date.UTC(cursor.year, cursor.month + 1, 0)).getUTCDate();
+  const lead = first.getUTCDay();
+  const cells: Array<number | null> = [...Array(lead).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+  const dayKey = (d: number) => `${cursor.year}-${pad(cursor.month + 1)}-${pad(d)}`;
+  const todayKey = istDay(today.toISOString());
+  const move = (delta: number) => {
+    const d = new Date(Date.UTC(cursor.year, cursor.month + delta, 1));
+    setCursor({ year: d.getUTCFullYear(), month: d.getUTCMonth() });
+    setSelected(null);
+  };
+  const dayEvents = selected ? byDay.get(selected) ?? [] : [];
+  const title = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first);
+
+  return (
+    <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-4 text-xs" data-testid="calendar-widget">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2"><CalendarDays className="w-4 h-4 text-blue-600" />Calendar</h2>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => move(-1)} aria-label="Previous month" data-testid="calendar-prev" className="p-1.5 rounded-lg hover:bg-gray-100"><ChevronLeft className="w-4 h-4" /></button>
+          <span className="font-semibold w-32 text-center" data-testid="calendar-title">{title}</span>
+          <button type="button" onClick={() => move(1)} aria-label="Next month" data-testid="calendar-next" className="p-1.5 rounded-lg hover:bg-gray-100"><ChevronRight className="w-4 h-4" /></button>
+        </div>
+      </div>
+
+      {state.kind === 'error' && <p role="alert" data-testid="calendar-error" className="text-rose-700 mb-2">{state.message}</p>}
+
+      <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-gray-400 mb-1">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <span key={d}>{d}</span>)}</div>
+      <div className="grid grid-cols-7 gap-1" data-testid="calendar-grid">
+        {cells.map((d, i) => {
+          if (d === null) return <span key={`b${i}`} />;
+          const key = dayKey(d);
+          const events = byDay.get(key) ?? [];
+          const kinds = Array.from(new Set(events.map((e) => e.kind)));
+          return (
+            <button key={key} type="button" onClick={() => setSelected(key)} data-testid={`calendar-day-${key}`} aria-pressed={selected === key}
+              className={`h-10 rounded-lg border flex flex-col items-center justify-center ${selected === key ? 'border-blue-500 bg-blue-50' : key === todayKey ? 'border-blue-200' : 'border-transparent hover:bg-gray-50'}`}>
+              <span className={key === todayKey ? 'font-bold text-blue-700' : 'text-gray-700'}>{d}</span>
+              <span className="flex gap-0.5 h-1.5">{kinds.map((k) => <span key={k} className={`w-1.5 h-1.5 rounded-full ${DOT[k]}`} />)}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="mt-2 text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1" />Submitted <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mx-1 ml-3" />Stage change <span className="inline-block w-2 h-2 rounded-full bg-rose-500 mx-1 ml-3" />Hearing</p>
+
+      <div className="mt-3 border-t border-gray-100 pt-3" data-testid="calendar-day-events">
+        {state.kind === 'loading' ? <p className="text-gray-500">Loading…</p> : !selected ? <p className="text-gray-500">Pick a day to see what happened or is scheduled.</p> : dayEvents.length === 0 ? (
+          <p className="text-gray-500" data-testid="calendar-none">Nothing on this day.</p>
+        ) : (
+          <ul className="space-y-2">
+            {dayEvents.map((e, i) => {
+              const href = hrefFor(role, e);
+              return (
+                <li key={`${e.kind}-${e.at}-${i}`} className="flex items-start gap-2" data-testid={`calendar-event-${e.kind}`}>
+                  <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${DOT[e.kind]}`} />
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-gray-900">{describeEvent(e)}</span>
+                    <span className="block text-gray-600 truncate">{e.trackingNumber ? `${e.trackingNumber} · ` : ''}{e.title}</span>
+                    {e.kind === 'HEARING' && e.notes ? <span className="block text-gray-500">{e.notes}</span> : null}
+                    {href ? <Link href={href} className="text-blue-700 font-semibold">Open</Link> : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}

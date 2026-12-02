@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { useSearchParams } from 'next/navigation';
+import { isPatentStage } from '@ipr/shared/stages';
 import { RefreshCw } from 'lucide-react';
 import { PortalShell } from '../../../components/layout/PortalShell';
 import { usePortalSession } from '../../../components/session/usePortalSession';
@@ -11,7 +13,8 @@ import { useCaseOverview } from '../../../components/cases/useCaseOverview';
 /** Legal officer: the patent cases the Administrator has assigned to me, by stage, with filters. */
 export default function LegalPatentCasesPage() {
   const session = usePortalSession('Legal');
-  const overview = useCaseOverview(session.status === 'ready');
+  const stageParam = useSearchParams().get('stage') ?? '';
+  const overview = useCaseOverview(session.status === 'ready', 300, isPatentStage(stageParam) ? stageParam : '');
   const user = session.status === 'ready' ? { fullName: session.user.fullName, email: session.user.email } : null;
 
   return (
