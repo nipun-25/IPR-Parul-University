@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@ipr/shared": "workspace:*",
+    "framer-motion": "^12.38.0",
     "lucide-react": "^0.372.0",
     "next": "^14.2.3",
     "react": "^18.3.1",

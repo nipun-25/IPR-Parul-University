@@ -7,7 +7,6 @@ import {
   AssignDisclosureLegalSchema,
   AdminLegalTakeoverSchema,
   AssignPatentLegalOfficerSchema,
-  INITIAL_PATENT_STAGE,
   type DisclosureLegalAssignmentDto,
   type PatentApplicationListItemDto
 } from '@ipr/shared';
@@ -17,510 +16,12 @@ import {
   isPasswordChangeRequired,
   createPasswordChangeRequiredError
 } from '../utils/db-error.util.js';
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function recordLegalClearanceHandler(dbPool?: Pool) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to record legal clearance.'
-        });
-      }
-
-      const disclosureId = req.params.id;
-      if (!disclosureId || !UUID_REGEX.test(disclosureId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Disclosure identifier must be a valid UUID.'
-        });
-      }
-
-      const parsed = RecordLegalClearanceSchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: parsed.error.issues.map((i) => i.message).join('; ')
-        });
-      }
-
-      await dbPool.query(
-        `SELECT public.record_legal_clearance_v1($1::jsonb, $2::uuid, $3::varchar, $4::text)`,
-        [
-          JSON.stringify(req.assertion),
-          disclosureId,
-          parsed.data.clearanceStatus,
-          parsed.data.clearanceNotes
-        ]
-      );
-
-      res.status(200).json({
-        success: true,
-        message: 'Legal clearance recorded successfully.',
-        data: {
-          disclosureId,
-          clearanceStatus: parsed.data.clearanceStatus,
-          recordedAt: new Date().toISOString()
-        }
-      });
-    } catch (err: unknown) {
-      const errRecord = typeof err === 'object' && err !== null ? (err as Record<string, unknown>) : {};
-      const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
-
-      if (errMsg.includes('NOT_FOUND') || errMsg.includes('does not exist')) {
-        return next(
-          new AppError({
-            statusCode: 404,
-            code: 'RESOURCE_NOT_FOUND',
-            title: 'Disclosure Not Found',
-            detail: `Disclosure "${req.params.id}" does not exist.`
-          })
-        );
-      }
-
-      if (errMsg.includes('INVALID_STATE')) {
-        return next(
-          new AppError({
-            statusCode: 422,
-            code: 'INVALID_WORKFLOW_STATE',
-            title: 'Invalid Workflow State',
-            detail: errMsg
-          })
-        );
-      }
-
-      if (errMsg.includes('INVALID_ARGUMENT')) {
-        return next(
-          new AppError({
-            statusCode: 400,
-            code: 'VALIDATION_FAILED',
-            title: 'Invalid Argument',
-            detail: errMsg
-          })
-        );
-      }
-
-      if (isPasswordChangeRequired(err)) {
-        return next(createPasswordChangeRequiredError());
-      }
-
-      if (
-        errMsg.includes('FORBIDDEN') ||
-        errRecord.code === '42501' ||
-        errMsg.includes('insufficient_privilege')
-      ) {
-        return next(
-          new AppError({
-            statusCode: 403,
-            code: 'LEGAL_FORBIDDEN',
-            title: 'Forbidden Legal Action',
-            detail: errMsg.includes('Legal')
-              ? 'Only authorized Legal Officers or Administrators may record legal clearance.'
-              : 'Insufficient privileges to record legal clearance.'
-          })
-        );
-      }
-
-      if (isDatabaseUnavailable(err)) {
-        return next(
-          new AppError({
-            statusCode: 503,
-            code: 'DATABASE_UNAVAILABLE',
-            title: 'Database Unavailable',
-            detail: 'Database connection failed or service is temporarily unavailable.'
-          })
-        );
-      }
-
-      next(err);
-    }
-  };
-}
-
-export function createPatentApplicationHandler(dbPool?: Pool) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to create a patent application.'
-        });
-      }
-
-      const parsed = CreatePatentApplicationSchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: parsed.error.issues.map((i) => i.message).join('; ')
-        });
-      }
-
-      const result = await dbPool.query<{ application_id: string }>(
-        `SELECT public.create_patent_application_v1($1::jsonb, $2::uuid, $3::uuid) AS application_id`,
-        [
-          JSON.stringify(req.assertion),
-          parsed.data.disclosureId,
-          parsed.data.assignedLegalOfficerId || null
-        ]
-      );
-
-      const applicationId = result.rows[0]?.application_id;
-
-      res.status(201).json({
-        success: true,
-        message: 'Patent application created successfully.',
-        application: {
-          id: applicationId,
-          disclosureId: parsed.data.disclosureId,
-          assignedLegalOfficerId: parsed.data.assignedLegalOfficerId || null,
-          currentStage: INITIAL_PATENT_STAGE
-        }
-      });
-    } catch (err: unknown) {
-      const errRecord = typeof err === 'object' && err !== null ? (err as Record<string, unknown>) : {};
-      const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
-
-      if (errMsg.includes('NOT_FOUND') || errMsg.includes('does not exist')) {
-        return next(
-          new AppError({
-            statusCode: 404,
-            code: 'RESOURCE_NOT_FOUND',
-            title: 'Disclosure Not Found',
-            detail: 'Target invention disclosure does not exist.'
-          })
-        );
-      }
-
-      if (errMsg.includes('DUPLICATE_APPLICATION')) {
-        return next(
-          new AppError({
-            statusCode: 409,
-            code: 'DUPLICATE_APPLICATION',
-            title: 'Duplicate Patent Application',
-            detail: errMsg
-          })
-        );
-      }
-
-      if (errMsg.includes('INVALID_STATE')) {
-        return next(
-          new AppError({
-            statusCode: 422,
-            code: 'INVALID_WORKFLOW_STATE',
-            title: 'Invalid Workflow State',
-            detail: errMsg
-          })
-        );
-      }
-
-      if (isPasswordChangeRequired(err)) {
-        return next(createPasswordChangeRequiredError());
-      }
-
-      if (
-        errMsg.includes('FORBIDDEN') ||
-        errRecord.code === '42501' ||
-        errMsg.includes('insufficient_privilege')
-      ) {
-        return next(
-          new AppError({
-            statusCode: 403,
-            code: 'PATENT_FORBIDDEN',
-            title: 'Forbidden Patent Operation',
-            detail: errMsg
-          })
-        );
-      }
-
-      if (isDatabaseUnavailable(err)) {
-        return next(
-          new AppError({
-            statusCode: 503,
-            code: 'DATABASE_UNAVAILABLE',
-            title: 'Database Unavailable',
-            detail: 'Database connection failed or service is temporarily unavailable.'
-          })
-        );
-      }
-
-      next(err);
-    }
-  };
-}
-
-export function recordPatentStageTransitionHandler(dbPool?: Pool) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to record patent stage transition.'
-        });
-      }
-
-      const applicationId = req.params.id;
-      if (!applicationId || !UUID_REGEX.test(applicationId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Patent application identifier must be a valid UUID.'
-        });
-      }
-
-      const parsed = RecordPatentStageTransitionSchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: parsed.error.issues.map((i) => i.message).join('; ')
-        });
-      }
-
-      const result = await dbPool.query<{ history_id: string }>(
-        `SELECT public.record_patent_stage_transition_v2($1::jsonb, $2::uuid, $3::varchar, $4::text) AS history_id`,
-        [
-          JSON.stringify(req.assertion),
-          applicationId,
-          parsed.data.toStage,
-          parsed.data.transitionReason
-        ]
-      );
-
-      res.status(200).json({
-        success: true,
-        message: 'Patent stage transitioned successfully.',
-        data: {
-          patentApplicationId: applicationId,
-          toStage: parsed.data.toStage,
-          historyId: result.rows[0]?.history_id,
-          transitionedAt: new Date().toISOString()
-        }
-      });
-    } catch (err: unknown) {
-      const errRecord = typeof err === 'object' && err !== null ? (err as Record<string, unknown>) : {};
-      const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
-
-      if (errMsg.includes('NOT_FOUND') || errMsg.includes('does not exist')) {
-        return next(
-          new AppError({
-            statusCode: 404,
-            code: 'RESOURCE_NOT_FOUND',
-            title: 'Patent Application Not Found',
-            detail: `Patent application "${req.params.id}" does not exist.`
-          })
-        );
-      }
-
-      if (errMsg.includes('INVALID_OPERATION')) {
-        return next(
-          new AppError({
-            statusCode: 422,
-            code: 'INVALID_OPERATION',
-            title: 'Invalid Stage Transition Operation',
-            detail: errMsg
-          })
-        );
-      }
-
-      if (errMsg.includes('INVALID_TRANSITION')) {
-        return next(
-          new AppError({
-            statusCode: 422,
-            code: 'INVALID_TRANSITION',
-            title: 'Invalid Stage Transition',
-            detail: errMsg
-          })
-        );
-      }
-
-      if (isPasswordChangeRequired(err)) {
-        return next(createPasswordChangeRequiredError());
-      }
-
-      if (
-        errMsg.includes('FORBIDDEN') ||
-        errRecord.code === '42501' ||
-        errMsg.includes('insufficient_privilege')
-      ) {
-        return next(
-          new AppError({
-            statusCode: 403,
-            code: 'STAGE_TRANSITION_FORBIDDEN',
-            title: 'Forbidden Stage Transition',
-            detail: errMsg
-          })
-        );
-      }
-
-      if (isDatabaseUnavailable(err)) {
-        return next(
-          new AppError({
-            statusCode: 503,
-            code: 'DATABASE_UNAVAILABLE',
-            title: 'Database Unavailable',
-            detail: 'Database connection failed or service is temporarily unavailable.'
-          })
-        );
-      }
-
-      next(err);
-    }
-  };
-}
-
-export function getPatentApplicationHandler(dbPool?: Pool) {
-  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-    try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to get patent application details.'
-        });
-      }
-
-      const applicationId = req.params.id;
-      if (!applicationId || !UUID_REGEX.test(applicationId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Patent application identifier must be a valid UUID.'
-        });
-      }
-
-      const result = await dbPool.query(
-        `SELECT
-          out_id AS id,
-          out_disclosure_id AS "disclosureId",
-          out_current_stage AS "currentStage",
-          out_assigned_legal_officer_id AS "assignedLegalOfficerId",
-          out_current_history_id AS "currentHistoryId",
-          out_filing_date AS "filingDate",
-          out_application_number AS "applicationNumber",
-          out_created_at AS "createdAt",
-          out_updated_at AS "updatedAt"
-        FROM public.get_patent_application_v1($1::jsonb, $2::uuid)`,
-        [JSON.stringify(req.assertion), applicationId]
-      );
-
-      if (!result.rows[0]) {
-        throw new AppError({
-          statusCode: 404,
-          code: 'RESOURCE_NOT_FOUND',
-          title: 'Patent Application Not Found',
-          detail: `Patent application "${applicationId}" was not found.`
-        });
-      }
-
-      res.status(200).json({
-        success: true,
-        application: result.rows[0]
-      });
-    } catch (err: unknown) {
-      const errRecord = typeof err === 'object' && err !== null ? (err as Record<string, unknown>) : {};
-      const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
-
-      if (errMsg.includes('NOT_FOUND') || errMsg.includes('does not exist')) {
-        return next(
-          new AppError({
-            statusCode: 404,
-            code: 'RESOURCE_NOT_FOUND',
-            title: 'Patent Application Not Found',
-            detail: `Patent application "${req.params.id}" does not exist.`
-          })
-        );
-      }
-
-      if (isPasswordChangeRequired(err)) {
-        return next(createPasswordChangeRequiredError());
-      }
-
-      if (
-        errMsg.includes('FORBIDDEN') ||
-        errRecord.code === '42501' ||
-        errMsg.includes('insufficient_privilege')
-      ) {
-        return next(
-          new AppError({
-            statusCode: 403,
-            code: 'PATENT_ACCESS_DENIED',
-            title: 'Forbidden Resource Access',
-            detail: 'Actor is not authorized to read this patent application.'
-          })
-        );
-      }
-
-      if (isDatabaseUnavailable(err)) {
-        return next(
-          new AppError({
-            statusCode: 503,
-            code: 'DATABASE_UNAVAILABLE',
-            title: 'Database Unavailable',
-            detail: 'Database connection failed or service is temporarily unavailable.'
-          })
-        );
-      }
-
-      next(err);
-    }
-  };
-}
+import { requireGatewayContext, requireUuidParam, UUID_REGEX } from '../utils/gateway-errors.util.js';
 
 function mapLegalControllerError(err: unknown, next: NextFunction, defaultForbiddenCode = 'LEGAL_FORBIDDEN'): void {
+  if (err instanceof AppError) {
+    return next(err);
+  }
   const errRecord = typeof err === 'object' && err !== null ? (err as Record<string, unknown>) : {};
   const errMsg = typeof errRecord.message === 'string' ? errRecord.message : '';
 
@@ -535,6 +36,39 @@ function mapLegalControllerError(err: unknown, next: NextFunction, defaultForbid
         code: 'RESOURCE_NOT_FOUND',
         title: 'Resource Not Found',
         detail: errMsg.replace(/^[^:]*:\s*/, '') || 'Requested resource was not found.'
+      })
+    );
+  }
+
+  if (errMsg.includes('DUPLICATE_APPLICATION')) {
+    return next(
+      new AppError({
+        statusCode: 409,
+        code: 'DUPLICATE_APPLICATION',
+        title: 'Duplicate Patent Application',
+        detail: errMsg
+      })
+    );
+  }
+
+  if (errMsg.includes('INVALID_OPERATION')) {
+    return next(
+      new AppError({
+        statusCode: 422,
+        code: 'INVALID_OPERATION',
+        title: 'Invalid Stage Transition Operation',
+        detail: errMsg
+      })
+    );
+  }
+
+  if (errMsg.includes('INVALID_TRANSITION')) {
+    return next(
+      new AppError({
+        statusCode: 422,
+        code: 'INVALID_TRANSITION',
+        title: 'Invalid Stage Transition',
+        detail: errMsg
       })
     );
   }
@@ -594,47 +128,146 @@ function mapLegalControllerError(err: unknown, next: NextFunction, defaultForbid
   next(err);
 }
 
+function parseBodyOrThrow<T>(schema: { safeParse: (d: unknown) => { success: true; data: T } | { success: false; error: { issues: Array<{ message: string }> } } }, body: unknown): T {
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) {
+    throw new AppError({
+      statusCode: 400,
+      code: 'VALIDATION_FAILED',
+      title: 'Validation Failed',
+      detail: parsed.error.issues.map((i) => i.message).join('; ')
+    });
+  }
+  return parsed.data;
+}
+
+export function recordLegalClearanceHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to record legal clearance.');
+      const disclosureId = requireUuidParam(req.params.id, 'Disclosure');
+      const data = parseBodyOrThrow(RecordLegalClearanceSchema, req.body);
+
+      await pool.query(
+        'SELECT public.record_legal_clearance_v1($1::jsonb, $2::uuid, $3::varchar, $4::text)',
+        [assertionJson, disclosureId, data.clearanceStatus, data.clearanceNotes]
+      );
+
+      res.status(200).json({
+        success: true,
+        message: 'Legal clearance recorded successfully.',
+        data: {
+          disclosureId,
+          clearanceStatus: data.clearanceStatus,
+          recordedAt: new Date().toISOString()
+        }
+      });
+    } catch (err: unknown) {
+      mapLegalControllerError(err, next, 'LEGAL_FORBIDDEN');
+    }
+  };
+}
+
+export function createPatentApplicationHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to create a patent application.');
+      const data = parseBodyOrThrow(CreatePatentApplicationSchema, req.body);
+
+      const result = await pool.query<{ application_id: string }>(
+        'SELECT public.create_patent_application_v1($1::jsonb, $2::uuid, $3::uuid) AS application_id',
+        [assertionJson, data.disclosureId, data.assignedLegalOfficerId || null]
+      );
+
+      res.status(201).json({
+        success: true,
+        message: 'Patent application created successfully.',
+        application: {
+          id: result.rows[0]?.application_id,
+          disclosureId: data.disclosureId,
+          assignedLegalOfficerId: data.assignedLegalOfficerId || null,
+          currentStage: 'CELL_REVIEW'
+        }
+      });
+    } catch (err: unknown) {
+      mapLegalControllerError(err, next, 'PATENT_FORBIDDEN');
+    }
+  };
+}
+
+export function recordPatentStageTransitionHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to record patent stage transition.');
+      const applicationId = requireUuidParam(req.params.id, 'Patent application');
+      const data = parseBodyOrThrow(RecordPatentStageTransitionSchema, req.body);
+
+      const result = await pool.query<{ history_id: string }>(
+        'SELECT public.record_patent_stage_transition_v2($1::jsonb, $2::uuid, $3::varchar, $4::text) AS history_id',
+        [assertionJson, applicationId, data.toStage, data.transitionReason]
+      );
+
+      res.status(200).json({
+        success: true,
+        message: 'Patent stage transitioned successfully.',
+        data: {
+          patentApplicationId: applicationId,
+          toStage: data.toStage,
+          historyId: result.rows[0]?.history_id,
+          transitionedAt: new Date().toISOString()
+        }
+      });
+    } catch (err: unknown) {
+      mapLegalControllerError(err, next, 'STAGE_TRANSITION_FORBIDDEN');
+    }
+  };
+}
+
+export function getPatentApplicationHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to get patent application details.');
+      const applicationId = requireUuidParam(req.params.id, 'Patent application');
+
+      const result = await pool.query(
+        `SELECT
+          out_id AS id,
+          out_disclosure_id AS "disclosureId",
+          out_current_stage AS "currentStage",
+          out_assigned_legal_officer_id AS "assignedLegalOfficerId",
+          out_current_history_id AS "currentHistoryId",
+          out_filing_date AS "filingDate",
+          out_application_number AS "applicationNumber",
+          out_created_at AS "createdAt",
+          out_updated_at AS "updatedAt"
+        FROM public.get_patent_application_v1($1::jsonb, $2::uuid)`,
+        [assertionJson, applicationId]
+      );
+
+      if (!result.rows[0]) {
+        throw new AppError({
+          statusCode: 404,
+          code: 'RESOURCE_NOT_FOUND',
+          title: 'Patent Application Not Found',
+          detail: `Patent application "${applicationId}" was not found.`
+        });
+      }
+
+      res.status(200).json({ success: true, application: result.rows[0] });
+    } catch (err: unknown) {
+      mapLegalControllerError(err, next, 'PATENT_ACCESS_DENIED');
+    }
+  };
+}
+
 export function assignDisclosureLegalHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to assign a Legal officer.'
-        });
-      }
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to assign a Legal officer.');
+      const disclosureId = requireUuidParam(req.params.id, 'Disclosure');
+      const data = parseBodyOrThrow(AssignDisclosureLegalSchema, req.body);
 
-      const disclosureId = req.params.id;
-      if (!disclosureId || !UUID_REGEX.test(disclosureId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Disclosure identifier must be a valid UUID.'
-        });
-      }
-
-      const parsed = AssignDisclosureLegalSchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: parsed.error.issues.map((i) => i.message).join('; ')
-        });
-      }
-
-      const result = await dbPool.query<DisclosureLegalAssignmentDto>(
+      const result = await pool.query<DisclosureLegalAssignmentDto>(
         `SELECT
           out_id AS id,
           out_disclosure_id AS "disclosureId",
@@ -645,13 +278,7 @@ export function assignDisclosureLegalHandler(dbPool?: Pool) {
           out_assigned_at AS "assignedAt",
           out_notes AS notes
         FROM public.assign_disclosure_legal_v1($1::jsonb, $2::uuid, $3::uuid, $4::varchar, $5::text)`,
-        [
-          JSON.stringify(req.assertion),
-          disclosureId,
-          parsed.data.assignedUserId,
-          parsed.data.assignmentType,
-          parsed.data.notes ?? null
-        ]
+        [assertionJson, disclosureId, data.assignedUserId, data.assignmentType, data.notes ?? null]
       );
 
       res.status(200).json({
@@ -668,44 +295,11 @@ export function assignDisclosureLegalHandler(dbPool?: Pool) {
 export function adminTakeoverDisclosureLegalHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required for Legal takeover.'
-        });
-      }
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req, 'Verified request assertion is required for Legal takeover.');
+      const disclosureId = requireUuidParam(req.params.id, 'Disclosure');
+      const data = parseBodyOrThrow(AdminLegalTakeoverSchema, req.body ?? {});
 
-      const disclosureId = req.params.id;
-      if (!disclosureId || !UUID_REGEX.test(disclosureId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Disclosure identifier must be a valid UUID.'
-        });
-      }
-
-      const parsed = AdminLegalTakeoverSchema.safeParse(req.body ?? {});
-      if (!parsed.success) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: parsed.error.issues.map((i) => i.message).join('; ')
-        });
-      }
-
-      const result = await dbPool.query<DisclosureLegalAssignmentDto>(
+      const result = await pool.query<DisclosureLegalAssignmentDto>(
         `SELECT
           out_id AS id,
           out_disclosure_id AS "disclosureId",
@@ -716,7 +310,7 @@ export function adminTakeoverDisclosureLegalHandler(dbPool?: Pool) {
           out_assigned_at AS "assignedAt",
           out_notes AS notes
         FROM public.admin_takeover_disclosure_legal_v1($1::jsonb, $2::uuid, $3::text)`,
-        [JSON.stringify(req.assertion), disclosureId, parsed.data.notes ?? null]
+        [assertionJson, disclosureId, data.notes ?? null]
       );
 
       res.status(200).json({
@@ -733,34 +327,10 @@ export function adminTakeoverDisclosureLegalHandler(dbPool?: Pool) {
 export function getDisclosureLegalAssignmentHistoryHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to view assignment history.'
-        });
-      }
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to view assignment history.');
+      const disclosureId = requireUuidParam(req.params.id, 'Disclosure');
 
-      const disclosureId = req.params.id;
-      if (!disclosureId || !UUID_REGEX.test(disclosureId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Disclosure identifier must be a valid UUID.'
-        });
-      }
-
-      const result = await dbPool.query<DisclosureLegalAssignmentDto>(
+      const result = await pool.query<DisclosureLegalAssignmentDto>(
         `SELECT
           out_id AS id,
           out_disclosure_id AS "disclosureId",
@@ -776,13 +346,10 @@ export function getDisclosureLegalAssignmentHistoryHandler(dbPool?: Pool) {
           out_ended_at AS "endedAt",
           out_notes AS notes
         FROM public.get_disclosure_legal_assignment_history_v1($1::jsonb, $2::uuid)`,
-        [JSON.stringify(req.assertion), disclosureId]
+        [assertionJson, disclosureId]
       );
 
-      res.status(200).json({
-        success: true,
-        history: result.rows
-      });
+      res.status(200).json({ success: true, history: result.rows });
     } catch (err: unknown) {
       mapLegalControllerError(err, next, 'DISCLOSURE_ACCESS_DENIED');
     }
@@ -792,46 +359,13 @@ export function getDisclosureLegalAssignmentHistoryHandler(dbPool?: Pool) {
 export function assignPatentLegalOfficerHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to assign a patent Legal officer.'
-        });
-      }
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to assign a patent Legal officer.');
+      const applicationId = requireUuidParam(req.params.id, 'Patent application');
+      const data = parseBodyOrThrow(AssignPatentLegalOfficerSchema, req.body);
 
-      const applicationId = req.params.id;
-      if (!applicationId || !UUID_REGEX.test(applicationId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Patent application identifier must be a valid UUID.'
-        });
-      }
-
-      const parsed = AssignPatentLegalOfficerSchema.safeParse(req.body);
-      if (!parsed.success) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: parsed.error.issues.map((i) => i.message).join('; ')
-        });
-      }
-
-      await dbPool.query(
-        `SELECT public.assign_patent_legal_officer_v1($1::jsonb, $2::uuid, $3::uuid)`,
-        [JSON.stringify(req.assertion), applicationId, parsed.data.legalOfficerId]
+      await pool.query(
+        'SELECT public.assign_patent_legal_officer_v1($1::jsonb, $2::uuid, $3::uuid)',
+        [assertionJson, applicationId, data.legalOfficerId]
       );
 
       res.status(200).json({
@@ -847,22 +381,7 @@ export function assignPatentLegalOfficerHandler(dbPool?: Pool) {
 export function listPatentApplicationsHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to list patent applications.'
-        });
-      }
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to list patent applications.');
 
       const stage = typeof req.query.stage === 'string' && req.query.stage.trim() ? req.query.stage.trim() : null;
       const legalOfficerId =
@@ -889,7 +408,7 @@ export function listPatentApplicationsHandler(dbPool?: Pool) {
         });
       }
 
-      const result = await dbPool.query<PatentApplicationListItemDto & { totalCount: string }>(
+      const result = await pool.query<PatentApplicationListItemDto & { totalCount: string }>(
         `SELECT
           out_id AS id,
           out_disclosure_id AS "disclosureId",
@@ -906,7 +425,7 @@ export function listPatentApplicationsHandler(dbPool?: Pool) {
           out_updated_at AS "updatedAt",
           out_total_count AS "totalCount"
         FROM public.list_patent_applications_v1($1::jsonb, $2::varchar, $3::uuid, $4::integer, $5::integer)`,
-        [JSON.stringify(req.assertion), stage, legalOfficerId, limit, offset]
+        [assertionJson, stage, legalOfficerId, limit, offset]
       );
 
       const totalCount = result.rows.length > 0 ? Number(result.rows[0].totalCount) : 0;
@@ -915,11 +434,7 @@ export function listPatentApplicationsHandler(dbPool?: Pool) {
       res.status(200).json({
         success: true,
         applications,
-        pagination: {
-          limit,
-          offset,
-          totalCount
-        }
+        pagination: { limit, offset, totalCount }
       });
     } catch (err: unknown) {
       mapLegalControllerError(err, next, 'PATENT_ACCESS_DENIED');

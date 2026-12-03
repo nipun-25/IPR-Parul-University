@@ -13,45 +13,16 @@ import {
   isPasswordChangeRequired,
   createPasswordChangeRequiredError
 } from '../utils/db-error.util.js';
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { requireGatewayContext, requireUuidParam } from '../utils/gateway-errors.util.js';
 
 export function getDisclosureHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      // 1. Missing database pool returns HTTP 503
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      // 2. Verified request assertion required
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to invoke database gateway.'
-        });
-      }
-
-      // 3. Malformed UUID is rejected before database access (HTTP 400)
-      const disclosureId = req.params.id;
-      if (!disclosureId || !UUID_REGEX.test(disclosureId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Disclosure identifier must be a valid UUID.'
-        });
-      }
+      const { pool } = requireGatewayContext(dbPool, req);
+      const disclosureId = requireUuidParam(req.params.id, 'Disclosure');
 
       // 4. Parameterized database gateway invocation
-      const result = await dbPool.query<{
+      const result = await pool.query<{
         id: string;
         trackingNumber: string | null;
         title: string;
@@ -141,23 +112,7 @@ export function getDisclosureHandler(dbPool?: Pool) {
 export function listDisclosuresHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to list disclosures.'
-        });
-      }
+      const { pool } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to list disclosures.');
 
       const { q, search, status, reviewStatus, legalClearanceStatus } = req.query;
       const searchTerm = (typeof q === 'string' && q.trim()) || (typeof search === 'string' && search.trim()) || null;
@@ -166,7 +121,7 @@ export function listDisclosuresHandler(dbPool?: Pool) {
       const legalFilter = (typeof legalClearanceStatus === 'string' && legalClearanceStatus.trim()) || null;
 
       if (!searchTerm && !statusFilter && !reviewFilter && !legalFilter) {
-        const result = await dbPool.query<DisclosureListItemDto>(
+        const result = await pool.query<DisclosureListItemDto>(
           `SELECT
             out_id AS id,
             out_tracking_number AS "trackingNumber",
@@ -189,7 +144,7 @@ export function listDisclosuresHandler(dbPool?: Pool) {
         return;
       }
 
-      const result = await dbPool.query<DisclosureListItemDto>(
+      const result = await pool.query<DisclosureListItemDto>(
         `SELECT
           out_id AS id,
           out_tracking_number AS "trackingNumber",
@@ -253,35 +208,10 @@ export function listDisclosuresHandler(dbPool?: Pool) {
 export function getDisclosureAttachmentsHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
+      const { pool } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to view attachments.');
+      const disclosureId = requireUuidParam(req.params.id, 'Disclosure');
 
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to view attachments.'
-        });
-      }
-
-      const disclosureId = req.params.id;
-      if (!disclosureId || !UUID_REGEX.test(disclosureId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Disclosure identifier must be a valid UUID.'
-        });
-      }
-
-      const result = await dbPool.query<AttachmentItemDto>(
+      const result = await pool.query<AttachmentItemDto>(
         `SELECT
           out_id AS id,
           out_disclosure_id AS "disclosureId",
@@ -341,23 +271,7 @@ export function getDisclosureAttachmentsHandler(dbPool?: Pool) {
 export function createAttachmentHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to upload attachments.'
-        });
-      }
+      const { pool } = requireGatewayContext(dbPool, req, 'Verified request assertion is required to upload attachments.');
 
       const parseResult = CreateAttachmentSchema.safeParse(req.body);
       if (!parseResult.success) {
@@ -368,7 +282,7 @@ export function createAttachmentHandler(dbPool?: Pool) {
       // The storage key is always chosen by the server; any client-supplied path is ignored.
       const storagePath = `disclosures/${disclosureId}/${crypto.randomUUID()}`;
 
-      const result = await dbPool.query<{
+      const result = await pool.query<{
         out_attachment_id: string;
         out_token_id: string;
         out_token_expires_at: string;
@@ -448,33 +362,8 @@ export function createAttachmentHandler(dbPool?: Pool) {
 export function assignDisclosureReviewerHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to invoke database gateway.'
-        });
-      }
-
-      const disclosureId = req.params.id;
-      if (!disclosureId || !UUID_REGEX.test(disclosureId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Disclosure identifier must be a valid UUID.'
-        });
-      }
+      const { pool } = requireGatewayContext(dbPool, req);
+      const disclosureId = requireUuidParam(req.params.id, 'Disclosure');
 
       const parseResult = AssignReviewerSchema.safeParse(req.body);
       if (!parseResult.success) {
@@ -488,7 +377,7 @@ export function assignDisclosureReviewerHandler(dbPool?: Pool) {
 
       const { reviewerId } = parseResult.data;
 
-      await dbPool.query(
+      await pool.query(
         'SELECT public.assign_disclosure_reviewer_v1($1::jsonb, $2::uuid, $3::uuid)',
         [JSON.stringify(req.assertion), disclosureId, reviewerId]
       );

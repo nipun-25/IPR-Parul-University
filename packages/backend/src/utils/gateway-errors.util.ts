@@ -1,9 +1,49 @@
+import type { Request } from 'express';
+import type { Pool } from 'pg';
 import { AppError } from '../middleware/error-handler.middleware.js';
 import {
   createPasswordChangeRequiredError,
   isDatabaseUnavailable,
   isPasswordChangeRequired
 } from './db-error.util.js';
+
+export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function requireGatewayContext(
+  dbPool: Pool | undefined,
+  req: Request,
+  assertionDetail = 'Verified request assertion is required to invoke database gateway.'
+): { pool: Pool; assertionJson: string } {
+  if (!dbPool) {
+    throw new AppError({
+      statusCode: 503,
+      code: 'DATABASE_UNAVAILABLE',
+      title: 'Database Unavailable',
+      detail: 'Database connection pool is not configured.'
+    });
+  }
+  if (!req.assertion) {
+    throw new AppError({
+      statusCode: 401,
+      code: 'BFF_ASSERTION_MISSING',
+      title: 'Missing Request Assertion',
+      detail: assertionDetail
+    });
+  }
+  return { pool: dbPool, assertionJson: JSON.stringify(req.assertion) };
+}
+
+export function requireUuidParam(value: string | undefined, label = 'Resource'): string {
+  if (!value || !UUID_REGEX.test(value)) {
+    throw new AppError({
+      statusCode: 400,
+      code: 'VALIDATION_FAILED',
+      title: 'Validation Failed',
+      detail: `${label} identifier must be a valid UUID.`
+    });
+  }
+  return value;
+}
 
 /**
  * Translates errors raised by SECURITY DEFINER gateways into HTTP problem responses.

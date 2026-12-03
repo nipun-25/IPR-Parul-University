@@ -1,7 +1,42 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import type { Request, Response, NextFunction } from 'express';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
+import { globalErrorHandler, AppError } from '../src/middleware/error-handler.middleware.js';
 import { BackendEnv } from '../src/config/env.config.js';
+
+function invokeErrorHandler(err: unknown, url: string) {
+  let statusCode = 200;
+  let contentType = '';
+  let body: unknown;
+
+  const req = {
+    originalUrl: url,
+    url,
+    baseUrl: '',
+    path: url.split('?')[0],
+    method: 'GET',
+    headers: {}
+  } as unknown as Request;
+
+  const res = {
+    status(code: number) {
+      statusCode = code;
+      return this;
+    },
+    contentType(type: string) {
+      contentType = type;
+      return this;
+    },
+    json(payload: unknown) {
+      body = payload;
+      return this;
+    }
+  } as unknown as Response;
+
+  globalErrorHandler(err, req, res, vi.fn() as unknown as NextFunction);
+  return { statusCode, contentType, body: body as Record<string, unknown> };
+}
 
 describe('RFC 7807 Centralized Error Handling (Gate A1)', () => {
   const testEnv: BackendEnv = {
@@ -24,36 +59,40 @@ describe('RFC 7807 Centralized Error Handling (Gate A1)', () => {
 
   const app = createApp(testEnv);
 
-  it('formats SQLSTATE mapped errors as application/problem+json', async () => {
-    const res = await request(app)
-      .get('/api/v1/test-error?type=sqlstate_ipr01&sensitive_query_param=secret123')
-      .expect(400);
+  it('formats SQLSTATE mapped errors as application/problem+json', () => {
+    const err = Object.assign(new Error('Database gateway error'), { code: 'IPR01' });
+    const res = invokeErrorHandler(err, '/api/v1/disclosures?sensitive_query_param=secret123');
 
-    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(res.statusCode).toBe(400);
+    expect(res.contentType).toContain('application/problem+json');
     expect(res.body).toMatchObject({
       type: 'https://ipr.paruluniversity.ac.in/errors/AUTH_INVALID_PARAMETERS',
       title: 'Invalid Authorization',
       status: 400,
       code: 'AUTH_INVALID_PARAMETERS',
-      instance: '/api/v1/test-error' // Proves query parameters are stripped
+      instance: '/api/v1/disclosures'
     });
-    // Ensure sensitive query parameters were not leaked in problem details instance
     expect(res.body.instance).not.toContain('sensitive_query_param');
   });
 
-  it('formats custom AppError correctly', async () => {
-    const res = await request(app)
-      .get('/api/v1/test-error?type=app_error')
-      .expect(422);
+  it('formats custom AppError correctly', () => {
+    const err = new AppError({
+      statusCode: 422,
+      code: 'VALIDATION_FAILED',
+      title: 'Validation Failed',
+      detail: 'The submitted entity failed business validation.'
+    });
+    const res = invokeErrorHandler(err, '/api/v1/drafts');
 
-    expect(res.headers['content-type']).toContain('application/problem+json');
+    expect(res.statusCode).toBe(422);
+    expect(res.contentType).toContain('application/problem+json');
     expect(res.body).toMatchObject({
       type: 'https://ipr.paruluniversity.ac.in/errors/VALIDATION_FAILED',
       title: 'Validation Failed',
       status: 422,
       code: 'VALIDATION_FAILED',
       detail: 'The submitted entity failed business validation.',
-      instance: '/api/v1/test-error'
+      instance: '/api/v1/drafts'
     });
   });
 

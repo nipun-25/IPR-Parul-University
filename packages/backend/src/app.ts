@@ -6,7 +6,6 @@ import type { Pool } from 'pg';
 import {
   INonceStore,
   InMemoryNonceStore,
-  IResourceAuthorizationProvider,
   IQuarantineStorageAdapter,
   InMemoryQuarantineStorage
 } from '@ipr/shared';
@@ -100,7 +99,6 @@ import { listCaseFormsHandler, downloadCaseFormHandler } from './controllers/for
 export interface CreateAppOptions {
   readonly nonceStore?: INonceStore;
   readonly allowedClockSkewSeconds?: number;
-  readonly resourceAuthProvider?: IResourceAuthorizationProvider;
   readonly dbPool?: Pool;
   readonly emailService?: EmailService;
   readonly authService?: AuthService;
@@ -229,44 +227,6 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
       database: dbStatus,
       timestamp: new Date().toISOString()
     });
-  });
-
-  // Diagnostic Test Error Endpoint (for Gate A1 RFC 7807 verification)
-  app.get('/public/test-error', (req: Request, _res: Response, next: NextFunction) => {
-    const errorType = req.query.type as string;
-    if (errorType === 'sqlstate_ipr01') {
-      const err = new Error('Database gateway error');
-      Object.assign(err, { code: 'IPR01' });
-      return next(err);
-    }
-    if (errorType === 'app_error') {
-      return next(new AppError({
-        statusCode: 422,
-        code: 'VALIDATION_FAILED',
-        title: 'Validation Failed',
-        detail: 'The submitted entity failed business validation.'
-      }));
-    }
-    return next(new Error('Unexpected system error'));
-  });
-
-  // Backward-compatible alias for existing test suite
-  app.get('/api/v1/test-error', (req: Request, res: Response, next: NextFunction) => {
-    const errorType = req.query.type as string;
-    if (errorType === 'sqlstate_ipr01') {
-      const err = new Error('Database gateway error');
-      Object.assign(err, { code: 'IPR01' });
-      return next(err);
-    }
-    if (errorType === 'app_error') {
-      return next(new AppError({
-        statusCode: 422,
-        code: 'VALIDATION_FAILED',
-        title: 'Validation Failed',
-        detail: 'The submitted entity failed business validation.'
-      }));
-    }
-    return next(new Error('Unexpected system error'));
   });
 
   // =========================================================================

@@ -3,7 +3,6 @@ import request from 'supertest';
 import type { Pool } from 'pg';
 import {
   InMemoryNonceStore,
-  TestResourceAuthorizationProvider,
   computeSha256,
   signCanonicalAssertion,
   buildCanonicalAssertionString
@@ -14,7 +13,6 @@ import { BackendEnv } from '../src/config/env.config.js';
 describe('BFF Assertion Verification Middleware & Protected Boundary (Gate A2 Integration)', () => {
   const secretHex = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
   let nonceStore: InMemoryNonceStore;
-  let resourceAuthProvider: TestResourceAuthorizationProvider;
   let app: ReturnType<typeof createApp>;
 
   const testEnv: BackendEnv = {
@@ -37,29 +35,6 @@ describe('BFF Assertion Verification Middleware & Protected Boundary (Gate A2 In
 
   beforeEach(() => {
     nonceStore = new InMemoryNonceStore(3600); // 1 hour TTL for testing
-    resourceAuthProvider = new TestResourceAuthorizationProvider([
-      {
-        resourceId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
-        ownerId: 'd1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d',
-        coInventorIds: [],
-        assignedReviewerIds: [],
-        workflowStage: 'DRAFT'
-      },
-      {
-        resourceId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
-        ownerId: 'd1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d',
-        coInventorIds: [],
-        assignedReviewerIds: ['a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6e'],
-        workflowStage: 'UNDER_REVIEW'
-      },
-      {
-        resourceId: 'other-student-disc',
-        ownerId: 'student-owner-uuid',
-        coInventorIds: [],
-        assignedReviewerIds: [],
-        workflowStage: 'SUBMITTED'
-      }
-    ]);
     const mockDbPool = {
       query: vi.fn().mockImplementation((_queryText: string, params: unknown[]) => {
         const id = Array.isArray(params) && params[1] ? params[1] : 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
@@ -91,7 +66,7 @@ describe('BFF Assertion Verification Middleware & Protected Boundary (Gate A2 In
         });
       })
     } as unknown as Pool;
-    app = createApp(testEnv, { nonceStore, resourceAuthProvider, dbPool: mockDbPool });
+    app = createApp(testEnv, { nonceStore, dbPool: mockDbPool });
   });
 
   describe('Centralized Protected-Router Boundary Coverage', () => {
@@ -251,8 +226,7 @@ describe('BFF Assertion Verification Middleware & Protected Boundary (Gate A2 In
       const wideSkewEnv = { ...testEnv };
       const wideApp = createApp(wideSkewEnv, {
         nonceStore: new InMemoryNonceStore(1000000000),
-        allowedClockSkewSeconds: 1000000000,
-        resourceAuthProvider
+        allowedClockSkewSeconds: 1000000000
       });
 
       const res = await request(wideApp)

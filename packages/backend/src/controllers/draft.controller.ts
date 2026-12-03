@@ -7,44 +7,21 @@ import {
   isPasswordChangeRequired,
   createPasswordChangeRequiredError
 } from '../utils/db-error.util.js';
-
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+import { requireGatewayContext, requireUuidParam } from '../utils/gateway-errors.util.js';
 
 export function createDraftHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to invoke database gateway.'
-        });
-      }
-
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req);
       const parseResult = CreateDraftDisclosureSchema.safeParse(req.body);
       if (!parseResult.success) {
         throw parseResult.error;
       }
 
       const { title, pidcsData } = parseResult.data;
-
-      const result = await dbPool.query<{ draft_id: string }>(
+      const result = await pool.query<{ draft_id: string }>(
         'SELECT public.create_draft_disclosure_v1($1::jsonb, $2::varchar, $3::jsonb) AS draft_id',
-        [
-          JSON.stringify(req.assertion),
-          title,
-          JSON.stringify(pidcsData ?? {})
-        ]
+        [assertionJson, title, JSON.stringify(pidcsData ?? {})]
       );
 
       const draftId = result.rows[0]?.draft_id;
@@ -74,33 +51,8 @@ export function createDraftHandler(dbPool?: Pool) {
 export function updateDraftHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to invoke database gateway.'
-        });
-      }
-
-      const draftId = req.params.id;
-      if (!draftId || !UUID_REGEX.test(draftId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Disclosure identifier must be a valid UUID.'
-        });
-      }
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req);
+      const draftId = requireUuidParam(req.params.id, 'Disclosure');
 
       const parseResult = UpdateDraftDisclosureSchema.safeParse(req.body);
       if (!parseResult.success) {
@@ -108,15 +60,9 @@ export function updateDraftHandler(dbPool?: Pool) {
       }
 
       const { title, pidcsData } = parseResult.data;
-
-      await dbPool.query(
+      await pool.query(
         'SELECT public.update_draft_disclosure_v1($1::jsonb, $2::uuid, $3::varchar, $4::jsonb)',
-        [
-          JSON.stringify(req.assertion),
-          draftId,
-          title ?? null,
-          pidcsData !== undefined ? JSON.stringify(pidcsData) : null
-        ]
+        [assertionJson, draftId, title ?? null, pidcsData !== undefined ? JSON.stringify(pidcsData) : null]
       );
 
       res.status(200).json({
@@ -144,7 +90,6 @@ export function updateDraftHandler(dbPool?: Pool) {
           detail: `Disclosure "${req.params.id}" does not exist.`
         }));
       }
-
       if (errMsg.includes('INVALID_STATE') || errRecord.code === 'IPR05') {
         return next(new AppError({
           statusCode: 422,
@@ -153,11 +98,9 @@ export function updateDraftHandler(dbPool?: Pool) {
           detail: errMsg || 'Only DRAFT disclosures can be updated.'
         }));
       }
-
       if (isPasswordChangeRequired(err)) {
         return next(createPasswordChangeRequiredError());
       }
-
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
           statusCode: 403,
@@ -166,7 +109,6 @@ export function updateDraftHandler(dbPool?: Pool) {
           detail: 'Only primary inventor may update draft disclosure.'
         }));
       }
-
       next(err);
     }
   };
@@ -175,45 +117,17 @@ export function updateDraftHandler(dbPool?: Pool) {
 export function submitDraftHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      if (!dbPool) {
-        throw new AppError({
-          statusCode: 503,
-          code: 'DATABASE_UNAVAILABLE',
-          title: 'Database Unavailable',
-          detail: 'Database connection pool is not configured.'
-        });
-      }
-
-      if (!req.assertion) {
-        throw new AppError({
-          statusCode: 401,
-          code: 'BFF_ASSERTION_MISSING',
-          title: 'Missing Request Assertion',
-          detail: 'Verified request assertion is required to invoke database gateway.'
-        });
-      }
-
-      const draftId = req.params.id;
-      if (!draftId || !UUID_REGEX.test(draftId)) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_FAILED',
-          title: 'Validation Failed',
-          detail: 'Disclosure identifier must be a valid UUID.'
-        });
-      }
+      const { pool, assertionJson } = requireGatewayContext(dbPool, req);
+      const draftId = requireUuidParam(req.params.id, 'Disclosure');
 
       const parseResult = SubmitDisclosureSchema.safeParse(req.body ?? {});
       if (!parseResult.success) {
         throw parseResult.error;
       }
 
-      const result = await dbPool.query<{ tracking_number: string }>(
+      const result = await pool.query<{ tracking_number: string }>(
         'SELECT public.submit_initial_disclosure_v3($1::jsonb, $2::uuid) AS tracking_number',
-        [
-          JSON.stringify(req.assertion),
-          draftId
-        ]
+        [assertionJson, draftId]
       );
 
       const trackingNumber = result.rows[0]?.tracking_number;
@@ -249,7 +163,6 @@ export function submitDraftHandler(dbPool?: Pool) {
           detail: 'Cryptographic request signature verification failed.'
         }));
       }
-
       if (errMsg.includes('BFF_ASSERTION_TIMESTAMP_EXPIRED')) {
         return next(new AppError({
           statusCode: 401,
@@ -258,7 +171,6 @@ export function submitDraftHandler(dbPool?: Pool) {
           detail: 'Assertion timestamp is outside the permitted validity window.'
         }));
       }
-
       if (errMsg.includes('BFF_SCOPE_AUTHORIZATION_DENIED')) {
         return next(new AppError({
           statusCode: 403,
@@ -267,7 +179,6 @@ export function submitDraftHandler(dbPool?: Pool) {
           detail: 'Assertion operation scope is not authorized for this gateway.'
         }));
       }
-
       if (errMsg.includes('ASSERTION_REPLAY_DETECTED') || errRecord.code === '23505') {
         return next(new AppError({
           statusCode: 409,
@@ -276,7 +187,6 @@ export function submitDraftHandler(dbPool?: Pool) {
           detail: 'The single-use assertion nonce has already been consumed.'
         }));
       }
-
       if (errMsg.includes('NOT_FOUND') || errRecord.code === 'P0002') {
         return next(new AppError({
           statusCode: 404,
@@ -285,7 +195,6 @@ export function submitDraftHandler(dbPool?: Pool) {
           detail: `Disclosure "${req.params.id}" does not exist.`
         }));
       }
-
       if (errMsg.includes('INVALID_STATE') || errRecord.code === 'IPR05') {
         return next(new AppError({
           statusCode: 422,
@@ -294,7 +203,6 @@ export function submitDraftHandler(dbPool?: Pool) {
           detail: errMsg || 'Only DRAFT disclosures can be submitted.'
         }));
       }
-
       if (errMsg.includes('SECURITY_VIOLATION')) {
         return next(new AppError({
           statusCode: 422,
@@ -303,7 +211,6 @@ export function submitDraftHandler(dbPool?: Pool) {
           detail: errMsg || 'Cannot submit disclosure with pending, infected, or unscanned attachments.'
         }));
       }
-
       if (errMsg.includes('VALIDATION_FAILED')) {
         return next(new AppError({
           statusCode: 422,
@@ -312,11 +219,9 @@ export function submitDraftHandler(dbPool?: Pool) {
           detail: errMsg || 'Submission validation requirements were not met.'
         }));
       }
-
       if (isPasswordChangeRequired(err)) {
         return next(createPasswordChangeRequiredError());
       }
-
       if (errMsg.includes('FORBIDDEN') || errRecord.code === '42501' || errMsg.includes('insufficient_privilege')) {
         return next(new AppError({
           statusCode: 403,
@@ -325,7 +230,6 @@ export function submitDraftHandler(dbPool?: Pool) {
           detail: errMsg || 'Only the primary inventor may submit this disclosure.'
         }));
       }
-
       next(err);
     }
   };
