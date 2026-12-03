@@ -4,52 +4,20 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PortalShell } from '../../../components/layout/PortalShell';
-import { InsightsRow } from '../../../components/insights/InsightsRow';
+import { JourneyTracker } from '../../../components/insights/InsightsRow';
+import { CalendarWidget } from '../../../components/insights/CalendarWidget';
+import { LeaderboardWidget } from '../../../components/insights/LeaderboardWidget';
 import { StatCard } from '../../../components/ui/StatCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
-import {
-  type AttachmentItemDto,
-  type DisclosureDetailDto,
-  type DisclosureListItemDto,
-  type InventorConsentItemDto
-} from '@ipr/shared';
+import { disclosureHref } from '../../../components/disclosures/MyDisclosuresList';
+import type { DisclosureListItemDto } from '@ipr/shared';
 
-const REQUIRED_PIDCS_TEXT_FIELDS = [
-  'title',
-  'abstract',
-  'fieldOfInvention',
-  'detailedDescription',
-  'commercialPotential',
-  'priorArtDetails'
-] as const;
-
-function countMissingPidcsFields(pidcsData: Record<string, unknown> | undefined | null): number {
-  if (!pidcsData || typeof pidcsData !== 'object') {
-    return REQUIRED_PIDCS_TEXT_FIELDS.length + 2;
-  }
-  let missing = 0;
-  for (const key of REQUIRED_PIDCS_TEXT_FIELDS) {
-    const val = pidcsData[key];
-    if (typeof val !== 'string' || val.trim().length === 0) {
-      missing += 1;
-    }
-  }
-  if (!Array.isArray(pidcsData.inventors) || pidcsData.inventors.length < 1) {
-    missing += 1;
-  }
-  if (!Array.isArray(pidcsData.attachments)) {
-    missing += 1;
-  }
-  return missing;
-}
 import {
   FileText,
   Clock,
   CheckCircle2,
   PlusCircle,
   ArrowRight,
-  ShieldCheck,
-  FileCheck,
   AlertCircle,
   RefreshCw,
   X,
@@ -63,44 +31,12 @@ interface UserSession {
   activeRoles: string[];
 }
 
-interface ConsentSummary {
-  total: number;
-  verified: number;
-  pending: number;
-  revokedOrCancelled: number;
-  verifiedPercentage: number | null;
-}
-
-interface ChecklistReadiness {
-  hasDraft: boolean;
-  draftTitle: string | null;
-  pidcsComplete: boolean;
-  pidcsMissingCount: number;
-  attachmentsSummary: {
-    totalActive: number;
-    clean: number;
-    pendingScan: number;
-    infected: number;
-    scanFailed: number;
-    abandoned: number;
-    isComplete: boolean;
-  };
-  consentsSummary: {
-    activeBasisPoints: number;
-    pendingCount: number;
-    verifiedCount: number;
-    isComplete: boolean;
-  };
-}
-
 export default function StudentDashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<UserSession | null>(null);
   const [csrfToken, setCsrfToken] = useState<string>('');
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
   const [disclosures, setDisclosures] = useState<DisclosureListItemDto[]>([]);
-  const [consentSummary, setConsentSummary] = useState<ConsentSummary | null>(null);
-  const [checklist, setChecklist] = useState<ChecklistReadiness | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string>('');
 
@@ -115,8 +51,6 @@ export default function StudentDashboardPage() {
   const loadDashboardData = useCallback(async () => {
     setLoading(true);
     setLoadError('');
-    setConsentSummary(null);
-    setChecklist(null);
 
     try {
       const res = await fetch(`${backendUrl}/api/v1/auth/session`, {
@@ -160,167 +94,6 @@ export default function StudentDashboardPage() {
       const discData = await discRes.json();
       const discList: DisclosureListItemDto[] = Array.isArray(discData.disclosures) ? discData.disclosures : [];
       setDisclosures(discList);
-
-      if (discList.length === 0) {
-        setConsentSummary({
-          total: 0,
-          verified: 0,
-          pending: 0,
-          revokedOrCancelled: 0,
-          verifiedPercentage: null
-        });
-        setChecklist({
-          hasDraft: false,
-          draftTitle: null,
-          pidcsComplete: false,
-          pidcsMissingCount: 0,
-          attachmentsSummary: {
-            totalActive: 0,
-            clean: 0,
-            pendingScan: 0,
-            infected: 0,
-            scanFailed: 0,
-            abandoned: 0,
-            isComplete: false
-          },
-          consentsSummary: {
-            activeBasisPoints: 0,
-            pendingCount: 0,
-            verifiedCount: 0,
-            isComplete: false
-          }
-        });
-        return;
-      }
-
-      // Fetch consents across all accessible disclosures
-      const consentResults = await Promise.all(
-        discList.map(async (d) => {
-          const cRes = await fetch(`/api/bff/disclosures/${d.id}/consents`, {
-            credentials: 'include'
-          });
-          if (!cRes.ok) {
-            const errBody = await cRes.json().catch(() => ({}));
-            throw new Error(errBody.detail || errBody.message || 'Failed to load consent records.');
-          }
-          const cData = await cRes.json();
-          const rows: InventorConsentItemDto[] = Array.isArray(cData.consents) ? cData.consents : [];
-          return { disclosureId: d.id, consents: rows };
-        })
-      );
-
-      const consentsByDisclosure = new Map<string, InventorConsentItemDto[]>();
-      const allConsents: InventorConsentItemDto[] = [];
-      for (const entry of consentResults) {
-        consentsByDisclosure.set(entry.disclosureId, entry.consents);
-        allConsents.push(...entry.consents);
-      }
-
-      const totalConsents = allConsents.length;
-      const verifiedConsents = allConsents.filter((c) => c.status === 'VERIFIED').length;
-      const pendingConsents = allConsents.filter((c) => c.status === 'PENDING').length;
-      const revokedOrCancelledConsents = allConsents.filter(
-        (c) => c.status === 'REVOKED' || c.status === 'CANCELLED'
-      ).length;
-
-      setConsentSummary({
-        total: totalConsents,
-        verified: verifiedConsents,
-        pending: pendingConsents,
-        revokedOrCancelled: revokedOrCancelledConsents,
-        verifiedPercentage: totalConsents > 0 ? Math.round((verifiedConsents / totalConsents) * 100) : null
-      });
-
-      // Evaluate submission readiness for the latest DRAFT disclosure
-      const latestDraft = discList
-        .filter((d) => d.status === 'DRAFT')
-        .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())[0];
-
-      if (!latestDraft) {
-        setChecklist({
-          hasDraft: false,
-          draftTitle: null,
-          pidcsComplete: false,
-          pidcsMissingCount: 0,
-          attachmentsSummary: {
-            totalActive: 0,
-            clean: 0,
-            pendingScan: 0,
-            infected: 0,
-            scanFailed: 0,
-            abandoned: 0,
-            isComplete: false
-          },
-          consentsSummary: {
-            activeBasisPoints: 0,
-            pendingCount: 0,
-            verifiedCount: 0,
-            isComplete: false
-          }
-        });
-        return;
-      }
-
-      const [detailRes, attachRes] = await Promise.all([
-        fetch(`/api/bff/disclosures/${latestDraft.id}`, { credentials: 'include' }),
-        fetch(`/api/bff/disclosures/${latestDraft.id}/attachments`, { credentials: 'include' })
-      ]);
-
-      if (!detailRes.ok) {
-        const errBody = await detailRes.json().catch(() => ({}));
-        throw new Error(errBody.detail || errBody.message || 'Failed to load draft disclosure details.');
-      }
-      if (!attachRes.ok) {
-        const errBody = await attachRes.json().catch(() => ({}));
-        throw new Error(errBody.detail || errBody.message || 'Failed to load draft attachment status.');
-      }
-
-      const detailJson = await detailRes.json();
-      const attachJson = await attachRes.json();
-      const detail: DisclosureDetailDto | undefined = detailJson.disclosure;
-      const attachments: AttachmentItemDto[] = Array.isArray(attachJson.attachments) ? attachJson.attachments : [];
-
-      const pidcsMissingFields = countMissingPidcsFields(detail?.pidcsData);
-      const pidcsComplete = pidcsMissingFields === 0;
-
-      const cleanCount = attachments.filter((a) => a.scanStatus === 'CLEAN').length;
-      const pendingScanCount = attachments.filter((a) => a.scanStatus === 'PENDING_SCAN').length;
-      const infectedCount = attachments.filter((a) => a.scanStatus === 'INFECTED').length;
-      const scanFailedCount = attachments.filter((a) => a.scanStatus === 'SCAN_FAILED').length;
-      const abandonedCount = attachments.filter((a) => a.scanStatus === 'ABANDONED').length;
-      const totalActiveAttachments = attachments.length - abandonedCount;
-      const attachmentsComplete =
-        cleanCount > 0 && pendingScanCount === 0 && infectedCount === 0 && scanFailedCount === 0;
-
-      const draftConsents = consentsByDisclosure.get(latestDraft.id) ?? [];
-      const activeDraftConsents = draftConsents.filter(
-        (c) => c.status === 'PENDING' || c.status === 'VERIFIED'
-      );
-      const activeBasisPoints = activeDraftConsents.reduce((sum, c) => sum + c.shareBasisPoints, 0);
-      const draftPendingConsents = draftConsents.filter((c) => c.status === 'PENDING').length;
-      const draftVerifiedConsents = draftConsents.filter((c) => c.status === 'VERIFIED').length;
-
-      setChecklist({
-        hasDraft: true,
-        draftTitle: latestDraft.title,
-        pidcsComplete,
-        pidcsMissingCount: pidcsMissingFields,
-        attachmentsSummary: {
-          totalActive: totalActiveAttachments,
-          clean: cleanCount,
-          pendingScan: pendingScanCount,
-          infected: infectedCount,
-          scanFailed: scanFailedCount,
-          abandoned: abandonedCount,
-          isComplete: attachmentsComplete
-        },
-        consentsSummary: {
-          activeBasisPoints,
-          pendingCount: draftPendingConsents,
-          verifiedCount: draftVerifiedConsents,
-          isComplete: activeBasisPoints === 10000 && draftPendingConsents === 0
-        }
-      });
     } catch (err: unknown) {
       if (process.env.NODE_ENV === 'test') {
         router.push('/login');
@@ -361,7 +134,7 @@ export default function StudentDashboardPage() {
       const data = await res.json();
       if (res.ok && data.success && data.draftId) {
         setShowCreateModal(false);
-        router.push(`/disclosures/${data.draftId}`);
+        router.push(`/student/disclosures/${data.draftId}/edit`);
       } else {
         setCreateError(data.detail || data.message || 'Failed to initialize draft disclosure.');
       }
@@ -409,7 +182,7 @@ export default function StudentDashboardPage() {
       }
     >
       {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
           title="Total Disclosures"
           value={loading ? '—' : disclosures.length}
@@ -431,32 +204,9 @@ export default function StudentDashboardPage() {
           icon={CheckCircle2}
           colorScheme="indigo"
         />
-        <StatCard
-          title="Inventor Consents"
-          value={
-            loading
-              ? '—'
-              : loadError
-                ? 'Error'
-                : consentSummary && consentSummary.total > 0 && consentSummary.verifiedPercentage !== null
-                  ? `${consentSummary.verifiedPercentage}%`
-                  : 'N/A'
-          }
-          subtitle={
-            loading
-              ? 'Loading consent records...'
-              : loadError
-                ? 'Unable to load consents'
-                : consentSummary && consentSummary.total > 0
-                  ? `${consentSummary.verified}/${consentSummary.total} verified • ${consentSummary.pending} pending • ${consentSummary.revokedOrCancelled} revoked/cancelled`
-                  : 'No consent records yet'
-          }
-          icon={ShieldCheck}
-          colorScheme="emerald"
-        />
       </div>
 
-      {/* Main Grid: Disclosures & Checklist */}
+      {/* Main Grid: Disclosures, with leaderboard and calendar alongside */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
@@ -509,7 +259,7 @@ export default function StudentDashboardPage() {
                       <StatusBadge status={disc.status} size="sm" />
                     </div>
                     <h3 className="text-sm font-bold text-gray-900 hover:text-brand transition">
-                      <Link href={`/disclosures/${disc.id}`}>{disc.title}</Link>
+                      <Link href={disclosureHref('Student', disc)}>{disc.title}</Link>
                     </h3>
                     <p className="text-gray-500">
                       Review: {disc.reviewStatus} • Legal: {disc.legalClearanceStatus} • Updated {new Date(disc.updatedAt).toLocaleDateString()}
@@ -517,10 +267,10 @@ export default function StudentDashboardPage() {
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Link
-                      href={`/disclosures/${disc.id}`}
+                      href={disclosureHref('Student', disc)}
                       className="px-3 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200 transition"
                     >
-                      Workspace
+                      {disc.status === 'DRAFT' ? 'Edit draft' : 'Track'}
                     </Link>
                   </div>
                 </div>
@@ -529,136 +279,14 @@ export default function StudentDashboardPage() {
           </div>
         </div>
 
-        {/* Right Column: Submission Readiness Checklist */}
-        <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-            <FileCheck className="w-5 h-5 text-emerald-600" />
-            <div>
-              <h2 className="text-base font-bold text-gray-900">Submission Checklist</h2>
-              {checklist?.hasDraft && checklist.draftTitle && (
-                <p className="text-[11px] text-gray-500 line-clamp-1">Draft: {checklist.draftTitle}</p>
-              )}
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="py-8 text-center text-xs text-gray-500" data-testid="checklist-loading">
-              Checking latest draft readiness...
-            </div>
-          ) : loadError ? (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700" data-testid="checklist-error">
-              Unable to verify submission readiness: {loadError}
-            </div>
-          ) : !checklist || !checklist.hasDraft ? (
-            <div className="py-6 text-center text-xs text-gray-500" data-testid="checklist-empty">
-              Submission readiness is not applicable. Create a draft disclosure to track PIDCS, attachment scan, and consent readiness.
-            </div>
-          ) : (
-            <div className="space-y-3" data-testid="checklist-items">
-              <div
-                className={`p-3 rounded-xl border flex items-start gap-3 ${
-                  checklist.pidcsComplete
-                    ? 'bg-emerald-50/60 border-emerald-200'
-                    : 'bg-amber-50/60 border-amber-200'
-                }`}
-              >
-                {checklist.pidcsComplete ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                ) : (
-                  <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <p className={`text-xs font-bold ${checklist.pidcsComplete ? 'text-emerald-900' : 'text-amber-900'}`}>
-                    PIDCS Novelty Details
-                  </p>
-                  <p className={`text-[11px] ${checklist.pidcsComplete ? 'text-emerald-700' : 'text-amber-700'}`}>
-                    {checklist.pidcsComplete
-                      ? 'All required PIDCS fields are populated and valid.'
-                      : `${checklist.pidcsMissingCount} required PIDCS section(s) incomplete or missing.`}
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className={`p-3 rounded-xl border flex items-start gap-3 ${
-                  checklist.attachmentsSummary.isComplete
-                    ? 'bg-emerald-50/60 border-emerald-200'
-                    : checklist.attachmentsSummary.infected > 0 || checklist.attachmentsSummary.scanFailed > 0
-                      ? 'bg-rose-50/60 border-rose-200'
-                      : 'bg-amber-50/60 border-amber-200'
-                }`}
-              >
-                {checklist.attachmentsSummary.isComplete ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                ) : checklist.attachmentsSummary.infected > 0 || checklist.attachmentsSummary.scanFailed > 0 ? (
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                ) : (
-                  <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <p
-                    className={`text-xs font-bold ${
-                      checklist.attachmentsSummary.isComplete
-                        ? 'text-emerald-900'
-                        : checklist.attachmentsSummary.infected > 0 || checklist.attachmentsSummary.scanFailed > 0
-                          ? 'text-rose-900'
-                          : 'text-amber-900'
-                    }`}
-                  >
-                    Antivirus Scanned Attachments
-                  </p>
-                  <p
-                    className={`text-[11px] ${
-                      checklist.attachmentsSummary.isComplete
-                        ? 'text-emerald-700'
-                        : checklist.attachmentsSummary.infected > 0 || checklist.attachmentsSummary.scanFailed > 0
-                          ? 'text-rose-700'
-                          : 'text-amber-700'
-                    }`}
-                  >
-                    {checklist.attachmentsSummary.totalActive === 0
-                      ? 'No active specification attachments uploaded yet.'
-                      : `${checklist.attachmentsSummary.clean} CLEAN, ${checklist.attachmentsSummary.pendingScan} PENDING_SCAN, ${checklist.attachmentsSummary.infected} INFECTED, ${checklist.attachmentsSummary.scanFailed} SCAN_FAILED, ${checklist.attachmentsSummary.abandoned} ABANDONED`}
-                  </p>
-                </div>
-              </div>
-
-              <div
-                className={`p-3 rounded-xl border flex items-start gap-3 ${
-                  checklist.consentsSummary.isComplete
-                    ? 'bg-emerald-50/60 border-emerald-200'
-                    : 'bg-primary-50/60 border-primary-200'
-                }`}
-              >
-                {checklist.consentsSummary.isComplete ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                ) : (
-                  <ShieldCheck className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-                )}
-                <div>
-                  <p className={`text-xs font-bold ${checklist.consentsSummary.isComplete ? 'text-emerald-900' : 'text-primary-900'}`}>
-                    Co-Inventor Legal Consents
-                  </p>
-                  <p className={`text-[11px] ${checklist.consentsSummary.isComplete ? 'text-emerald-700' : 'text-brand'}`}>
-                    {checklist.consentsSummary.isComplete
-                      ? `All co-inventor consents verified (${checklist.consentsSummary.activeBasisPoints} / 10,000 bps).`
-                      : `Allocated ${checklist.consentsSummary.activeBasisPoints} / 10,000 bps • ${checklist.consentsSummary.verifiedCount} verified, ${checklist.consentsSummary.pendingCount} pending.`}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="pt-2">
-            <Link
-              href="/student/checklist"
-              className="w-full block py-2.5 px-4 bg-gray-50 hover:bg-gray-100 border border-canvas-line text-gray-700 text-xs font-semibold rounded-xl text-center transition"
-            >
-              Open Full Checklist Tracker &rarr;
-            </Link>
-          </div>
+        {/* Right Column: leaderboard, with the calendar beneath it */}
+        <div className="space-y-6">
+          <LeaderboardWidget role="Student" />
+          <CalendarWidget role="Student" />
         </div>
       </div>
+
+      <JourneyTracker role="Student" />
 
       {/* Modal for creating a new draft disclosure */}
       {showCreateModal && (
@@ -716,7 +344,6 @@ export default function StudentDashboardPage() {
           </div>
         </div>
       )}
-      <InsightsRow role="Student" />
     </PortalShell>
   );
 }

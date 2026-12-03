@@ -260,7 +260,7 @@ describe('Phase 7 workflow components', () => {
       ] }), { status: 200 })));
       await render(<RevisionBanner enabled />);
       expect(q('revision-d1')?.textContent).toContain('Clarify claim 2');
-      expect(q('revision-open-d1')?.getAttribute('href')).toBe('/disclosures/d1');
+      expect(q('revision-open-d1')?.getAttribute('href')).toBe('/student/disclosures/d1/edit');
     });
 
     it('renders nothing when there are none or when disabled', async () => {

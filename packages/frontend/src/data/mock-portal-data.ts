@@ -14,7 +14,6 @@ export type DisclosureWorkflowStatus =
   | 'REJECTED'
   | 'PATENT_PENDING';
 
-export type ConsentStatus = 'PENDING' | 'VERIFIED' | 'REVOKED';
 
 export type AvScanStatus =
   | 'QUARANTINED'
@@ -70,9 +69,6 @@ export interface MockInventor {
   affiliation: 'Parul University (Internal)' | 'External Institution / Partner';
   role: 'Primary Inventor' | 'Co-Inventor';
   department?: string;
-  consentStatus: ConsentStatus;
-  consentDate?: string;
-  signatureEvidence?: string;
 }
 
 export interface MockAttachment {
@@ -263,10 +259,7 @@ export const MOCK_DISCLOSURES: MockDisclosure[] = [
         email: '2303051050480@paruluniversity.ac.in',
         affiliation: 'Parul University (Internal)',
         role: 'Primary Inventor',
-        department: 'PIT - CSE',
-        consentStatus: 'VERIFIED',
-        consentDate: '2026-11-24T14:25:00Z',
-        signatureEvidence: 'DIGITAL_AUTH_ASSERTION_V1'
+        department: 'PIT - CSE'
       },
       {
         id: 'inv-02',
@@ -274,10 +267,7 @@ export const MOCK_DISCLOSURES: MockDisclosure[] = [
         email: 'ramesh.patel@paruluniversity.ac.in',
         affiliation: 'Parul University (Internal)',
         role: 'Co-Inventor',
-        department: 'PIT - Renewable Energy',
-        consentStatus: 'VERIFIED',
-        consentDate: '2026-11-24T16:10:00Z',
-        signatureEvidence: 'DIGITAL_AUTH_ASSERTION_V1'
+        department: 'PIT - Renewable Energy'
       },
       {
         id: 'inv-03',
@@ -285,10 +275,7 @@ export const MOCK_DISCLOSURES: MockDisclosure[] = [
         email: 'kavita.s@iitb.ac.in',
         affiliation: 'External Institution / Partner',
         role: 'Co-Inventor',
-        department: 'Energy Systems Engineering',
-        consentStatus: 'VERIFIED',
-        consentDate: '2026-11-25T08:45:00Z',
-        signatureEvidence: 'EMAIL_VERIFIED_TOKEN_V2'
+        department: 'Energy Systems Engineering'
       }
     ],
     attachments: [
@@ -336,10 +323,7 @@ export const MOCK_DISCLOSURES: MockDisclosure[] = [
         email: 'ananya.sharma@paruluniversity.ac.in',
         affiliation: 'Parul University (Internal)',
         role: 'Primary Inventor',
-        department: 'Parul Institute of Pharmacy',
-        consentStatus: 'VERIFIED',
-        consentDate: '2026-11-14T10:00:00Z',
-        signatureEvidence: 'DIGITAL_AUTH_ASSERTION_V1'
+        department: 'Parul Institute of Pharmacy'
       },
       {
         id: 'inv-05',
@@ -347,10 +331,7 @@ export const MOCK_DISCLOSURES: MockDisclosure[] = [
         email: 'rahul.mehta.mpharm@paruluniversity.ac.in',
         affiliation: 'Parul University (Internal)',
         role: 'Co-Inventor',
-        department: 'Parul Institute of Pharmacy',
-        consentStatus: 'VERIFIED',
-        consentDate: '2026-11-14T10:30:00Z',
-        signatureEvidence: 'DIGITAL_AUTH_ASSERTION_V1'
+        department: 'Parul Institute of Pharmacy'
       }
     ],
     attachments: [
@@ -414,10 +395,7 @@ export const MOCK_DISCLOSURES: MockDisclosure[] = [
         email: 'ramesh.patel@paruluniversity.ac.in',
         affiliation: 'Parul University (Internal)',
         role: 'Primary Inventor',
-        department: 'PIT',
-        consentStatus: 'VERIFIED',
-        consentDate: '2026-10-05T11:00:00Z',
-        signatureEvidence: 'DIGITAL_AUTH_ASSERTION_V1'
+        department: 'PIT'
       }
     ],
     attachments: [
@@ -455,10 +433,7 @@ export const MOCK_DISCLOSURES: MockDisclosure[] = [
         email: '2303051050480@paruluniversity.ac.in',
         affiliation: 'Parul University (Internal)',
         role: 'Primary Inventor',
-        department: 'PIT',
-        consentStatus: 'VERIFIED',
-        consentDate: '2026-11-26T09:00:00Z',
-        signatureEvidence: 'DIGITAL_AUTH_ASSERTION_V1'
+        department: 'PIT'
       },
       {
         id: 'inv-08',
@@ -466,8 +441,7 @@ export const MOCK_DISCLOSURES: MockDisclosure[] = [
         email: 'suresh.verma@paruluniversity.ac.in',
         affiliation: 'Parul University (Internal)',
         role: 'Co-Inventor',
-        department: 'Civil Engineering, PIT',
-        consentStatus: 'PENDING'
+        department: 'Civil Engineering, PIT'
       }
     ],
     attachments: [
@@ -647,16 +621,6 @@ export const MOCK_NOTIFICATIONS: MockNotification[] = [
     type: 'success'
   },
   {
-    id: 'notif-02',
-    title: 'Co-Inventor Consent Verified',
-    message: 'Dr. Ramesh Patel has digitally signed and verified consent for PU-IPR-2026-0042.',
-    targetRole: 'Student',
-    createdAt: '2026-11-24T16:10:00Z',
-    read: true,
-    actionUrl: '/student/consent',
-    type: 'info'
-  },
-  {
     id: 'notif-03',
     title: 'New Disclosure Assigned for Review',
     message: 'PU-IPR-2026-0042 ("Smart Solar Thermal Energy Harvester") assigned to your review queue.',
@@ -746,16 +710,6 @@ export const MOCK_AUDIT_LOGS: MockAuditLog[] = [
     actorRole: 'Student',
     action: 'DISCLOSURE_FINAL_SUBMISSION',
     targetResource: 'Disclosure: PU-IPR-2026-0042',
-    ipAddress: '10.20.14.88',
-    status: 'SUCCESS'
-  },
-  {
-    id: 'aud-1087',
-    timestamp: '2026-11-24T14:28:15Z',
-    actorName: 'Nipun Kulshrestha',
-    actorRole: 'Student',
-    action: 'INVENTOR_CONSENT_SELF_VERIFIED',
-    targetResource: 'Consent: inv-01 (Nipun Kulshrestha)',
     ipAddress: '10.20.14.88',
     status: 'SUCCESS'
   }

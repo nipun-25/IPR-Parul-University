@@ -116,7 +116,7 @@ describe.each(PAGES)('$role My disclosures list', ({ role, Page }) => {
     for (const mock of MOCK_DISCLOSURES) expect(text).not.toContain(mock.title);
   });
 
-  it('links drafts to the role edit form and submitted rows to the live workspace', async () => {
+  it('links drafts to the role edit form and submitted rows to the role tracking page', async () => {
     stubFetch((url) => {
       if (url === '/api/bff/auth/session') return jsonResponse(SESSION);
       return jsonResponse({ success: true, disclosures: ROWS });
@@ -126,8 +126,8 @@ describe.each(PAGES)('$role My disclosures list', ({ role, Page }) => {
 
     const hrefs = Array.from(container.querySelectorAll('a')).map((a) => a.getAttribute('href'));
     expect(hrefs).toContain(`/${role}/disclosures/draft-1/edit`);
-    expect(hrefs).toContain('/disclosures/sub-1');
-    expect(hrefs).not.toContain(`/${role}/disclosures/sub-1`);
+    expect(hrefs).toContain(`/${role}/tracking`);
+    expect(hrefs).not.toContain('/disclosures/sub-1');
     expect(hrefs).not.toContain('/disclosures/draft-1');
   });
 

@@ -14,13 +14,11 @@ export default function AdminRolesPage() {
       'Create and edit DRAFT invention disclosures',
       'Upload specification documents and CAD diagrams',
       'Manage internal and external co-inventors',
-      'Sign own inventor consent digitally',
       'Submit completed disclosures for review'
     ],
     Faculty: [
       'Create and submit research project disclosures',
       'Manage student co-inventor shares',
-      'Sign faculty consent declarations',
       'Access university R&D grant subsidy pipeline'
     ],
     Reviewer: [
@@ -38,7 +36,6 @@ export default function AdminRolesPage() {
     Administrator: [
       'Manage user accounts across all roles',
       'Assign peer reviewers to disclosures',
-      'Oversee institutional inventor consent verification',
       'Access system audit trail and compliance reports'
     ]
   };

@@ -130,7 +130,7 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
         </div>
       </section>
 
-      <RevisionBanner enabled={session.status === 'ready'} />
+      <RevisionBanner enabled={session.status === 'ready'} role={role} />
 
       {(session.status === 'error' || load.kind === 'error') && (
         <div
@@ -217,14 +217,6 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
                         <Clock className="w-3.5 h-3.5" /> Assigned for Legal review
                       </span>
                     )}
-
-                    <Link
-                      href={`/disclosures/${encodeURIComponent(item.disclosureId)}`}
-                      data-testid={`tracking-view-${item.disclosureId}`}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-semibold ${theme.link}`}
-                    >
-                      View submission <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
                   </div>
                 </div>
 

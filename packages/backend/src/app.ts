@@ -17,13 +17,8 @@ import { createDraftHandler, updateDraftHandler, submitDraftHandler } from './co
 import {
   getDisclosureHandler,
   listDisclosuresHandler,
-  getDisclosureConsentsHandler,
   getDisclosureAttachmentsHandler,
   createAttachmentHandler,
-  createConsentRequestHandler,
-  revokeConsentHandler,
-  cancelConsentInvitationHandler,
-  verifyConsentHandler,
   assignDisclosureReviewerHandler
 } from './controllers/disclosure.controller.js';
 import {
@@ -304,8 +299,7 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.get('/disclosures/:id/dossier/:format', downloadDossierHandler(options?.dbPool));
   protectedApiRouter.get('/disclosures/:id', getDisclosureHandler(options?.dbPool));
 
-  // View Disclosure Consents & Attachments List
-  protectedApiRouter.get('/disclosures/:id/consents', getDisclosureConsentsHandler(options?.dbPool));
+  // View Disclosure Attachments List
   protectedApiRouter.get('/disclosures/:id/attachments', getDisclosureAttachmentsHandler(options?.dbPool));
 
   // Attachments Upload Metadata
@@ -356,11 +350,6 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   // Audit log viewer (Administrator, migration 019)
   protectedApiRouter.get('/audit-log', listAuditLogHandler(options?.dbPool));
 
-  // Consent Requests Mutation
-  protectedApiRouter.post('/consent/request', createConsentRequestHandler(options?.dbPool));
-  protectedApiRouter.post('/consent/revoke', revokeConsentHandler(options?.dbPool));
-  protectedApiRouter.post('/consent/cancel', cancelConsentInvitationHandler(options?.dbPool));
-  protectedApiRouter.post('/consent/verify', verifyConsentHandler(options?.dbPool));
 
   // Reviewer Assignment (Administrator - Gate P2 Stage 2G.4)
   protectedApiRouter.post('/disclosures/:id/assign-reviewer', assignDisclosureReviewerHandler(options?.dbPool));

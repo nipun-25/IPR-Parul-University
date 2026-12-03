@@ -32,7 +32,7 @@ export default function UnauthorizedPage() {
             Under university intellectual property policy:
           </p>
           <ul className="list-disc list-inside space-y-1 text-[11px] text-gray-500">
-            <li>Reviewers cannot sign institutional consents or alter legal stages.</li>
+            <li>Only Legal Team credentials can alter legal stages.</li>
             <li>Students cannot access privileged administrative panels.</li>
             <li>Legal filing updates require authorized Legal Team credentials.</li>
           </ul>

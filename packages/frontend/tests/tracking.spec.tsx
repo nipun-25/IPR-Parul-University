@@ -148,8 +148,8 @@ describe('Student & Faculty patent tracking pages', () => {
     expect(byId('tracking-closed-33333333-3333-4333-8333-333333333333')?.textContent).toContain('closed');
     expect(byId('tracking-closed-33333333-3333-4333-8333-333333333333')?.textContent).toContain('Abandoned');
 
-    // View submission link & no Legal officer names / assigned to text
-    expect(byId('tracking-view-22222222-2222-4222-8222-222222222222')?.getAttribute('href')).toBe('/disclosures/22222222-2222-4222-8222-222222222222');
+    // No link into the removed workspace, no Legal officer names / assigned to text
+    expect(byId('tracking-view-22222222-2222-4222-8222-222222222222')).toBeNull();
     expect(container.textContent?.toLowerCase()).not.toContain('assigned to');
     expect(calls.some((c) => c.url.includes('localhost:4000'))).toBe(false);
   });

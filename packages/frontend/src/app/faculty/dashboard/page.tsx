@@ -3,19 +3,20 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { PortalShell } from '../../../components/layout/PortalShell';
-import { InsightsRow } from '../../../components/insights/InsightsRow';
+import { JourneyTracker } from '../../../components/insights/InsightsRow';
+import { CalendarWidget } from '../../../components/insights/CalendarWidget';
+import { LeaderboardWidget } from '../../../components/insights/LeaderboardWidget';
 import { StatCard } from '../../../components/ui/StatCard';
+import { disclosureHref } from '../../../components/disclosures/MyDisclosuresList';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { MOCK_DISCLOSURES, MOCK_USERS } from '../../../data/mock-portal-data';
 import {
   BookOpen,
   PlusCircle,
-  FileCheck,
   Scale,
   Award,
   Users,
   ArrowRight,
-  TrendingUp,
   X,
   AlertCircle
 } from 'lucide-react';
@@ -168,7 +169,7 @@ export default function FacultyDashboard() {
         createdAt: d.createdAt,
         updatedAt: d.updatedAt,
         leadInventor: { name: facultyUser.fullName, department: facultyUser.department, role: 'Faculty' },
-        inventors: [{ id: d.primaryInventorId, name: facultyUser.fullName, email: facultyUser.email, role: 'Faculty', consentStatus: 'VERIFIED', basisPoints: 10000 }]
+        inventors: [{ id: d.primaryInventorId, name: facultyUser.fullName, email: facultyUser.email, role: 'Faculty', basisPoints: 10000 }]
       }))
     : mockFacultyDisclosures;
 
@@ -261,13 +262,13 @@ export default function FacultyDashboard() {
                     <StatusBadge status={disc.status} size="sm" />
                   </div>
                   <h3 className="font-bold text-gray-900 text-sm hover:text-emerald-600 transition">
-                    <Link href={`/faculty/disclosures/${disc.id}`}>{disc.title}</Link>
+                    <Link href={disclosureHref('Faculty', disc)}>{disc.title}</Link>
                   </h3>
                   <p className="text-gray-500 line-clamp-1">{disc.fieldOfInvention}</p>
                 </div>
                 <div className="shrink-0">
                   <Link
-                    href={`/faculty/disclosures/${disc.id}`}
+                    href={disclosureHref('Faculty', disc)}
                     className="px-3 py-1.5 font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition"
                   >
                     View Details
@@ -278,47 +279,14 @@ export default function FacultyDashboard() {
           </div>
         </div>
 
-        {/* Right: R&D Directives & Quick Shortcuts */}
-        <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
-          <h2 className="text-base font-bold text-gray-900 pb-3 border-b border-gray-100 flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-emerald-600" />
-            <span>Faculty R&D Support</span>
-          </h2>
-
-          <div className="space-y-3 text-xs">
-            <div className="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-1">
-              <p className="font-bold text-emerald-900">Institutional Patent Subsidies</p>
-              <p className="text-emerald-800 leading-relaxed">
-                100% of Indian Patent Office statutory filing and attorney fees are sponsored by Parul University.
-              </p>
-            </div>
-
-            <div className="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-1">
-              <p className="font-bold text-blue-900">Commercialization Royalties</p>
-              <p className="text-brand leading-relaxed">
-                60/40 revenue share policy in favor of contributing faculty inventors upon commercial licensing.
-              </p>
-            </div>
-          </div>
-
-          <div className="pt-2 space-y-2">
-            <Link
-              href="/faculty/create"
-              className="w-full flex items-center justify-between p-2.5 text-xs font-semibold text-gray-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl border border-canvas-line transition"
-            >
-              <span>File New Research PIDCS</span>
-              <PlusCircle className="w-4 h-4 text-emerald-600" />
-            </Link>
-            <Link
-              href="/faculty/consent"
-              className="w-full flex items-center justify-between p-2.5 text-xs font-semibold text-gray-700 hover:text-emerald-700 hover:bg-emerald-50 rounded-xl border border-canvas-line transition"
-            >
-              <span>Verify Co-Author Consents</span>
-              <FileCheck className="w-4 h-4 text-emerald-600" />
-            </Link>
-          </div>
+        {/* Right: leaderboard, with the calendar beneath it */}
+        <div className="space-y-6">
+          <LeaderboardWidget role="Faculty" />
+          <CalendarWidget role="Faculty" />
         </div>
       </div>
+
+      <JourneyTracker role="Faculty" />
 
       {/* Create Research Draft Modal */}
       {showCreateModal && (
@@ -388,7 +356,6 @@ export default function FacultyDashboard() {
           </div>
         </div>
       )}
-      <InsightsRow role="Faculty" />
     </PortalShell>
   );
 }

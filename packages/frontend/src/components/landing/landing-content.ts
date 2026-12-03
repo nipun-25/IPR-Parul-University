@@ -42,7 +42,15 @@ export const CONFIDENTIALITY_NOTE = 'All invention disclosures, attachments and 
 export interface ContactDetails { email: string; phone: string; address: string; hours: string }
 
 /** Contact details of the IPR Cell, from the environment; any that are not set are left out of the page. */
-export function contactDetails(env: Record<string, string | undefined> = process.env): ContactDetails {
+// Each variable is read literally so Next.js can inline it into client bundles as well as server renders.
+const PUBLIC_ENV: Record<string, string | undefined> = {
+  NEXT_PUBLIC_IPR_CELL_EMAIL: process.env.NEXT_PUBLIC_IPR_CELL_EMAIL,
+  NEXT_PUBLIC_IPR_CELL_PHONE: process.env.NEXT_PUBLIC_IPR_CELL_PHONE,
+  NEXT_PUBLIC_IPR_CELL_ADDRESS: process.env.NEXT_PUBLIC_IPR_CELL_ADDRESS,
+  NEXT_PUBLIC_IPR_CELL_HOURS: process.env.NEXT_PUBLIC_IPR_CELL_HOURS
+};
+
+export function contactDetails(env: Record<string, string | undefined> = PUBLIC_ENV): ContactDetails {
   const v = (k: string) => (env[k] ?? '').trim();
   return {
     email: v('NEXT_PUBLIC_IPR_CELL_EMAIL'),

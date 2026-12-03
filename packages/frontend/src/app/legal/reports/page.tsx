@@ -126,7 +126,7 @@ export default function LegalReportsPage() {
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-gray-500 shrink-0" />
               <span>
-                <strong>UI Preview Analytics:</strong> Sign in with Legal Officer session to load live legal docket metrics.
+                Sign in with Legal Officer session to load live legal docket metrics.
               </span>
             </div>
             <span className="px-2 py-0.5 bg-gray-200 text-gray-700 rounded font-mono text-[10px] font-bold">

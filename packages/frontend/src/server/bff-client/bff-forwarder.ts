@@ -37,12 +37,6 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     mapToBackendPath: () => '/api/v1/disclosures'
   },
   {
-    regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/consents$/,
-    method: 'GET',
-    scope: 'OP_VIEW_DISCLOSURE',
-    mapToBackendPath: (m) => `/api/v1/disclosures/${m[1]}/consents`
-  },
-  {
     regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/attachments$/,
     method: 'GET',
     scope: 'OP_VIEW_DISCLOSURE',
@@ -107,30 +101,6 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     method: 'POST',
     scope: 'OP_ABANDON_ATTACHMENT',
     mapToBackendPath: (m) => `/api/v1/attachments/${m[1]}/abandon`
-  },
-  {
-    regex: /^\/consent\/request$/,
-    method: 'POST',
-    scope: 'OP_CREATE_CONSENT',
-    mapToBackendPath: () => '/api/v1/consent/request'
-  },
-  {
-    regex: /^\/consent\/verify$/,
-    method: 'POST',
-    scope: 'OP_VERIFY_CONSENT',
-    mapToBackendPath: () => '/api/v1/consent/verify'
-  },
-  {
-    regex: /^\/consent\/revoke$/,
-    method: 'POST',
-    scope: 'OP_REVOKE_CONSENT',
-    mapToBackendPath: () => '/api/v1/consent/revoke'
-  },
-  {
-    regex: /^\/consent\/cancel$/,
-    method: 'POST',
-    scope: 'OP_CANCEL_CONSENT_INVITATION',
-    mapToBackendPath: () => '/api/v1/consent/cancel'
   },
   {
     regex: /^\/disclosures\/([a-zA-Z0-9-]+)\/assign-reviewer$/,

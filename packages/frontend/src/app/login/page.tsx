@@ -10,7 +10,6 @@ const INSTITUTIONAL_EMAIL_REGEX = /^[^@]+@paruluniversity\.ac\.in$/;
 const ROLE_DASHBOARD_MAP: Record<string, string> = {
   Student: '/student/dashboard',
   Faculty: '/faculty/dashboard',
-  Reviewer: '/reviewer/dashboard',
   Legal: '/legal/dashboard',
   Administrator: '/admin/dashboard'
 };

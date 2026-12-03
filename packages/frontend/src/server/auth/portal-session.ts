@@ -7,7 +7,7 @@ import type { BffSession } from '../session/session.interface';
 export const ROLE_DASHBOARD_MAP: Record<PortalRole, string> = {
   Student: '/student/dashboard',
   Faculty: '/faculty/dashboard',
-  Reviewer: '/reviewer/dashboard',
+  Reviewer: '/unauthorized',
   Legal: '/legal/dashboard',
   Administrator: '/admin/dashboard'
 };

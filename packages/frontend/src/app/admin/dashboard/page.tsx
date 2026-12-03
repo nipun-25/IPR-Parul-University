@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PortalShell } from '../../../components/layout/PortalShell';
-import { InsightsRow } from '../../../components/insights/InsightsRow';
+import { CalendarWidget } from '../../../components/insights/CalendarWidget';
+import { LeaderboardWidget } from '../../../components/insights/LeaderboardWidget';
 import { StatCard } from '../../../components/ui/StatCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import type { ReportingSummaryDto } from '@ipr/shared';
@@ -15,12 +16,9 @@ import {
   Scale,
   FileText,
   UserCheck,
-  History,
   ArrowRight,
   AlertCircle,
-  RefreshCw,
-  Clock,
-  Info
+  RefreshCw
 } from 'lucide-react';
 
 interface AdminSessionUser {
@@ -125,8 +123,6 @@ export default function AdminDashboardPage() {
     void loadDashboard();
   }, [loadDashboard]);
 
-  const unassignedReviews = metrics?.summary.byReviewStatus?.UNASSIGNED ?? 0;
-  const pendingLegalClearance = metrics?.summary.byLegalClearanceStatus?.PENDING ?? 0;
   const recentActivity = metrics?.summary.recentActivity ?? [];
 
   const subtitleText = user
@@ -300,47 +296,12 @@ export default function AdminDashboardPage() {
           )}
         </section>
 
-        {/* Pending Administrative Actions & Unavailable Monitoring */}
+        {/* Right: leaderboard, with the calendar beneath it */}
         <div className="space-y-6">
-          <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">
-            <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-              <Clock className="w-4 h-4 text-rose-600" />
-              <h2 className="text-base font-bold text-gray-900">Pending Actions</h2>
-            </div>
-
-            {loading ? (
-              <p className="text-gray-500 py-4 text-center">Checking pending items...</p>
-            ) : loadError ? (
-              <p className="text-rose-700 py-4 text-center">Pending metrics unavailable.</p>
-            ) : (
-              <div className="space-y-3">
-                <div className="p-3 bg-canvas border border-canvas-line rounded-xl flex items-center justify-between">
-                  <span className="font-semibold text-gray-700">Unassigned Reviews</span>
-                  <span className="font-bold text-gray-900">{unassignedReviews}</span>
-                </div>
-                <div className="p-3 bg-canvas border border-canvas-line rounded-xl flex items-center justify-between">
-                  <span className="font-semibold text-gray-700">Pending Legal Clearance</span>
-                  <span className="font-bold text-gray-900">{pendingLegalClearance}</span>
-                </div>
-              </div>
-            )}
-          </section>
-
-          <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3 text-xs">
-            <div className="flex items-center gap-2 pb-3 border-b border-gray-100">
-              <History className="w-4 h-4 text-gray-500" />
-              <h2 className="text-base font-bold text-gray-900">System Events &amp; Additional Metrics</h2>
-            </div>
-            <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-900">
-              <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <p className="leading-relaxed">
-                Audit log stream, pending consent counts, and active patent application totals are not yet exposed by backend endpoints and are omitted until their gateways are implemented.
-              </p>
-            </div>
-          </section>
+          <LeaderboardWidget role="Administrator" />
+          <CalendarWidget role="Administrator" />
         </div>
       </div>
-      <InsightsRow role="Administrator" />
     </PortalShell>
   );
 }

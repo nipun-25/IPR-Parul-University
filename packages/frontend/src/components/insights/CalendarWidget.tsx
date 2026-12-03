@@ -30,7 +30,25 @@ export const monthRange = (year: number, month: number) => ({
   to: `${year}-${pad(month + 1)}-${pad(new Date(Date.UTC(year, month + 1, 0)).getUTCDate())}`
 });
 
-const DOT: Record<CalendarEvent['kind'], string> = { SUBMITTED: 'bg-primary-500', STAGE: 'bg-emerald-500', HEARING: 'bg-rose-500' };
+/** One colour per patent stage the calendar shows; the legend below is built from this list. */
+const CATEGORIES = [
+  { key: 'CELL_REVIEW', label: 'Cell Review', dot: 'bg-blue-500' },
+  { key: 'DRAFTING', label: 'Drafting', dot: 'bg-amber-500' },
+  { key: 'FILING', label: 'Filing', dot: 'bg-green-500' },
+  { key: 'PUBLISHING', label: 'Published', dot: 'bg-purple-500' },
+  { key: 'FER', label: 'FER', dot: 'bg-red-500' },
+  { key: 'HEARING', label: 'Hearing', dot: 'bg-orange-500' },
+  { key: 'GRANTED', label: 'Granted', dot: 'bg-pink-500' }
+] as const;
+type CategoryKey = (typeof CATEGORIES)[number]['key'];
+const DOT = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.dot])) as Record<CategoryKey, string>;
+
+/** The legend category an event belongs to, or null when it is not one of the shown stages (submissions, rejections). */
+export function categoryOf(e: CalendarEvent): CategoryKey | null {
+  if (e.kind === 'HEARING') return 'HEARING';
+  if (e.kind === 'STAGE' && e.stage && e.stage in DOT) return e.stage as CategoryKey;
+  return null;
+}
 
 export function describeEvent(e: CalendarEvent): string {
   if (e.kind === 'SUBMITTED') return 'Disclosure submitted';
@@ -41,11 +59,11 @@ export function describeEvent(e: CalendarEvent): string {
 function hrefFor(role: CalendarRole, e: CalendarEvent): string | null {
   if (role === 'Legal') return e.patentApplicationId ? `/legal/patents/${encodeURIComponent(e.patentApplicationId)}` : null;
   if (role === 'Administrator') return `/admin/disclosures/${encodeURIComponent(e.disclosureId)}`;
-  return `/disclosures/${encodeURIComponent(e.disclosureId)}`;
+  return `/${role.toLowerCase()}/tracking`;
 }
 
 /**
- * A month calendar of real dated events only: submissions, stage changes and hearing dates set by Legal or the
+ * A month calendar of real dated events only: patent stage changes and hearing dates set by Legal or the
  * Administrator. Nothing is projected or invented, so a quiet month is simply empty.
  */
 export function CalendarWidget({ role }: { role: CalendarRole }) {
@@ -71,7 +89,7 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
 
   const byDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
-    if (state.kind === 'ready') for (const e of state.events) { const d = istDay(e.at); map.set(d, [...(map.get(d) ?? []), e]); }
+    if (state.kind === 'ready') for (const e of state.events) { if (!categoryOf(e)) continue; const d = istDay(e.at); map.set(d, [...(map.get(d) ?? []), e]); }
     return map;
   }, [state]);
 
@@ -108,10 +126,10 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
           if (d === null) return <span key={`b${i}`} />;
           const key = dayKey(d);
           const events = byDay.get(key) ?? [];
-          const kinds = Array.from(new Set(events.map((e) => e.kind)));
+          const kinds = Array.from(new Set(events.map((e) => categoryOf(e) as CategoryKey)));
           return (
             <button key={key} type="button" onClick={() => setSelected(key)} data-testid={`calendar-day-${key}`} aria-pressed={selected === key}
-              className={`h-10 rounded-lg border flex flex-col items-center justify-center ${selected === key ? 'border-primary-500 bg-primary-50' : key === todayKey ? 'border-primary-200' : 'border-transparent hover:bg-gray-50'}`}>
+              className={`h-10 rounded-lg border flex flex-col items-center justify-center ${selected === key ? 'border-primary-500 bg-primary-50' : key === todayKey ? 'border-primary-300 bg-primary-50' : 'border-transparent hover:bg-gray-50'}`}>
               <span className={key === todayKey ? 'font-bold text-brand' : 'text-gray-700'}>{d}</span>
               <span className="flex gap-0.5 h-1.5">{kinds.map((k) => <span key={k} className={`w-1.5 h-1.5 rounded-full ${DOT[k]}`} />)}</span>
             </button>
@@ -119,7 +137,10 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
         })}
       </div>
 
-      <p className="mt-2 text-gray-500"><span className="inline-block w-2 h-2 rounded-full bg-primary-500 mr-1" />Submitted <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mx-1 ml-3" />Stage change <span className="inline-block w-2 h-2 rounded-full bg-rose-500 mx-1 ml-3" />Hearing</p>
+      <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-gray-500" data-testid="calendar-legend">
+        {CATEGORIES.map((c) => <li key={c.key} className="flex items-center gap-1"><span className={`w-2 h-2 rounded-full ${c.dot}`} />{c.label}</li>)}
+        <li className="flex items-center gap-1"><span className="w-3 h-3 rounded border border-primary-300 bg-primary-50" />Today</li>
+      </ul>
 
       <div className="mt-3 border-t border-gray-100 pt-3" data-testid="calendar-day-events">
         {state.kind === 'loading' ? <p className="text-gray-500">Loading…</p> : !selected ? <p className="text-gray-500">Pick a day to see what happened or is scheduled.</p> : dayEvents.length === 0 ? (
@@ -130,7 +151,7 @@ export function CalendarWidget({ role }: { role: CalendarRole }) {
               const href = hrefFor(role, e);
               return (
                 <li key={`${e.kind}-${e.at}-${i}`} className="flex items-start gap-2" data-testid={`calendar-event-${e.kind}`}>
-                  <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${DOT[e.kind]}`} />
+                  <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${DOT[categoryOf(e) as CategoryKey]}`} />
                   <span className="min-w-0">
                     <span className="block font-semibold text-gray-900">{describeEvent(e)}</span>
                     <span className="block text-gray-600 truncate">{e.trackingNumber ? `${e.trackingNumber} · ` : ''}{e.title}</span>

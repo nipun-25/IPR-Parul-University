@@ -171,46 +171,6 @@ export const CreateAttachmentSchema = z.object({
 
 export type CreateAttachmentDto = z.infer<typeof CreateAttachmentSchema>;
 
-export const CreateConsentRequestSchema = z.object({
-  disclosureId: z.string().uuid(),
-  // Legacy consent metadata is optional; the Student Disclosure Form does not collect ownership shares.
-  shareBasisPoints: z.number().int().min(1).max(10000).optional(),
-  userId: z.string().uuid().optional(),
-  isExternal: z.boolean().default(false),
-  externalName: z.string().min(1).max(255).optional(),
-  externalEmail: z.string().email().optional(),
-  externalOrganization: z.string().min(1).max(255).optional()
-}).strict().refine((data) => {
-  if (data.isExternal) {
-    return !!data.externalName && !!data.externalEmail;
-  }
-  return !!data.userId;
-}, {
-  message: 'Internal inventors require userId; external inventors require externalName and externalEmail'
-});
-
-export type CreateConsentRequestDto = z.infer<typeof CreateConsentRequestSchema>;
-
-export const RevokeConsentSchema = z.object({
-  consentId: z.string().uuid()
-}).strict();
-
-export type RevokeConsentDto = z.infer<typeof RevokeConsentSchema>;
-
-export const CancelConsentInvitationSchema = z.object({
-  consentId: z.string().uuid()
-}).strict();
-
-export type CancelConsentInvitationDto = z.infer<typeof CancelConsentInvitationSchema>;
-
-export const VerifyConsentSchema = z.object({
-  consentId: z.string().uuid(),
-  evidenceAttachmentId: z.string().uuid(),
-  verificationNotes: z.string().min(1).max(2000).default('Institutional consent verified')
-}).strict();
-
-export type VerifyConsentDto = z.infer<typeof VerifyConsentSchema>;
-
 export const AssignReviewerSchema = z.object({
   reviewerId: z.string().uuid()
 }).strict();
@@ -242,20 +202,6 @@ export interface DisclosureListItemDto {
   legalClearanceStatus: string;
   createdAt: string;
   updatedAt: string;
-}
-
-export interface InventorConsentItemDto {
-  id: string;
-  disclosureId: string;
-  userId: string | null;
-  isExternal: boolean;
-  externalName: string | null;
-  externalEmail: string | null;
-  externalOrganization: string | null;
-  shareBasisPoints: number;
-  status: string;
-  signatureEvidenceId: string | null;
-  verifiedAt: string | null;
 }
 
 export interface AttachmentItemDto {

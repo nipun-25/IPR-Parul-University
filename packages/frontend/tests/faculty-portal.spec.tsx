@@ -44,7 +44,7 @@ describe('Faculty Portal Integration Tests', () => {
     vi.restoreAllMocks();
   });
 
-  it('Faculty Dashboard renders in UI Preview Mode when unauthenticated', async () => {
+  it('Faculty Dashboard renders sample data without a preview badge when unauthenticated', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('Network error / unauthenticated'));
     vi.stubGlobal('fetch', fetchMock);
 
@@ -58,7 +58,7 @@ describe('Faculty Portal Integration Tests', () => {
     });
 
     expect(container.textContent).toContain('Faculty Research & Innovation Portal');
-    expect(container.textContent).toContain('UI Preview');
+    expect(container.textContent).not.toContain('UI Preview');
     expect(container.textContent).toContain('Dr. Ramesh Patel');
   });
 

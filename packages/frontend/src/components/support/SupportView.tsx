@@ -7,6 +7,7 @@ import { SUPPORT_TOPICS } from '@ipr/shared/support';
 import { PortalShell } from '../layout/PortalShell';
 import { usePortalSession } from '../session/usePortalSession';
 import { postJson } from '../workflow/api';
+import { ContactDetailsCard } from './ContactDetailsCard';
 
 export type SupportRole = 'Student' | 'Faculty' | 'Legal' | 'Administrator';
 const SLUG: Record<SupportRole, string> = { Student: 'student', Faculty: 'faculty', Legal: 'legal', Administrator: 'admin' };
@@ -105,6 +106,7 @@ export function SupportView({ role }: { role: SupportRole }) {
           </section>
 
           <section className="lg:col-span-2 space-y-6">
+            <ContactDetailsCard />
             <form onSubmit={(e) => void send(e)} data-testid="support-form" className="bg-white rounded-2xl border border-canvas-line shadow-sm p-5 space-y-3">
               <h2 className="text-base font-bold text-gray-900">Contact the IPR Cell</h2>
               <p className="text-gray-500">Your name and e-mail are taken from your account{user ? ` (${user.fullName}, ${user.email})` : ''}.</p>

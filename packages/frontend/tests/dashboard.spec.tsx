@@ -139,7 +139,7 @@ describe('Stage 2G — Student Dashboard Component', () => {
     expect(container.textContent).toContain('DRAFT');
   });
 
-  it('creates new draft disclosure and redirects to disclosure workspace', async () => {
+  it('creates new draft disclosure and redirects to the draft edit form', async () => {
     const mockUser = {
       id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
       email: 'student.ipr@paruluniversity.ac.in',
@@ -224,6 +224,6 @@ describe('Stage 2G — Student Dashboard Component', () => {
       await flushPromises();
     });
 
-    expect(pushMock).toHaveBeenCalledWith(`/disclosures/${newDraftId}`);
+    expect(pushMock).toHaveBeenCalledWith(`/student/disclosures/${newDraftId}/edit`);
   });
 });

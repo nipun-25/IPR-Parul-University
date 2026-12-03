@@ -47,12 +47,12 @@ export function formatListDate(iso: string): string {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-/** DRAFT rows open the role's edit form; everything else opens the live workspace. */
+/** DRAFT rows open the role's edit form; submitted rows open the role's tracking page. */
 export function disclosureHref(role: ListRole, disc: Pick<DisclosureListItemDto, 'id' | 'status'>): string {
   const slug = role.toLowerCase();
   return disc.status === 'DRAFT'
     ? `/${slug}/disclosures/${encodeURIComponent(disc.id)}/edit`
-    : `/disclosures/${encodeURIComponent(disc.id)}`;
+    : `/${slug}/tracking`;
 }
 
 /**

@@ -9,7 +9,7 @@ import type { OpenRevisionDto } from '@ipr/shared';
  * Shown to the filer while Legal is waiting for them to revise a disclosure.
  * Each card carries Legal's remark and a link into the disclosure, which is editable again.
  */
-export function RevisionBanner({ enabled }: { enabled: boolean }) {
+export function RevisionBanner({ enabled, role = 'Student' }: { enabled: boolean; role?: 'Student' | 'Faculty' }) {
   const [items, setItems] = useState<OpenRevisionDto[]>([]);
 
   useEffect(() => {
@@ -36,7 +36,7 @@ export function RevisionBanner({ enabled }: { enabled: boolean }) {
             <p className="font-bold flex items-center gap-1.5"><AlertTriangle className="w-4 h-4" />Revision requested: {r.title} <span className="font-mono font-normal text-amber-700">{r.trackingNumber}</span></p>
             <p>{r.remark}</p>
           </div>
-          <Link href={`/disclosures/${encodeURIComponent(r.disclosureId)}`} data-testid={`revision-open-${r.disclosureId}`} className="inline-flex items-center gap-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-xl shrink-0">
+          <Link href={`/${role.toLowerCase()}/disclosures/${encodeURIComponent(r.disclosureId)}/edit`} data-testid={`revision-open-${r.disclosureId}`} className="inline-flex items-center gap-1 px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white font-semibold rounded-xl shrink-0">
             Edit and resubmit <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>

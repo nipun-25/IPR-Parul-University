@@ -8,7 +8,6 @@ import {
   PlusCircle,
   Users,
   CheckSquare,
-  Paperclip,
   Clock,
   HelpCircle,
   LifeBuoy,
@@ -33,7 +32,7 @@ import {
 import { NotificationBell } from '../notifications/NotificationBell';
 import { AppFooter } from './AppFooter';
 
-export type PortalRoleType = 'Student' | 'Faculty' | 'Reviewer' | 'Legal' | 'Administrator';
+export type PortalRoleType = 'Student' | 'Faculty' | 'Legal' | 'Administrator';
 
 interface NavItem {
   name: string;
@@ -131,7 +130,6 @@ export function PortalShell({
   const portalLabels: Record<PortalRoleType, string> = {
     Student: 'Student Portal',
     Faculty: 'Faculty Portal',
-    Reviewer: 'Reviewer Portal',
     Legal: 'Legal & Patent Portal',
     Administrator: 'Admin Governance'
   };
@@ -149,12 +147,7 @@ export function PortalShell({
       { name: 'Dashboard', href: '/student/dashboard', icon: Layers },
       { name: 'My Disclosures', href: '/student/disclosures', icon: FileText },
       { name: 'Create Disclosure', href: '/student/create', icon: PlusCircle },
-      { name: 'Inventor Management', href: '/student/inventors', icon: Users },
-      { name: 'Consent Status', href: '/student/consent', icon: CheckSquare },
-      { name: 'Attachments', href: '/student/attachments', icon: Paperclip },
-      { name: 'Submission Checklist', href: '/student/checklist', icon: FileCheck },
       { name: 'Submission Tracking', href: '/student/tracking', icon: Clock },
-      { name: 'Clarifications', href: '/student/clarifications', icon: HelpCircle },
       { name: 'Leaderboard', href: '/student/leaderboard', icon: Award },
       { name: 'Notifications', href: '/student/notifications', icon: Bell },
       { name: 'Resources & Policies', href: '/student/library', icon: Library },
@@ -167,28 +160,12 @@ export function PortalShell({
       { name: 'Patent Tracking', href: '/faculty/tracking', icon: Clock },
       { name: 'Create Disclosure', href: '/faculty/create', icon: PlusCircle },
       { name: 'Manage Drafts', href: '/faculty/drafts', icon: FileText },
-      { name: 'Inventor Management', href: '/faculty/inventors', icon: Users },
-      { name: 'Consent Status', href: '/faculty/consent', icon: CheckSquare },
-      { name: 'Attachments', href: '/faculty/attachments', icon: Paperclip },
       { name: 'Submission History', href: '/faculty/history', icon: History },
       { name: 'Leaderboard', href: '/faculty/leaderboard', icon: Award },
       { name: 'Notifications', href: '/faculty/notifications', icon: Bell },
       { name: 'Resources & Policies', href: '/faculty/library', icon: Library },
       { name: 'Help & Support', href: '/faculty/support', icon: LifeBuoy },
       { name: 'My Profile', href: '/faculty/profile', icon: User }
-    ],
-    Reviewer: [
-      { name: 'Dashboard', href: '/reviewer/dashboard', icon: Layers },
-      { name: 'Assigned Disclosures', href: '/reviewer/assigned', icon: FileText },
-      { name: 'Pending Reviews', href: '/reviewer/pending', icon: Clock },
-      { name: 'Document Viewer', href: '/reviewer/documents', icon: Eye },
-      { name: 'Technical Evaluation', href: '/reviewer/evaluation', icon: Award },
-      { name: 'Review Comments', href: '/reviewer/comments', icon: HelpCircle },
-      { name: 'Recommendations', href: '/reviewer/recommendations', icon: CheckSquare },
-      { name: 'Clarification Requests', href: '/reviewer/clarifications', icon: Send },
-      { name: 'Review History', href: '/reviewer/history', icon: History },
-      { name: 'Notifications', href: '/reviewer/notifications', icon: Bell },
-      { name: 'Profile & Settings', href: '/reviewer/profile', icon: User }
     ],
     Legal: [
       { name: 'Dashboard', href: '/legal/dashboard', icon: Layers },
@@ -203,15 +180,11 @@ export function PortalShell({
     Administrator: [
       { name: 'Dashboard', href: '/admin', icon: Layers, section: 'Overview' },
       { name: 'Users', href: '/admin/users', icon: Users, section: 'Management' },
-      { name: 'Students', href: '/admin/students', icon: User, section: 'Management', disabled: true, badge: 'Soon' },
-      { name: 'Faculty', href: '/admin/faculty', icon: Building, section: 'Management', disabled: true, badge: 'Soon' },
       { name: 'Legal Officers', href: '/admin/legal', icon: Scale, section: 'Management' },
       { name: 'Institutes', href: '/admin/institutes', icon: Building, section: 'Management' },
-      { name: 'Patent Agent', href: '/admin/agent-profile', icon: User, section: 'Management' },
       { name: 'Resources & Policies', href: '/admin/library', icon: Library, section: 'Management' },
       { name: 'Disclosures', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
       { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations' },
-      { name: 'Consent Verification', href: '/admin/consent-verification', icon: CheckSquare, section: 'IPR Operations', disabled: true, badge: 'Soon' },
       { name: 'Notifications', href: '/admin/notifications', icon: Bell, section: 'Monitoring' },
       { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'Monitoring' },
       { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'Monitoring' },
@@ -336,7 +309,7 @@ export function PortalShell({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            {isBackendConnected && (
+            {isBackendConnected && role === 'Administrator' && (
               <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 sm:inline-flex">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                 Backend Connected
@@ -434,11 +407,6 @@ export function PortalShell({
                 <p className="eyebrow mb-1">{portalLabel}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">{title}</h1>
-                  {!isBackendConnected && (
-                    <span className="rounded-full border border-amber-200 bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                      UI Preview
-                    </span>
-                  )}
                 </div>
                 {subtitle && <p className="mt-1 text-sm text-gray-600">{subtitle}</p>}
               </div>

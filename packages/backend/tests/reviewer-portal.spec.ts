@@ -177,60 +177,6 @@ describe('Reviewer Portal Backend Integration & Authorization Tests', () => {
       expect(res.body.code).toBe('DISCLOSURE_ACCESS_DENIED');
       expect(res.body.detail).toContain('Actor is not authorized to read this disclosure');
     });
-
-    it('Reviewer can view attachments and consents of assigned disclosure', async () => {
-      const mockConsents = [
-        {
-          id: 'c1111111-0000-0000-0000-000000000001',
-          disclosureId: assignedDisclosureId,
-          userId: 'a1111111-2222-3333-4444-555555555555',
-          isExternal: false,
-          externalName: null,
-          externalEmail: null,
-          externalOrganization: null,
-          shareBasisPoints: 10000,
-          status: 'VERIFIED',
-          signatureEvidenceId: null,
-          createdAt: new Date().toISOString()
-        }
-      ];
-
-      const mockAttachments = [
-        {
-          id: 'att-1111-2222-3333-4444',
-          disclosureId: assignedDisclosureId,
-          fileName: 'schematic.pdf',
-          fileSizeBytes: 204800,
-          mimeType: 'application/pdf',
-          sha256Hash: 'a'.repeat(64),
-          scanStatus: 'CLEAN',
-          createdAt: new Date().toISOString()
-        }
-      ];
-
-      mockPool.query
-        .mockResolvedValueOnce({ rows: mockConsents })
-        .mockResolvedValueOnce({ rows: mockAttachments });
-
-      const consentsPath = `/api/v1/disclosures/${assignedDisclosureId}/consents`;
-      const consentsHeaders = makeBffHeaders({ path: consentsPath });
-      const consentsRes = await request(app)
-        .get(consentsPath)
-        .set(consentsHeaders);
-
-      expect(consentsRes.status).toBe(200);
-      expect(consentsRes.body.consents).toHaveLength(1);
-
-      const attachPath = `/api/v1/disclosures/${assignedDisclosureId}/attachments`;
-      const attachHeaders = makeBffHeaders({ path: attachPath });
-      const attachRes = await request(app)
-        .get(attachPath)
-        .set(attachHeaders);
-
-      expect(attachRes.status).toBe(200);
-      expect(attachRes.body.attachments).toHaveLength(1);
-      expect(attachRes.body.attachments[0].fileName).toBe('schematic.pdf');
-    });
   });
 
   describe('3. Role-Based Access Boundary & Privilege Restriction', () => {

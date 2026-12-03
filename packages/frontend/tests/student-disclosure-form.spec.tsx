@@ -136,7 +136,7 @@ describe('StudentDisclosureForm', () => {
     expect(window.history.replaceState).toHaveBeenCalledWith(null, '', `/student/disclosures/${DRAFT_ID}/edit`);
   });
 
-  it('shows the real tracking number after a successful submission and links to the live workspace', async () => {
+  it('shows the real tracking number after a successful submission and links to the tracking page', async () => {
     const clean = (id: string, category: string) => ({ attachmentId: id, fileName: `${category}.pdf`, fileSizeBytes: 100, mimeType: 'application/pdf', sha256Checksum: 'b'.repeat(64), category, scanStatus: 'CLEAN' });
     installFetch({
       id: DRAFT_ID,
@@ -168,8 +168,8 @@ describe('StudentDisclosureForm', () => {
     expect(calls.some((c) => c.url === `/api/bff/drafts/${DRAFT_ID}/submit`)).toBe(true);
     expect(container.textContent).toContain('Disclosure submitted successfully');
     expect(container.textContent).toContain('IPR-202612001-K7Q');
-    await act(async () => { button('View submitted disclosure').click(); });
-    expect(mockRouter.push).toHaveBeenCalledWith(`/disclosures/${DRAFT_ID}`);
+    await act(async () => { button('View in tracking').click(); });
+    expect(mockRouter.push).toHaveBeenCalledWith('/student/tracking');
   });
 
   it('collects MIS ID, department, a collaborating institute with its MOU proof, and a prototype video', async () => {

@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import StudentDisclosureForm from '../../../../../components/student/StudentDisclosureForm';
 
-export default function EditDraftPage() {
+export default function StudentEditDisclosurePage() {
   const params = useParams();
-  return <StudentDisclosureForm disclosureId={params?.id as string} />;
+  return <StudentDisclosureForm portalRole="Student" disclosureId={params?.id as string} />;
 }

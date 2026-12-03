@@ -144,10 +144,9 @@ describe('Migration 012 Regression — Submission Auth Order & Read Existence Or
     expect(res.body.trackingNumber).toBe('IPR-202611009-Q7W');
   });
 
-  it('4. non-Administrator receives identical 403 DISCLOSURE_ACCESS_DENIED for foreign and nonexistent UUIDs across all 3 read endpoints', async () => {
+  it('4. non-Administrator receives identical 403 DISCLOSURE_ACCESS_DENIED for foreign and nonexistent UUIDs across both read endpoints', async () => {
     const endpoints = [
       (id: string) => `/api/v1/disclosures/${id}`,
-      (id: string) => `/api/v1/disclosures/${id}/consents`,
       (id: string) => `/api/v1/disclosures/${id}/attachments`
     ];
 
@@ -185,8 +184,8 @@ describe('Migration 012 Regression — Submission Auth Order & Read Existence Or
     }
   });
 
-  it('5. Administrator still receives 404 RESOURCE_NOT_FOUND for nonexistent UUIDs across all 3 read endpoints', async () => {
-    for (const suffix of ['', '/consents', '/attachments']) {
+  it('5. Administrator still receives 404 RESOURCE_NOT_FOUND for nonexistent UUIDs across both read endpoints', async () => {
+    for (const suffix of ['', '/attachments']) {
       const p = `/api/v1/disclosures/${nonexistentDisclosureId}${suffix}`;
       mockPool.query.mockRejectedValueOnce(
         Object.assign(new Error(`NOT_FOUND: Disclosure "${nonexistentDisclosureId}" does not exist`), { code: 'P0002' })
@@ -206,7 +205,7 @@ describe('Migration 012 Regression — Submission Auth Order & Read Existence Or
     }
   });
 
-  it('6. legitimate co-inventor reads remain successful (200 OK) across all 3 read endpoints', async () => {
+  it('6. legitimate co-inventor reads remain successful (200 OK) across both read endpoints', async () => {
     mockPool.query.mockResolvedValueOnce({
       rows: [{
         id: foreignDisclosureId,
@@ -230,14 +229,8 @@ describe('Migration 012 Regression — Submission Auth Order & Read Existence Or
 
     mockPool.query.mockResolvedValueOnce({ rows: [] });
     const r2 = await request(app)
-      .get(`/api/v1/disclosures/${foreignDisclosureId}/consents`)
-      .set(signHeaders({ method: 'GET', path: `/api/v1/disclosures/${foreignDisclosureId}/consents`, scope: 'OP_VIEW_DISCLOSURE', actorId: coInventorId, roles: ['Student'] }));
-    expect(r2.status).toBe(200);
-
-    mockPool.query.mockResolvedValueOnce({ rows: [] });
-    const r3 = await request(app)
       .get(`/api/v1/disclosures/${foreignDisclosureId}/attachments`)
       .set(signHeaders({ method: 'GET', path: `/api/v1/disclosures/${foreignDisclosureId}/attachments`, scope: 'OP_VIEW_DISCLOSURE', actorId: coInventorId, roles: ['Student'] }));
-    expect(r3.status).toBe(200);
+    expect(r2.status).toBe(200);
   });
 });

@@ -56,7 +56,19 @@ describe('Phase 9b UI: calendar, leaderboard widget, journey, legal dashboard', 
       expect(q('calendar-event-HEARING')?.textContent).toContain('IST');
       expect(q('calendar-event-HEARING')?.textContent).toContain('Room 4');
       expect(q('calendar-event-HEARING')?.querySelector('a')?.getAttribute('href')).toBe('/legal/patents/p1');
-      expect(q('calendar-event-SUBMITTED')?.textContent).toContain('Disclosure submitted');
+      // Submissions are not one of the legend categories, so they are not shown.
+      expect(q('calendar-event-SUBMITTED')).toBeNull();
+    });
+
+    it('colours stage changes by stage and lists the legend', async () => {
+      const d = thisMonthDay(10);
+      stub({ '/calendar': () => json({ success: true, events: [ev({ kind: 'STAGE', stage: 'DRAFTING', at: `${d}T05:00:00Z`, notes: null }), ev({ kind: 'STAGE', stage: 'GRANTED', at: `${d}T06:00:00Z`, notes: null })] }) });
+      await render(<CalendarWidget role="Student" />);
+      const dots = Array.from(q(`calendar-day-${d}`)?.querySelectorAll('span.rounded-full') ?? []).map((s) => s.className);
+      expect(dots.some((c) => c.includes('bg-amber-500'))).toBe(true);
+      expect(dots.some((c) => c.includes('bg-pink-500'))).toBe(true);
+      const legend = q('calendar-legend')?.textContent ?? '';
+      for (const l of ['Cell Review', 'Drafting', 'Filing', 'Published', 'FER', 'Hearing', 'Granted', 'Today']) expect(legend).toContain(l);
     });
 
     it('says a day with nothing on it is empty, and invents no events', async () => {
@@ -81,7 +93,7 @@ describe('Phase 9b UI: calendar, leaderboard widget, journey, legal dashboard', 
       await render(<CalendarWidget role="Student" />);
       await act(async () => { q(`calendar-day-${thisMonthDay(15)}`)?.click(); });
       expect(q('calendar-event-STAGE')?.textContent).toContain('Moved to Drafting');
-      expect(q('calendar-event-STAGE')?.querySelector('a')?.getAttribute('href')).toBe('/disclosures/d1');
+      expect(q('calendar-event-STAGE')?.querySelector('a')?.getAttribute('href')).toBe('/student/tracking');
       act(() => root?.unmount());
       await render(<CalendarWidget role="Administrator" />);
       await act(async () => { q(`calendar-day-${thisMonthDay(15)}`)?.click(); });

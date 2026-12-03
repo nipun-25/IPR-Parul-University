@@ -122,7 +122,7 @@ describe('Step 1 — Real Auth, Root Redirect, Role Protection, Logout & Fail-Cl
             status: 200,
             json: async () => ({
               success: true,
-              user: { fullName: 'Multi User', email: body.email, activeRoles: ['Faculty', 'Reviewer'] }
+              user: { fullName: 'Multi User', email: body.email, activeRoles: ['Faculty', 'Legal'] }
             })
           };
         }
@@ -197,7 +197,7 @@ describe('Step 1 — Real Auth, Root Redirect, Role Protection, Logout & Fail-Cl
     await fillAndSubmit('multi@paruluniversity.ac.in', 'ValidPass123!');
     expect(container.querySelector('[data-testid="role-selection"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="select-role-Faculty"]')).not.toBeNull();
-    expect(container.querySelector('[data-testid="select-role-Reviewer"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="select-role-Legal"]')).not.toBeNull();
   });
 
   it('PortalShell logout calls backend /api/v1/auth/logout with CSRF token before redirecting', async () => {

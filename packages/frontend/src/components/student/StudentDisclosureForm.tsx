@@ -297,7 +297,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
           <p className="mt-2 text-sm text-gray-600">&ldquo;{form.title.trim()}&rdquo; is now locked for editing.</p>
           {submission.trackingNumber && <div className="mx-auto mt-6 max-w-sm rounded-xl border border-canvas-line bg-gray-50 p-4"><p className="text-xs font-semibold uppercase tracking-wide text-gray-500">Tracking number</p><p className="mt-1 font-mono text-xl font-bold text-gray-900">{submission.trackingNumber}</p><p className="mt-2 text-xs text-gray-500">Keep this number for any correspondence about your disclosure.</p></div>}
           <div className="mt-6 flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={() => router.push(`/disclosures/${submission.id}`)} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover"><FileText className="h-4 w-4" />View submitted disclosure</button>
+            <button type="button" onClick={() => router.push(`/${rolePath}/tracking`)} className="inline-flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover"><FileText className="h-4 w-4" />View in tracking</button>
             <button type="button" onClick={() => router.push(`/${rolePath}/dashboard`)} className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700">Go to dashboard</button>
           </div>
         </div>

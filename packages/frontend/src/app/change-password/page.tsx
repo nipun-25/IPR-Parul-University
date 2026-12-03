@@ -16,7 +16,6 @@ type PortalUser = {
 const ROLE_DASHBOARD_MAP: Record<string, string> = {
   Student: '/student/dashboard',
   Faculty: '/faculty/dashboard',
-  Reviewer: '/reviewer/dashboard',
   Legal: '/legal/dashboard',
   Administrator: '/admin/dashboard'
 };
