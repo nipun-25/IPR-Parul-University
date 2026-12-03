@@ -3,7 +3,6 @@ import { createRoot, Root } from 'react-dom/client';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import StudentDisclosuresPage from '../src/app/student/disclosures/page';
 import FacultyDisclosuresPage from '../src/app/faculty/disclosures/page';
-import { MOCK_DISCLOSURES } from '../src/data/mock-portal-data';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -113,7 +112,7 @@ describe.each(PAGES)('$role My disclosures list', ({ role, Page }) => {
     for (const u of urls) expect(u.startsWith('/api/bff/')).toBe(true);
     for (const c of calls) expect(c[1]?.credentials).toBe('include');
 
-    for (const mock of MOCK_DISCLOSURES) expect(text).not.toContain(mock.title);
+    for (const sample of SAMPLE_TITLES) expect(text).not.toContain(sample);
   });
 
   it('links drafts to the role edit form and submitted rows to the role tracking page', async () => {
@@ -142,10 +141,7 @@ describe.each(PAGES)('$role My disclosures list', ({ role, Page }) => {
     const text = container.textContent || '';
     expect(text).toContain('Backend unavailable');
     expect(text).not.toContain('Tracking No.');
-    for (const mock of MOCK_DISCLOSURES) {
-      expect(text).not.toContain(mock.title);
-      expect(text).not.toContain(mock.trackingNumber);
-    }
+    for (const sample of SAMPLE_TITLES) expect(text).not.toContain(sample);
   });
 
   it('shows an error state and no mock rows on a network failure', async () => {
@@ -157,7 +153,7 @@ describe.each(PAGES)('$role My disclosures list', ({ role, Page }) => {
 
     const text = container.textContent || '';
     expect(text).toContain('Network error while loading your disclosures');
-    for (const mock of MOCK_DISCLOSURES) expect(text).not.toContain(mock.title);
+    for (const sample of SAMPLE_TITLES) expect(text).not.toContain(sample);
   });
 
   it('shows a sign-in prompt and skips the list call when unauthenticated', async () => {
@@ -169,7 +165,10 @@ describe.each(PAGES)('$role My disclosures list', ({ role, Page }) => {
     expect(fetchMock.mock.calls.map((c) => String(c[0]))).not.toContain('/api/bff/disclosures');
   });
 
-  describe('delete a draft and withdraw a pending disclosure', () => {
+  /** Titles that once came from built-in sample data; none may ever appear. */
+const SAMPLE_TITLES = ['Autonomous Drone', 'Smart Irrigation', 'Dr. Ramesh Patel'];
+
+describe('delete a draft and withdraw a pending disclosure', () => {
     const REVISION_ROW = { ...ROWS[0], id: 'rev-1', title: 'Returned For Revision', trackingNumber: 'IPR-2026-0007' };
     const WITHDRAW_ROW = { ...ROWS[1], id: 'sub-2', title: 'Accepted Invention', trackingNumber: 'IPR-2026-0043' };
 

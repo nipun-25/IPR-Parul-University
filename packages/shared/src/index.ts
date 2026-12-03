@@ -11,7 +11,6 @@ export * from './contracts/provisional-pidcs.schema.js';
 export * from './contracts/operation-scopes.constants.js';
 export * from './contracts/resource-authorization.interface.js';
 export * from './contracts/quarantine-storage.interface.js';
-export * from './contracts/redis-client.interface.js';
 
 // Security
 export * from './security/hmac-canonical.js';
@@ -22,7 +21,6 @@ export * from './security/in-memory-nonce-store.js';
 
 // Adapters
 export * from './adapters/in-memory-quarantine-storage.js';
-export * from './adapters/in-memory-redis-client.js';
 export * from './adapters/test-resource-authorization-provider.js';
 
 // DTOs

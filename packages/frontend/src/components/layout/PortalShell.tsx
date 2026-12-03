@@ -160,7 +160,6 @@ export function PortalShell({
       { name: 'Patent Tracking', href: '/faculty/tracking', icon: Clock },
       { name: 'Create Disclosure', href: '/faculty/create', icon: PlusCircle },
       { name: 'Manage Drafts', href: '/faculty/drafts', icon: FileText },
-      { name: 'Submission History', href: '/faculty/history', icon: History },
       { name: 'Leaderboard', href: '/faculty/leaderboard', icon: Award },
       { name: 'Notifications', href: '/faculty/notifications', icon: Bell },
       { name: 'Resources & Policies', href: '/faculty/library', icon: Library },

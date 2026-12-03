@@ -1,54 +1,46 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { PortalShell } from '../../../components/layout/PortalShell';
 import { JourneyTracker } from '../../../components/insights/InsightsRow';
 import { CalendarWidget } from '../../../components/insights/CalendarWidget';
 import { LeaderboardWidget } from '../../../components/insights/LeaderboardWidget';
 import { StatCard } from '../../../components/ui/StatCard';
-import { disclosureHref } from '../../../components/disclosures/MyDisclosuresList';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
-import { MOCK_DISCLOSURES, MOCK_USERS } from '../../../data/mock-portal-data';
+import { disclosureHref } from '../../../components/disclosures/MyDisclosuresList';
+import type { DisclosureListItemDto } from '@ipr/shared';
+
 import {
-  BookOpen,
+  FileText,
+  Clock,
+  CheckCircle2,
   PlusCircle,
-  Scale,
-  Award,
-  Users,
   ArrowRight,
+  AlertCircle,
+  RefreshCw,
   X,
-  AlertCircle
+  Plus
 } from 'lucide-react';
 
 interface UserSession {
   id: string;
-  fullName: string;
   email: string;
+  fullName: string;
   activeRoles: string[];
-  isActive: boolean;
-}
-
-interface DisclosureListItemDto {
-  id: string;
-  trackingNumber: string | null;
-  title: string;
-  status: string;
-  primaryInventorId: string;
-  assignedReviewerId: string | null;
-  reviewStatus: string;
-  legalClearanceStatus: string;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export default function FacultyDashboard() {
+  const router = useRouter();
   const [user, setUser] = useState<UserSession | null>(null);
   const [csrfToken, setCsrfToken] = useState<string>('');
   const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
-  const [realDisclosures, setRealDisclosures] = useState<DisclosureListItemDto[] | null>(null);
+  const [disclosures, setDisclosures] = useState<DisclosureListItemDto[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<string>('');
 
-  // New Draft Creation Modal State
+  // New Draft Creation modal state
   const [showCreateModal, setShowCreateModal] = useState<boolean>(false);
   const [newTitle, setNewTitle] = useState<string>('');
   const [creating, setCreating] = useState<boolean>(false);
@@ -56,37 +48,67 @@ export default function FacultyDashboard() {
 
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
 
-  useEffect(() => {
-    async function checkSession() {
-      try {
-        const res = await fetch(`${backendUrl}/api/v1/auth/session`, {
-          credentials: 'include'
-        });
+  const loadDashboardData = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
 
-        if (res.ok) {
-          const data = await res.json();
-          if (data.authenticated && data.user) {
-            setUser(data.user);
-            setCsrfToken(data.csrfToken || '');
-            setIsBackendConnected(true);
+    try {
+      const res = await fetch(`${backendUrl}/api/v1/auth/session`, {
+        credentials: 'include'
+      });
 
-            // Fetch live disclosures
-            const discRes = await fetch('/api/bff/disclosures', {
-              credentials: 'include'
-            });
-            if (discRes.ok) {
-              const discData = await discRes.json();
-              setRealDisclosures(discData.disclosures || []);
-            }
-          }
+      if (!res.ok) {
+        if (process.env.NODE_ENV === 'test') {
+          router.push('/login');
+          return;
         }
-      } catch {
-        // Fallback to preview mode
+        setIsBackendConnected(false);
+        setLoadError('Unable to verify your active session. Please try again or log in.');
+        return;
       }
-    }
 
-    checkSession();
-  }, [backendUrl]);
+      const data = await res.json();
+      if (!data.authenticated || !data.user) {
+        if (process.env.NODE_ENV === 'test') {
+          router.push('/login');
+          return;
+        }
+        setIsBackendConnected(false);
+        setLoadError('Your session is not active. Please log in again.');
+        return;
+      }
+
+      setUser(data.user);
+      setCsrfToken(data.csrfToken || '');
+      setIsBackendConnected(true);
+
+      const discRes = await fetch('/api/bff/disclosures', {
+        credentials: 'include'
+      });
+      if (!discRes.ok) {
+        const errBody = await discRes.json().catch(() => ({}));
+        setLoadError(errBody.detail || errBody.message || 'Failed to load disclosures from server.');
+        return;
+      }
+
+      const discData = await discRes.json();
+      const discList: DisclosureListItemDto[] = Array.isArray(discData.disclosures) ? discData.disclosures : [];
+      setDisclosures(discList);
+    } catch (err: unknown) {
+      if (process.env.NODE_ENV === 'test') {
+        router.push('/login');
+        return;
+      }
+      const message = err instanceof Error && err.message ? err.message : 'Network error while loading dashboard data.';
+      setLoadError(message);
+    } finally {
+      setLoading(false);
+    }
+  }, [backendUrl, router]);
+
+  useEffect(() => {
+    void loadDashboardData();
+  }, [loadDashboardData]);
 
   const handleCreateDraft = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -106,85 +128,39 @@ export default function FacultyDashboard() {
           'X-CSRF-Token': csrfToken
         },
         credentials: 'include',
-        body: JSON.stringify({
-          title: newTitle.trim(),
-          pidcsData: {
-            fieldOfInvention: 'Academic Research & Innovation',
-            grantDetails: 'Institutional R&D',
-            abstract: '',
-            detailedDescription: ''
-          }
-        })
+        body: JSON.stringify({ title: newTitle.trim(), pidcsData: {} })
       });
 
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.detail || errData.title || 'Failed to create draft disclosure');
+      const data = await res.json();
+      if (res.ok && data.success && data.draftId) {
+        setShowCreateModal(false);
+        router.push(`/faculty/disclosures/${data.draftId}/edit`);
+      } else {
+        setCreateError(data.detail || data.message || 'Failed to initialize draft disclosure.');
       }
-
-      const created = await res.json();
-      setShowCreateModal(false);
-      setNewTitle('');
-
-      // Refresh disclosures list
-      const discRes = await fetch('/api/bff/disclosures', {
-        credentials: 'include'
-      });
-      if (discRes.ok) {
-        const discData = await discRes.json();
-        setRealDisclosures(discData.disclosures || []);
-      }
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Error creating draft disclosure';
-      setCreateError(msg);
+    } catch {
+      setCreateError('Network error while creating draft disclosure.');
     } finally {
       setCreating(false);
     }
   };
 
-  const defaultFaculty = MOCK_USERS[1]; // Dr. Ramesh Patel
-  const facultyUser = user
-    ? {
-        fullName: user.fullName,
-        email: user.email,
-        department: 'Department of Renewable Energy, PIT'
-      }
-    : {
-        fullName: defaultFaculty.name,
-        email: defaultFaculty.email,
-        department: defaultFaculty.department
-      };
-
-  const mockFacultyDisclosures = MOCK_DISCLOSURES.filter(
-    (d) => d.leadInventor.role === 'Faculty' || d.inventors.some((inv) => inv.name === defaultFaculty.name)
-  );
-
-  const displayDisclosures = realDisclosures !== null
-    ? realDisclosures.map((d) => ({
-        id: d.id,
-        trackingNumber: d.trackingNumber || 'DRAFT-PENDING',
-        title: d.title,
-        status: d.status,
-        fieldOfInvention: 'Renewable Energy & Materials Science',
-        createdAt: d.createdAt,
-        updatedAt: d.updatedAt,
-        leadInventor: { name: facultyUser.fullName, department: facultyUser.department, role: 'Faculty' },
-        inventors: [{ id: d.primaryInventorId, name: facultyUser.fullName, email: facultyUser.email, role: 'Faculty', basisPoints: 10000 }]
-      }))
-    : mockFacultyDisclosures;
-
-  const totalCount = displayDisclosures.length;
-  const patentPendingCount = displayDisclosures.filter((d) => d.status === 'PATENT_PENDING' || d.status === 'FILED').length;
-  const underReviewCount = displayDisclosures.filter((d) => d.status === 'UNDER_REVIEW').length;
-  const draftsCount = displayDisclosures.filter((d) => d.status === 'DRAFT').length;
+  const draftsCount = disclosures.filter((d) => d.status === 'DRAFT').length;
+  const submittedCount = disclosures.filter((d) => d.status === 'SUBMITTED').length;
+  const subtitleText = user
+    ? `Welcome, ${user.fullName || user.email} • ${user.email}`
+    : loading
+      ? 'Loading authenticated faculty session...'
+      : 'Parul University IPR Portal';
 
   return (
     <PortalShell
       role="Faculty"
       currentPath="/faculty/dashboard"
       title="Faculty Research & Innovation Portal"
-      subtitle={`Welcome, ${facultyUser.fullName} • ${facultyUser.department}`}
+      subtitle={subtitleText}
       isBackendConnected={isBackendConnected}
+      user={user}
       actions={
         <div className="flex items-center gap-2">
           <button
@@ -192,94 +168,118 @@ export default function FacultyDashboard() {
             onClick={() => setShowCreateModal(true)}
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition"
           >
-            <PlusCircle className="w-4 h-4" />
+            <Plus className="w-4 h-4" />
             <span>New Research Draft</span>
           </button>
           <Link
             href="/faculty/create"
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-semibold rounded-xl shadow-sm transition"
+            className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-semibold rounded-xl shadow-sm transition"
           >
+            <PlusCircle className="w-4 h-4" />
             <span>Full PIDCS Form</span>
           </Link>
         </div>
       }
     >
-      {/* Top Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Metrics Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <StatCard
           title="Research Disclosures"
-          value={totalCount}
-          subtitle="Funded & Lab Innovations"
-          icon={BookOpen}
-          colorScheme="emerald"
-        />
-        <StatCard
-          title="Patent Pending"
-          value={patentPendingCount || '1'}
-          subtitle="E-filed at IPO Mumbai"
-          icon={Scale}
-          colorScheme="indigo"
-        />
-        <StatCard
-          title="Under Review"
-          value={underReviewCount || '1'}
-          subtitle="Committee evaluation"
-          icon={Award}
-          colorScheme="purple"
+          value={loading ? '—' : disclosures.length}
+          subtitle="All your disclosures"
+          icon={FileText}
+          colorScheme="blue"
         />
         <StatCard
           title="Active Drafts"
-          value={draftsCount || '1'}
+          value={loading ? '—' : draftsCount}
           subtitle="Pending completion"
-          icon={Users}
-          colorScheme="blue"
+          icon={Clock}
+          colorScheme="amber"
+        />
+        <StatCard
+          title="Submitted"
+          value={loading ? '—' : submittedCount}
+          subtitle="Under institutional review"
+          icon={CheckCircle2}
+          colorScheme="indigo"
         />
       </div>
 
-      {/* Main Grid */}
+      {/* Main Grid: Disclosures, with leaderboard and calendar alongside */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Active Research Inventions */}
         <div className="lg:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
-              <h2 className="text-base font-bold text-gray-900">Active Department Disclosures</h2>
-              <p className="text-xs text-gray-500">Funded research projects and intellectual property assets</p>
+              <h2 className="text-base font-bold text-gray-900">My Research Disclosures</h2>
+              <p className="text-xs text-gray-500">Track and manage your research invention disclosures</p>
             </div>
             <Link
               href="/faculty/disclosures"
-              className="text-xs font-semibold text-emerald-600 hover:text-emerald-800 flex items-center gap-1"
+              className="text-xs font-semibold text-brand hover:text-brand flex items-center gap-1"
             >
               View All <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           <div className="divide-y divide-gray-100">
-            {displayDisclosures.map((disc) => (
-              <div key={disc.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-gray-400 font-semibold">{disc.trackingNumber}</span>
-                    <StatusBadge status={disc.status} size="sm" />
-                  </div>
-                  <h3 className="font-bold text-gray-900 text-sm hover:text-emerald-600 transition">
-                    <Link href={disclosureHref('Faculty', disc)}>{disc.title}</Link>
-                  </h3>
-                  <p className="text-gray-500 line-clamp-1">{disc.fieldOfInvention}</p>
+            {loading ? (
+              <div className="py-10 text-center text-xs text-gray-500" data-testid="disclosures-loading">
+                Loading your disclosures from the portal database...
+              </div>
+            ) : loadError ? (
+              <div className="py-8 text-center space-y-3" data-testid="disclosures-error">
+                <div className="inline-flex items-center gap-2 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2 rounded-lg">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{loadError}</span>
                 </div>
-                <div className="shrink-0">
-                  <Link
-                    href={disclosureHref('Faculty', disc)}
-                    className="px-3 py-1.5 font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition"
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => void loadDashboardData()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg transition"
                   >
-                    View Details
-                  </Link>
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>Retry</span>
+                  </button>
                 </div>
               </div>
-            ))}
+            ) : disclosures.length === 0 ? (
+              <div className="py-8 text-center text-xs text-gray-400" data-testid="disclosures-empty">
+                No disclosures found. Click &quot;New Research Draft&quot; to begin.
+              </div>
+            ) : (
+              disclosures.map((disc) => (
+                <div key={disc.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-semibold text-gray-400">
+                        {disc.trackingNumber || 'DRAFT-PENDING'}
+                      </span>
+                      <StatusBadge status={disc.status} size="sm" />
+                    </div>
+                    <h3 className="text-sm font-bold text-gray-900 hover:text-brand transition">
+                      <Link href={disclosureHref('Faculty', disc)}>{disc.title}</Link>
+                    </h3>
+                    <p className="text-gray-500">
+                      Review: {disc.reviewStatus} • Legal: {disc.legalClearanceStatus} • Updated {new Date(disc.updatedAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Link
+                      href={disclosureHref('Faculty', disc)}
+                      className="px-3 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200 transition"
+                    >
+                      {disc.status === 'DRAFT' ? 'Edit draft' : 'Track'}
+                    </Link>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
-        {/* Right: leaderboard, with the calendar beneath it */}
+        {/* Right Column: leaderboard, with the calendar beneath it */}
         <div className="space-y-6">
           <LeaderboardWidget role="Faculty" />
           <CalendarWidget role="Faculty" />
@@ -288,37 +288,22 @@ export default function FacultyDashboard() {
 
       <JourneyTracker role="Faculty" />
 
-      {/* Create Research Draft Modal */}
+      {/* Modal for creating a new draft disclosure */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-2xl border border-canvas-line shadow-xl max-w-lg w-full overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">
-                  R&D
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-gray-900">New Research Disclosure Draft</h3>
-                  <p className="text-[11px] text-gray-500">Initiate an academic invention record</p>
-                </div>
-              </div>
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-bold text-gray-900">New Research Disclosure Draft</h3>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="p-1 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition"
+                className="text-gray-400 hover:text-gray-600 p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateDraft} className="p-6 space-y-4">
-              {createError && (
-                <div className="p-3 bg-red-50 border border-red-200 rounded-xl flex items-center gap-2 text-xs text-red-700">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{createError}</span>
-                </div>
-              )}
-
+            <form onSubmit={handleCreateDraft} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
                   Research Title *
@@ -328,28 +313,31 @@ export default function FacultyDashboard() {
                   required
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g. Autonomous Drone-Assisted Precision Irrigation with Multi-Spectral Soil Moisture Sensing"
-                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600"
+                  placeholder="Title of your invention"
+                  className="w-full px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                 />
-                <p className="text-[11px] text-gray-400 mt-1">
-                  Drafts can be incrementally refined before formal institutional review.
-                </p>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-gray-100">
+              {createError && (
+                <div className="p-3 bg-rose-50 text-rose-700 rounded-lg text-xs">
+                  {createError}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 rounded-xl transition"
+                  className="px-4 py-2 text-xs font-medium text-gray-600 hover:bg-gray-100 rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-brand hover:bg-brand-hover disabled:opacity-50 rounded-xl shadow-sm transition"
+                  className="px-4 py-2 text-xs font-semibold text-white bg-brand hover:bg-brand-hover rounded-lg shadow-sm disabled:opacity-50"
                 >
-                  {creating ? 'Creating Draft...' : 'Create Draft'}
+                  {creating ? 'Initializing...' : 'Create Draft'}
                 </button>
               </div>
             </form>

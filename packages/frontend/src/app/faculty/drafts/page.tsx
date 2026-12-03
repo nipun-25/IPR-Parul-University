@@ -1,114 +1,42 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { AlertCircle, PlusCircle, RefreshCw } from 'lucide-react';
+import type { DisclosureListItemDto } from '@ipr/shared';
 import { PortalShell } from '../../../components/layout/PortalShell';
 import { DataTable } from '../../../components/ui/DataTable';
-import { StatusBadge } from '../../../components/ui/StatusBadge';
-import { MOCK_DISCLOSURES, MOCK_USERS, type MockDisclosure } from '../../../data/mock-portal-data';
-import { PlusCircle } from 'lucide-react';
 
-interface DisclosureListItemDto {
-  id: string;
-  trackingNumber: string | null;
-  title: string;
-  status: string;
-  primaryInventorId: string;
-  assignedReviewerId: string | null;
-  reviewStatus: string;
-  legalClearanceStatus: string;
-  createdAt: string;
-  updatedAt: string;
-}
+type State = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; drafts: DisclosureListItemDto[] };
 
+/** Faculty: the unfinished disclosures this user has started, from the portal database. */
 export default function FacultyDraftsPage() {
-  const [isBackendConnected, setIsBackendConnected] = useState<boolean>(false);
-  const [realDisclosures, setRealDisclosures] = useState<DisclosureListItemDto[] | null>(null);
+  const [state, setState] = useState<State>({ kind: 'loading' });
 
-  const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:4000';
-
-  useEffect(() => {
-    async function checkSession() {
-      try {
-        const res = await fetch(`${backendUrl}/api/v1/auth/session`, {
-          credentials: 'include'
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.authenticated && data.user) {
-            setIsBackendConnected(true);
-            const discRes = await fetch('/api/bff/disclosures', {
-              credentials: 'include'
-            });
-            if (discRes.ok) {
-              const discData = await discRes.json();
-              setRealDisclosures(discData.disclosures || []);
-            }
-          }
-        }
-      } catch {
-        // Fallback to preview data
-      }
+  const load = useCallback(async () => {
+    setState({ kind: 'loading' });
+    try {
+      const res = await fetch('/api/bff/disclosures', { credentials: 'include', cache: 'no-store' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.detail || body.message || 'Unable to load your drafts.');
+      const all: DisclosureListItemDto[] = Array.isArray(body.disclosures) ? body.disclosures : [];
+      setState({ kind: 'ready', drafts: all.filter((d) => d.status === 'DRAFT') });
+    } catch (err) {
+      setState({ kind: 'error', message: err instanceof Error ? err.message : 'Network error while loading your drafts.' });
     }
-    checkSession();
-  }, [backendUrl]);
+  }, []);
 
-  const mockDrafts = MOCK_DISCLOSURES.filter((d) => d.status === 'DRAFT');
-
-  const displayDrafts: MockDisclosure[] = realDisclosures !== null
-    ? realDisclosures
-        .filter((d) => d.status === 'DRAFT')
-        .map((d) => ({
-          id: d.id,
-          trackingNumber: d.trackingNumber || 'DRAFT-IN-PROGRESS',
-          title: d.title,
-          status: 'DRAFT',
-          fieldOfInvention: 'Academic Research & Innovation',
-          createdAt: d.createdAt,
-          updatedAt: d.updatedAt,
-          leadInventor: { ...MOCK_USERS[1], name: 'Faculty Lead' },
-          department: 'Department of Renewable Energy, PIT',
-          commercialPotential: '',
-          priorArtDetails: '',
-          clarifications: [],
-          inventors: [],
-          abstract: '',
-          detailedDescription: '',
-          attachments: []
-        }))
-    : mockDrafts;
+  useEffect(() => { void load(); }, [load]);
 
   const columns = [
-    {
-      key: 'trackingNumber',
-      header: 'Tracking No.',
-      className: 'w-36 font-mono text-xs font-semibold text-gray-500'
-    },
-    {
-      key: 'title',
-      header: 'Draft Title',
-      render: (disc: MockDisclosure) => (
-        <div>
-          <span className="font-bold text-gray-900">{disc.title}</span>
-          <p className="text-xs text-gray-400">{disc.fieldOfInvention}</p>
-        </div>
-      )
-    },
-    {
-      key: 'updatedAt',
-      header: 'Last Modified',
-      className: 'w-36 text-xs text-gray-500',
-      render: (disc: MockDisclosure) => new Date(disc.updatedAt).toLocaleDateString()
-    },
+    { key: 'title', header: 'Draft Title', render: (d: DisclosureListItemDto) => <span className="font-bold text-gray-900">{d.title}</span> },
+    { key: 'updatedAt', header: 'Last Modified', className: 'w-36 text-xs text-gray-500', render: (d: DisclosureListItemDto) => new Date(d.updatedAt).toLocaleDateString() },
     {
       key: 'actions',
       header: 'Action',
       className: 'w-24 text-right',
-      render: (disc: MockDisclosure) => (
-        <Link
-          href={`/faculty/disclosures/${disc.id}/edit`}
-          className="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition"
-        >
+      render: (d: DisclosureListItemDto) => (
+        <Link href={`/faculty/disclosures/${d.id}/edit`} className="px-3 py-1.5 text-xs font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200 transition">
           Edit Draft
         </Link>
       )
@@ -121,23 +49,26 @@ export default function FacultyDraftsPage() {
       currentPath="/faculty/drafts"
       title="Manage Research Drafts"
       subtitle="Unfinished invention disclosures in preparation before formal institutional review"
-      isBackendConnected={isBackendConnected}
       actions={
-        <Link
-          href="/faculty/create"
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition"
-        >
+        <Link href="/faculty/create" className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition">
           <PlusCircle className="w-4 h-4" />
           <span>New Draft</span>
         </Link>
       }
     >
-      <DataTable
-        columns={columns}
-        data={displayDrafts}
-        rowKey={(d) => d.id}
-        searchPlaceholder="Search draft inventions..."
-      />
+      {state.kind === 'loading' && <p className="text-xs text-gray-500" data-testid="drafts-loading">Loading your drafts...</p>}
+      {state.kind === 'error' && (
+        <div role="alert" data-testid="drafts-error" className="flex items-center gap-3 text-xs text-rose-700">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{state.message}</span>
+          <button type="button" onClick={() => void load()} className="inline-flex items-center gap-1.5 px-3 py-1.5 font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 rounded-lg"><RefreshCw className="w-3.5 h-3.5" />Retry</button>
+        </div>
+      )}
+      {state.kind === 'ready' && (
+        state.drafts.length === 0
+          ? <p className="text-xs text-gray-500" data-testid="drafts-empty">You have no drafts. Use &quot;New Draft&quot; to start one.</p>
+          : <DataTable columns={columns} data={state.drafts} rowKey={(d) => d.id} searchPlaceholder="Search drafts..." />
+      )}
     </PortalShell>
   );
 }
