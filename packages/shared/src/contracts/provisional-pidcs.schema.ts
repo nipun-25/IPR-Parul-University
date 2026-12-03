@@ -12,8 +12,8 @@ export const ALLOWED_ATTACHMENT_MIME_TYPES = [
 ] as const;
 
 export const ProvisionalPIDCSInventorSchema = z.object({
-  id: z.string().uuid(),
-  portalUserId: z.string().uuid().nullable(),
+  id: z.string().guid(),
+  portalUserId: z.string().guid().nullable(),
   externalName: z.string().min(1).max(255).nullable(),
   externalEmail: z.string().email().nullable(),
   externalOrganization: z.string().min(1).max(255).nullable(),
@@ -31,7 +31,7 @@ export const ProvisionalPIDCSInventorSchema = z.object({
 });
 
 export const ProvisionalPIDCSAttachmentSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().guid(),
   fileName: z.string().min(1).max(255),
   mimeType: z.enum(ALLOWED_ATTACHMENT_MIME_TYPES),
   fileSizeBytes: z.number().int().positive().max(26214400), // 25 MB max

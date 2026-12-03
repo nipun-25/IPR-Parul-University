@@ -9,7 +9,7 @@ export const LIBRARY_FILE_TYPES = {
 } as const;
 
 export const SaveLibraryDocumentSchema = z.object({
-  id: z.string().uuid().nullable().optional(),
+  id: z.string().guid().nullable().optional(),
   category: z.enum(['RESOURCE', 'POLICY']),
   title: z.string().trim().min(1, 'A title is required').max(200),
   description: z.string().trim().max(2000).optional().default(''),

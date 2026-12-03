@@ -1,4 +1,4 @@
-import express, { Router, type RequestHandler } from 'express';
+import express, { Router } from 'express';
 import type { Pool } from 'pg';
 import { EmailService } from '../services/email.service.js';
 import { AuthService } from '../services/auth.service.js';

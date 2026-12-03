@@ -23,15 +23,15 @@ export interface PatentApplicationDto {
 }
 
 export const CreatePatentApplicationSchema = z.object({
-  disclosureId: z.string().uuid(),
-  assignedLegalOfficerId: z.string().uuid().optional()
+  disclosureId: z.string().guid(),
+  assignedLegalOfficerId: z.string().guid().optional()
 }).strict();
 
 export type CreatePatentApplicationDto = z.infer<typeof CreatePatentApplicationSchema>;
 
 export const RecordPatentStageTransitionSchema = z.object({
   toStage: z.enum(PATENT_STAGES, {
-    errorMap: () => ({ message: `toStage must be one of: ${PATENT_STAGES.join(', ')}` })
+    error: () => `toStage must be one of: ${PATENT_STAGES.join(', ')}`
   }),
   transitionReason: z.string().trim().min(1, 'A note explaining the stage change is required').max(2000)
 }).strict();
@@ -50,7 +50,7 @@ export const LEGAL_ASSIGNMENT_STATUSES = ['ACTIVE', 'ENDED'] as const;
 export type LegalAssignmentStatus = (typeof LEGAL_ASSIGNMENT_STATUSES)[number];
 
 export const AssignDisclosureLegalSchema = z.object({
-  assignedUserId: z.string().uuid('Target Legal officer ID must be a valid UUID'),
+  assignedUserId: z.string().guid('Target Legal officer ID must be a valid UUID'),
   assignmentType: z.enum(['INTERNAL_LEGAL', 'EXTERNAL_LEGAL']),
   notes: z.string().trim().max(1000, 'Assignment notes cannot exceed 1000 characters').optional()
 }).strict();
@@ -64,7 +64,7 @@ export const AdminLegalTakeoverSchema = z.object({
 export type AdminLegalTakeoverDto = z.infer<typeof AdminLegalTakeoverSchema>;
 
 export const AssignPatentLegalOfficerSchema = z.object({
-  legalOfficerId: z.string().uuid('Legal officer ID must be a valid UUID').nullable()
+  legalOfficerId: z.string().guid('Legal officer ID must be a valid UUID').nullable()
 }).strict();
 
 export type AssignPatentLegalOfficerDto = z.infer<typeof AssignPatentLegalOfficerSchema>;

@@ -17,7 +17,7 @@ export function getDashboardPathForRole(role: string): string | null {
 }
 
 export async function getServerPortalSession(): Promise<BffSession | null> {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const sessionToken = cookieStore.get('ipr_session')?.value;
   if (!sessionToken) {
     return null;
