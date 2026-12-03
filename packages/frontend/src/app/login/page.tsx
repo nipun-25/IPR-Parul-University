@@ -170,13 +170,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-950">
-      {/* Full-bleed campus background with the reference's dark crimson-tinted overlay */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/images/university-gate.png" alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-900/75 to-primary-950/80" />
+    <div className="relative min-h-screen flex items-center justify-center overflow-hidden font-sans">
+      {/* Campus gate background carried over from the legacy portal */}
+      <div className="absolute inset-0 z-0" aria-hidden="true" data-testid="login-background">
+        <div
+          className="w-full h-full bg-cover bg-center bg-no-repeat scale-105"
+          style={{ backgroundImage: "url('/images/08.jpg')" }}
+        />
+        <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]" />
+      </div>
 
-      <div className="relative mx-auto grid min-h-screen max-w-6xl items-center gap-12 px-4 py-8 lg:grid-cols-2">
+      <div className="relative z-10 mx-auto grid min-h-screen w-full max-w-6xl items-center gap-12 px-4 py-8 lg:grid-cols-2">
         <div className="hidden space-y-6 text-white lg:block" data-testid="login-hero">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-bold uppercase tracking-widest backdrop-blur">
             <span className="h-2 w-2 animate-pulse rounded-full bg-primary-400" />
