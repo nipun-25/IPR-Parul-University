@@ -88,6 +88,7 @@ describe('Backend Environment Configuration (Gate A1)', () => {
       DB_SSL: 'true',
       DB_SSL_CA_PATH: 'package.json',
       TRUST_PROXY: 'loopback, 10.0.0.0/8',
+      DB_PASSWORD: 'dedicated_app_production_secret_pw',
       CSRF_SECRET: validProdCsrf,
       SCANNER_DB_PASSWORD: validProdScannerPw,
       STORAGE_ROOT: '/srv/ipr/storage',
@@ -95,6 +96,12 @@ describe('Backend Environment Configuration (Gate A1)', () => {
     };
     const parsed = parseEnv(prodExplicitProxy);
     expect(parsed.TRUST_PROXY).toBe('loopback, 10.0.0.0/8');
+  });
+
+  it('rejects production environment when DB_PASSWORD is not set, but development keeps its fallback', () => {
+    expect(parseEnv(validBaseEnv).DB_PASSWORD).toBeTruthy();
+    expect(() => parseEnv({ ...validBaseEnv, NODE_ENV: 'production' })).toThrow('In production, DB_PASSWORD must be set');
+    expect(() => parseEnv({ ...validBaseEnv, NODE_ENV: 'production', DB_PASSWORD: '  ' })).toThrow('In production, DB_PASSWORD must be set');
   });
 
   it('rejects production environment when CSRF_SECRET is missing', () => {
@@ -158,6 +165,7 @@ describe('Backend Environment Configuration (Gate A1)', () => {
       NODE_ENV: 'production',
       DB_SSL: 'true',
       DB_SSL_CA_PATH: 'package.json',
+      DB_PASSWORD: 'dedicated_app_production_secret_pw',
       CSRF_SECRET: validProdCsrf,
       SCANNER_DB_PASSWORD: validProdScannerPw,
       STORAGE_ROOT: '/srv/ipr/storage',

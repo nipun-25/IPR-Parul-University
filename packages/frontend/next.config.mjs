@@ -1,3 +1,5 @@
+import { securityHeaders } from './security-headers.mjs';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -6,12 +8,10 @@ const nextConfig = {
     return [
       {
         source: '/:path*',
-        headers: [
-          {
-            key: 'Referrer-Policy',
-            value: 'no-referrer'
-          }
-        ]
+        headers: securityHeaders({
+          production: process.env.NODE_ENV === 'production',
+          backendUrl: process.env.NEXT_PUBLIC_BACKEND_URL
+        })
       }
     ];
   }
