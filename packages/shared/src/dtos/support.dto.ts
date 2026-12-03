@@ -15,7 +15,7 @@ export const ReplySupportMessageSchema = z.object({
 }).strict();
 
 export const SaveAnnouncementSchema = z.object({
-  id: z.string().uuid().nullable().optional(),
+  id: z.string().guid().nullable().optional(),
   title: z.string().trim().min(1, 'A title is required').max(200),
   body: z.string().trim().min(1, 'A message is required').max(5000),
   audience: z.array(z.enum(ANNOUNCEMENT_AUDIENCES)).default([]),
@@ -25,7 +25,7 @@ export const SaveAnnouncementSchema = z.object({
 export type SaveAnnouncementDto = z.infer<typeof SaveAnnouncementSchema>;
 
 export const SaveFaqItemSchema = z.object({
-  id: z.string().uuid().nullable().optional(),
+  id: z.string().guid().nullable().optional(),
   category: z.string().trim().min(1, 'A category is required').max(120),
   question: z.string().trim().min(1, 'A question is required').max(500),
   answer: z.string().trim().min(1, 'An answer is required').max(5000),

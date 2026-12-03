@@ -9,7 +9,7 @@ export type SelfRegistrationRole = (typeof SELF_REGISTRATION_ROLES)[number];
 
 export const RegisterStudentSchema = z.object({
   email: z
-    .string({ required_error: 'Email is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Email is required' : undefined) })
     .trim()
     .toLowerCase()
     .email('Invalid email address')
@@ -18,13 +18,13 @@ export const RegisterStudentSchema = z.object({
       { message: 'Registration is restricted strictly to @paruluniversity.ac.in institutional emails' }
     ),
   fullName: z
-    .string({ required_error: 'Full name is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Full name is required' : undefined) })
     .trim()
     .min(2, 'Full name must be at least 2 characters long')
     .max(100, 'Full name cannot exceed 100 characters')
     .refine((val) => val.length > 0, { message: 'Full name cannot be empty' }),
   password: z
-    .string({ required_error: 'Password is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Password is required' : undefined) })
     .min(8, 'Password must be at least 8 characters long')
     .max(128, 'Password cannot exceed 128 characters')
     .refine(
@@ -32,7 +32,7 @@ export const RegisterStudentSchema = z.object({
       { message: 'Password must contain at least one uppercase letter, one lowercase letter, and one number or symbol' }
     ),
   role: z.enum(SELF_REGISTRATION_ROLES, {
-    errorMap: () => ({ message: 'Account type must be either Student or Faculty' })
+    error: () => 'Account type must be either Student or Faculty'
   }).default('Student')
 }).strict();
 
@@ -47,7 +47,7 @@ export interface RegisterStudentResponseDto {
 
 export const VerifyEmailSchema = z.object({
   token: z
-    .string({ required_error: 'Verification token is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Verification token is required' : undefined) })
     .trim()
     .regex(/^[a-f0-9]{64}$/i, 'Verification token must be a 64-character hexadecimal string')
 }).strict();
@@ -62,12 +62,12 @@ export interface VerifyEmailResponseDto {
 
 export const LoginSchema = z.object({
   email: z
-    .string({ required_error: 'Email is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Email is required' : undefined) })
     .trim()
     .toLowerCase()
     .email('Invalid email address'),
   password: z
-    .string({ required_error: 'Password is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Password is required' : undefined) })
     .min(1, 'Password is required')
     .max(128, 'Password cannot exceed 128 characters')
 }).strict();
@@ -105,7 +105,7 @@ export interface LogoutResponseDto {
 
 export const ResendVerificationEmailSchema = z.object({
   email: z
-    .string({ required_error: 'Email is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Email is required' : undefined) })
     .trim()
     .toLowerCase()
     .email('Invalid email address')
@@ -149,13 +149,13 @@ export interface RegisterUserDto {
 
 export const AdminProvisionUserSchema = z.object({
   email: z
-    .string({ required_error: 'Email is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Email is required' : undefined) })
     .trim()
     .toLowerCase()
     .email('Invalid email address')
     .max(255, 'Email cannot exceed 255 characters'),
   fullName: z
-    .string({ required_error: 'Full name is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Full name is required' : undefined) })
     .trim()
     .min(2, 'Full name must be at least 2 characters')
     .max(255, 'Full name cannot exceed 255 characters'),
@@ -254,11 +254,11 @@ export interface AdminProvisionUserResponseDto {
 
 export const ChangePasswordSchema = z.object({
   currentPassword: z
-    .string({ required_error: 'Current password is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Current password is required' : undefined) })
     .min(1, 'Current password is required')
     .max(128, 'Password cannot exceed 128 characters'),
   newPassword: z
-    .string({ required_error: 'New password is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'New password is required' : undefined) })
     .min(8, 'Password must be between 8 and 128 characters')
     .max(128, 'Password must be between 8 and 128 characters')
     .regex(

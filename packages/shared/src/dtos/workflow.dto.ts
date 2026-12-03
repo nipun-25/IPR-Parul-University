@@ -30,7 +30,7 @@ export type ChatAttachmentRegistrationDto = z.infer<typeof ChatAttachmentRegistr
 
 export const PostChatMessageSchema = z.object({
   body: z.string().trim().max(2000).default(''),
-  attachmentIds: z.array(z.string().uuid()).max(5).default([])
+  attachmentIds: z.array(z.string().guid()).max(5).default([])
 }).strict().refine((v) => v.body.length > 0 || v.attachmentIds.length > 0, {
   message: 'A message needs text or a file.',
   path: ['body']
@@ -85,8 +85,8 @@ export interface ChatThreadDto {
 export const AWAITING_ASSIGNMENT = 'AWAITING_ASSIGNMENT' as const;
 
 export const BulkAssignLegalSchema = z.object({
-  disclosureIds: z.array(z.string().uuid()).min(1, 'Choose at least one disclosure').max(100, 'At most 100 disclosures can be assigned at once'),
-  assignedUserId: z.string().uuid('Target Legal officer ID must be a valid UUID'),
+  disclosureIds: z.array(z.string().guid()).min(1, 'Choose at least one disclosure').max(100, 'At most 100 disclosures can be assigned at once'),
+  assignedUserId: z.string().guid('Target Legal officer ID must be a valid UUID'),
   assignmentType: z.enum(['INTERNAL_LEGAL', 'EXTERNAL_LEGAL']),
   notes: z.string().trim().max(1000, 'Assignment notes cannot exceed 1000 characters').optional()
 }).strict();
@@ -96,7 +96,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a date like 2026-12
 
 export const CaseOverviewQuerySchema = z.object({
   stage: z.string().trim().max(64).optional(),
-  handlerId: z.string().uuid().optional(),
+  handlerId: z.string().guid().optional(),
   q: z.string().trim().max(200).optional(),
   /** Submitted on or after this day. */
   from: isoDate.optional(),

@@ -31,7 +31,7 @@ export const UpdateDraftDisclosureSchema = z
       .transform((val) => val.trim())
       .refine((val) => val.length > 0, { message: 'Title cannot be empty' })
       .optional(),
-    pidcsData: z.record(z.unknown()).optional()
+    pidcsData: z.record(z.string(), z.unknown()).optional()
   })
   .strict()
   .refine((data) => data.title !== undefined || data.pidcsData !== undefined, {
@@ -73,10 +73,10 @@ export interface ViewDisclosureResponseDto {
 
 export const CreateDraftDisclosureSchema = z.object({
   title: z
-    .string({ required_error: 'Title is required' })
+    .string({ error: (iss) => (iss.input === undefined ? 'Title is required' : undefined) })
     .transform((val) => val.trim())
     .refine((val) => val.length > 0, { message: 'Title cannot be empty' }),
-  pidcsData: z.record(z.unknown()).optional().default({})
+  pidcsData: z.record(z.string(), z.unknown()).optional().default({})
 }).superRefine((data, ctx) => {
   if (data.pidcsData && Object.keys(data.pidcsData).length > 0) {
     const partialResult = BasePIDCSObjectSchema.partial().safeParse(data.pidcsData);
@@ -149,7 +149,7 @@ export interface SubmitDisclosureResponseDto {
 }
 
 export const AbandonAttachmentSchema = z.object({
-  attachmentId: z.string().uuid()
+  attachmentId: z.string().guid()
 }).strict();
 
 export type AbandonAttachmentDto = z.infer<typeof AbandonAttachmentSchema>;
@@ -160,7 +160,7 @@ export interface SubmissionResultDto {
 }
 
 export const CreateAttachmentSchema = z.object({
-  disclosureId: z.string().uuid(),
+  disclosureId: z.string().guid(),
   fileName: z.string().min(1).max(255),
   fileSizeBytes: z.number().int().positive(),
   mimeType: z.string().min(1).max(128),
@@ -172,7 +172,7 @@ export const CreateAttachmentSchema = z.object({
 export type CreateAttachmentDto = z.infer<typeof CreateAttachmentSchema>;
 
 export const AssignReviewerSchema = z.object({
-  reviewerId: z.string().uuid()
+  reviewerId: z.string().guid()
 }).strict();
 
 export type AssignReviewerDto = z.infer<typeof AssignReviewerSchema>;

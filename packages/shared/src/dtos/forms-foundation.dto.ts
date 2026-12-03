@@ -16,7 +16,7 @@ export interface InstituteDto {
 const optionalText = (max: number) => z.string().trim().max(max).optional().default('');
 
 export const SaveInstituteSchema = z.object({
-  id: z.string().uuid().nullable().optional(),
+  id: z.string().guid().nullable().optional(),
   name: z.string().trim().min(1, 'The institute name is required').max(255),
   addressLine: optionalText(500),
   city: optionalText(120),
