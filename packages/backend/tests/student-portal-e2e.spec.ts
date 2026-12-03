@@ -45,8 +45,6 @@ describe('Stage 2G.3 — Complete Student Portal End-to-End Workflow & Business 
   };
 
   const studentActorId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
-  const internalCoInventorId = 'b1111111-2222-3333-4444-555555555555';
-  const reviewerActorId = 'r1111111-2222-3333-4444-555555555555';
   const _adminActorId = 'ad111111-2222-3333-4444-555555555555';
   const disclosureId = 'd1111111-2222-3333-4444-555555555555';
   const attachmentId = 'a1111111-2222-3333-4444-555555555555';

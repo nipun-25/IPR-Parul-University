@@ -10,4 +10,4 @@ coverage/
 
 # Uploaded files (durable private storage) must never be committed
 packages/backend/storage/
-storage/
+/storage/

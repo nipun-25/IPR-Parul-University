@@ -45,10 +45,8 @@ describe('Stage 2G.7 — Student Portal E2E Defect Remediation Tests', () => {
   };
 
   const primaryInventorId = 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
-  const coInventorId = 'c2222222-3333-4444-5555-666666666666';
   const unauthorizedActorId = 'e9999999-8888-7777-6666-555555555555';
   const disclosureId = 'd1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d';
-  const consentId = 'e1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d';
   const attachmentId = 'f1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d';
   const scanTokenId = 't1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d';
 
