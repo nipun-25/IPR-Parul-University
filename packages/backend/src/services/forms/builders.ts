@@ -1,7 +1,7 @@
 import { AlignmentType, Packer, type FileChild } from 'docx';
 import {
   addressee, agentSignBlock, blank, box, cell, dateLine, formHeader, labelRows, longDate, makeDocument, mixed,
-  PAGE_WIDTH, para, row, shortDate, table, tick
+  PAGE_WIDTH, para, row, shortDate, signatureParagraph, table, tick
 } from './docx-kit.js';
 import {
   applicantParty, checkForm, FORM_NUMBERS, inventorParties, inventorName, type CaseFormData, type FormNumber, type FormReadiness, type Party
@@ -126,7 +126,10 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
   out.push(table(
     data.inventors.map((_, i) => row([
       cell(`Date ${dated}`, { width: sw[0] }),
-      cell('Signature(s) of Inventor(s)\n\n', { width: sw[1] }),
+      cell('', { width: sw[1], children: [
+        para('Signature(s) of Inventor(s)', { after: 20 }),
+        signatureParagraph(data.inventors[i].signatureImage, 150, 55, AlignmentType.LEFT) ?? para(' ', { before: 300, after: 20 })
+      ] }),
       cell(`Name: ${inventorName(data.inventors[i]).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}`, { width: sw[2] })
     ])),
     sw

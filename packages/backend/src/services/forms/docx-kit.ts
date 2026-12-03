@@ -139,6 +139,20 @@ export function imageInfo(buf: Buffer): ImageKind | null {
   return null;
 }
 
+/** A signature image scaled to fit, as a paragraph; null when the bytes are not a PNG/JPEG we can measure. */
+export function signatureParagraph(sig: { dataBase64: string } | null | undefined, maxWidth: number, maxHeight: number, align: (typeof AlignmentType)[keyof typeof AlignmentType]): Paragraph | null {
+  if (!sig) return null;
+  const buf = Buffer.from(sig.dataBase64, 'base64');
+  const info = imageInfo(buf);
+  if (!info || info.width <= 0 || info.height <= 0) return null;
+  const scale = Math.min(maxWidth / info.width, maxHeight / info.height, 1);
+  return new Paragraph({
+    alignment: align,
+    spacing: { before: 60, after: 40 },
+    children: [new ImageRun({ type: info.type, data: buf, transformation: { width: Math.round(info.width * scale), height: Math.round(info.height * scale) } })]
+  });
+}
+
 /** The agent's block at the foot of a form: signature image, then name and IN/PA number. */
 export function agentSignBlock(data: CaseFormData, caption = 'Name and Sign of the Applicant’s Agent'): Paragraph[] {
   const out: Paragraph[] = [];

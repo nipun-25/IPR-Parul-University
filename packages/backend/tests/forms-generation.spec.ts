@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import crypto from 'node:crypto';
 import JSZip from 'jszip';
 import request from 'supertest';
 import type { Pool } from 'pg';
@@ -43,6 +44,12 @@ async function textOf(buf: Buffer): Promise<{ text: string; zip: JSZip }> {
   return { text, zip };
 }
 
+/** How many pictures the document places (identical image files are stored once, so count the placements). */
+async function drawings(zip: JSZip): Promise<number> {
+  const xml = await zip.file('word/document.xml')!.async('string');
+  return (xml.match(/<w:drawing>/g) ?? []).length;
+}
+
 const NOW = new Date('2026-12-02T08:00:00Z');
 
 describe('Form generation (Phase 8b)', () => {
@@ -84,6 +91,18 @@ describe('Form generation (Phase 8b)', () => {
       const { zip } = await textOf(await buildFormDocx(n, full(), NOW));
       const media = Object.keys(zip.files).filter((f) => f.startsWith('word/media/'));
       expect(media.length).toBe(1);
+    });
+
+    it('Form 1 also prints each inventor signature in section 12(i), and no other form does', async () => {
+      const d = full();
+      d.inventors.forEach((inv) => { inv.signatureAttachmentId = 'c1111111-1111-4111-8111-111111111111'; inv.signatureImage = { mimeType: 'image/png', dataBase64: PNG_B64 }; });
+      const media = async (n: 1 | 3 | 5 | 9 | 18) => drawings((await textOf(await buildFormDocx(n, d, NOW))).zip);
+      expect(await media(1)).toBe(3); // the agent plus two inventors
+      for (const n of [3, 5, 9, 18] as const) expect(await media(n), `form ${n}`).toBe(1);
+    });
+
+    it('Form 1 leaves the inventor signing space empty when no signature image is available', async () => {
+      expect(await drawings((await textOf(await buildFormDocx(1, full(), NOW))).zip)).toBe(1);
     });
 
     it.each(FORM_NUMBERS)('Form %i has no image and leaves the signing space when there is no signature', async (n) => {
@@ -180,6 +199,16 @@ describe('Form generation (Phase 8b)', () => {
       for (const n of FORM_NUMBERS) expect(checkForm(n, full()).missing, `form ${n}`).toEqual([]);
     });
 
+    it('tells Legal which inventors still sign Form 1 by hand', () => {
+      const d = full();
+      d.inventors[0].signatureAttachmentId = 'c1111111-1111-4111-8111-111111111111';
+      const manual = checkForm(1, d).manual.join(' | ');
+      expect(manual).toContain('Inventor 2');
+      expect(manual).not.toContain('Inventor 1 ');
+      d.inventors[1].signatureAttachmentId = 'c2222222-2222-4222-8222-222222222222';
+      expect(checkForm(1, d).manual.join(' ')).not.toContain('signs by hand');
+    });
+
     it('always lists the things only Legal can decide', () => {
       expect(checkForm(1, full()).manual.join(' ')).toContain('declarations');
       expect(checkForm(3, full()).manual.join(' ')).toContain('foreign applications');
@@ -272,6 +301,51 @@ describe('Forms API', () => {
     expect(res.headers['cache-control']).toBe('no-store');
     expect(Buffer.from(res.body).subarray(0, 2).toString()).toBe('PK');
     expect(mockPool.query.mock.calls[0][1][2]).toEqual(['Form 9']);
+  });
+
+  describe('inventor signatures in Form 1', () => {
+    const sigId = 'c1111111-1111-4111-8111-111111111111';
+    const sha = (b: Buffer) => crypto.createHash('sha256').update(b).digest('hex');
+    const png = Buffer.from(PNG_B64, 'base64');
+    const download = (storage: InMemoryQuarantineStorage, hash: string) => {
+      const application = createApp(testEnv(), { dbPool: mockPool as unknown as Pool, nonceStore: new InMemoryNonceStore(3600), quarantineStorage: storage });
+      const d = full();
+      d.inventors[0].signatureAttachmentId = sigId;
+      d.inventors[0].signatureSha256 = hash;
+      mockPool.query.mockResolvedValueOnce({ rows: [{ result: d }] });
+      const path = `/api/v1/patents/${patentId}/forms/1/download`;
+      return request(application).get(path).set(signedHeaders({ path, scope: 'OP_GENERATE_FORMS', actorId: legal, roles: ['Legal'] })).buffer(true).parse((r, cb) => {
+        const chunks: Buffer[] = [];
+        r.on('data', (c: Buffer) => chunks.push(c));
+        r.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
+    };
+    const approved = async () => {
+      const storage = new InMemoryQuarantineStorage();
+      const meta = await storage.putQuarantineObject(sigId, png, 'sig.png', 'image/png');
+      await storage.updateScanStatus(sigId, 'SCAN_CLEAN', meta.sha256Checksum);
+      await storage.promoteObject(sigId, 2, meta.sha256Checksum);
+      return storage;
+    };
+    const mediaCount = async (body: Buffer) => drawings(await JSZip.loadAsync(body));
+
+    it('reads the stored signature and prints it', async () => {
+      const res = await download(await approved(), sha(png));
+      expect(res.status).toBe(200);
+      expect(await mediaCount(Buffer.from(res.body))).toBe(2); // the agent and the inventor
+    });
+
+    it('leaves it out when the stored file does not match the checksum on record', async () => {
+      const res = await download(await approved(), sha(Buffer.from('something else')));
+      expect(res.status).toBe(200);
+      expect(await mediaCount(Buffer.from(res.body))).toBe(1);
+    });
+
+    it('leaves it out when the file is not in storage', async () => {
+      const res = await download(new InMemoryQuarantineStorage(), sha(png));
+      expect(res.status).toBe(200);
+      expect(await mediaCount(Buffer.from(res.body))).toBe(1);
+    });
   });
 
   it('refuses a form number that is not offered, before touching the database', async () => {

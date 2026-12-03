@@ -33,6 +33,11 @@ export interface FormInventorInput {
   pincode: string | null;
   country: string | null;
   nationality: string | null;
+  /** The signature the inventor uploaded: a clean PNG/JPEG of this disclosure (set by the database). */
+  signatureAttachmentId?: string | null;
+  signatureSha256?: string | null;
+  /** The signature bytes, read from private storage by the controller after the checksum matched. */
+  signatureImage?: { mimeType: string; dataBase64: string } | null;
 }
 
 export interface CaseFormData {
@@ -172,6 +177,15 @@ function agentMissing(data: CaseFormData, needs: { number?: boolean; mobile?: bo
   return out;
 }
 
+/** Inventors whose signature image will not be printed in section 12(i), so they sign it by hand. */
+function unsignedInventors(data: CaseFormData): string[] {
+  const out = data.inventors
+    .map((inv, n) => ({ inv, n }))
+    .filter(({ inv }) => !inv.signatureAttachmentId)
+    .map(({ inv, n }) => `Section 12(i): Inventor ${n + 1}${inventorName(inv) ? ` (${inventorName(inv)})` : ''} signs by hand (no PNG or JPG signature uploaded)`);
+  return out.length ? out : [];
+}
+
 function filingMissing(data: CaseFormData): string[] {
   const out: string[] = [];
   if (!t(data.applicationNumber)) out.push('Application number (record it in the case filing details)');
@@ -192,7 +206,7 @@ export function checkForm(form: FormNumber, data: CaseFormData): FormReadiness {
           ...titleMissing,
           ...agentMissing(data, { number: true, mobile: true, email: true, address: true })
         ],
-        ['Section 12(iii): tick the declarations that apply', 'Section 13: page counts, drawings and fee', 'Inventors sign in section 12(i)']
+        ['Section 12(iii): tick the declarations that apply', 'Section 13: page counts, drawings and fee', ...unsignedInventors(data)]
       );
     case 3:
       return base(

@@ -145,7 +145,7 @@ describe('StudentDisclosureForm', () => {
       pidcsData: {
         title: 'Complete draft',
         inventors: [{ id: '55555555-5555-4555-8555-555555555555', portalUserId: USER.id, externalName: null, externalEmail: null, externalOrganization: null, isPrimary: true, inventorType: 'internal', firstName: 'Rahul', lastName: 'Patel', email: USER.email, mobile: '9876543210', institute: 'Test Institute (TI)', address: '1 Test Road', city: 'Vadodara', state: 'Gujarat', pincode: '391760', country: 'Test Country', nationality: 'Test Nationality', signature: clean('11111111-1111-4111-8111-111111111111', 'Inventor Signature') }],
-        modeOfFiling: 'Provisional Patent', sourceOfInvention: 'UG', inventionRelatedTo: 'Product', industrialApplication: 'Farming', publicDisclosure: 'no',
+        modeOfFiling: 'Parul University', sourceOfInvention: 'UG', inventionRelatedTo: 'Product', industrialApplication: 'Farming', publicDisclosure: 'no',
         objective: 'o', problemAddressed: 'p', researchGap: 'g', collaboratingInstitute: 'no', novelty: 'n', keywords: 'k', trlLevel: 'TRL 3', background: 'b', results: 'r', royaltyUsed: 'no',
         documents: [clean('44444444-4444-4444-8444-444444444444', 'Graph')]
       }
@@ -181,7 +181,7 @@ describe('StudentDisclosureForm', () => {
       pidcsData: {
         title: 'Complete draft',
         inventors: [{ id: '55555555-5555-4555-8555-555555555555', portalUserId: USER.id, externalName: null, externalEmail: null, externalOrganization: null, isPrimary: true, inventorType: 'internal', firstName: 'Rahul', lastName: 'Patel', email: USER.email, mobile: '9876543210', institute: 'Test Institute (TI)', address: '1 Test Road', city: 'Vadodara', state: 'Gujarat', pincode: '391760', country: 'Test Country', nationality: 'Test Nationality', signature: clean('11111111-1111-4111-8111-111111111111', 'Inventor Signature') }],
-        modeOfFiling: 'Provisional Patent', sourceOfInvention: 'UG', inventionRelatedTo: 'Product', industrialApplication: 'Farming', publicDisclosure: 'no',
+        modeOfFiling: 'Parul University', sourceOfInvention: 'UG', inventionRelatedTo: 'Product', industrialApplication: 'Farming', publicDisclosure: 'no',
         objective: 'o', problemAddressed: 'p', researchGap: 'g', novelty: 'n', keywords: 'k', trlLevel: 'TRL 3', background: 'b', results: 'r', royaltyUsed: 'no',
         documents: [clean('44444444-4444-4444-8444-444444444444', 'Graph')]
       }
@@ -198,7 +198,7 @@ describe('StudentDisclosureForm', () => {
     };
     const field = (label: string) => Array.from(container.querySelectorAll('label')).find((l) => l.textContent?.startsWith(label))?.parentElement as HTMLElement;
 
-    await act(async () => { root = createRoot(container); root.render(<StudentDisclosureForm disclosureId={DRAFT_ID} />); });
+    await act(async () => { root = createRoot(container); root.render(<StudentDisclosureForm disclosureId={DRAFT_ID} portalRole="Faculty" />); });
     await act(flush);
 
     // Step 1: MIS ID and department for the (internal) primary inventor.

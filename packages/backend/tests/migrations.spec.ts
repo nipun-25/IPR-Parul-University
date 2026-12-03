@@ -35,7 +35,8 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '027_support.sql',
     '028_library.sql',
     '029_stage_reminders.sql',
-    '030_withdraw_delete_disclosure.sql'
+    '030_withdraw_delete_disclosure.sql',
+    '031_form_inventor_signatures.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {
@@ -854,6 +855,19 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     expect(content).toMatch(/REVOKE ALL ON FUNCTION public\.queue_stage_reminders_v1\(\) FROM PUBLIC;/);
     expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.queue_stage_reminders_v1\(\) TO ipr_worker;/);
     expect(content).not.toMatch(/GRANT EXECUTE ON FUNCTION public\.queue_stage_reminders_v1\(\) TO ipr_app/);
+  });
+
+  it('031_form_inventor_signatures.sql: form data keeps its scope and case check, and a signature is only offered when it is a clean PNG or JPEG of this disclosure', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '031_form_inventor_signatures.sql'), 'utf-8');
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_GENERATE_FORMS')");
+    expect(content).toContain("verify_actor_any_role_context(v_actor_id, ARRAY['Legal', 'Administrator'])");
+    expect(content).toContain('a.disclosure_id = v_app.disclosure_id');
+    expect(content).toContain("a.scan_status = 'CLEAN'");
+    expect(content).toContain("a.mime_type IN ('image/png', 'image/jpeg')");
+    expect(content).toContain("'signatureAttachmentId', sig.id");
+    expect(content).toContain("'FORMS_GENERATED'");
+    expect(content).toMatch(/REVOKE ALL ON FUNCTION public\.get_case_form_data_v1\(JSONB, UUID, TEXT\[\]\) FROM PUBLIC;/);
+    expect(content).toMatch(/GRANT EXECUTE ON FUNCTION public\.get_case_form_data_v1\(JSONB, UUID, TEXT\[\]\) TO ipr_app;/);
   });
 
   it('030_withdraw_delete_disclosure.sql: both gateways check the primary inventor, only unsubmitted drafts are deleted, withdrawal ends at ABANDONED and stops before acceptance', () => {

@@ -182,6 +182,7 @@ export function PortalShell({
       { name: 'Users', href: '/admin/users', icon: Users, section: 'Management' },
       { name: 'Legal Officers', href: '/admin/legal', icon: Scale, section: 'Management' },
       { name: 'Institutes', href: '/admin/institutes', icon: Building, section: 'Management' },
+      { name: 'Patent Agent', href: '/admin/agent-profile', icon: User, section: 'Management' },
       { name: 'Resources & Policies', href: '/admin/library', icon: Library, section: 'Management' },
       { name: 'Disclosures', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
       { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations' },

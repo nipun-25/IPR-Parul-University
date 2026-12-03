@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import { Request, Response, NextFunction } from 'express';
 import type { Pool } from 'pg';
+import type { IQuarantineStorageAdapter } from '@ipr/shared';
 import { AppError } from '../middleware/error-handler.middleware.js';
 import { mapGatewayError } from '../utils/gateway-errors.util.js';
 import { buildFormDocx, formFileName, readinessForAll } from '../services/forms/builders.js';
@@ -32,6 +34,23 @@ async function loadFormData(pool: Pool, req: Request, patentId: string, forms: s
   return data;
 }
 
+/**
+ * Reads each inventor's uploaded signature from private storage for Form 1. The database only names a clean PNG/JPEG of
+ * this disclosure; a file that is missing from storage or whose checksum differs is left out (the inventor signs by hand).
+ */
+async function attachInventorSignatures(data: CaseFormData, storage?: IQuarantineStorageAdapter): Promise<void> {
+  if (!storage) return;
+  for (const inv of data.inventors) {
+    inv.signatureImage = null;
+    if (!inv.signatureAttachmentId || !inv.signatureSha256) continue;
+    const stored = await storage.getApprovedObject(inv.signatureAttachmentId).catch(() => null);
+    if (!stored) continue;
+    if (crypto.createHash('sha256').update(stored.content).digest('hex') !== inv.signatureSha256.toLowerCase()) continue;
+    const mime = stored.content.subarray(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47])) ? 'image/png' : 'image/jpeg';
+    inv.signatureImage = { mimeType: mime, dataBase64: stored.content.toString('base64') };
+  }
+}
+
 /** GET /api/v1/patents/:id/forms : what each form still lacks, so Legal can fix it before downloading. */
 export function listCaseFormsHandler(dbPool?: Pool) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -55,7 +74,7 @@ export function listCaseFormsHandler(dbPool?: Pool) {
 }
 
 /** GET /api/v1/patents/:id/forms/:form/download : the generated Word file. */
-export function downloadCaseFormHandler(dbPool?: Pool) {
+export function downloadCaseFormHandler(dbPool?: Pool, storage?: IQuarantineStorageAdapter) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const { pool, patentId } = context(dbPool, req);
@@ -64,6 +83,7 @@ export function downloadCaseFormHandler(dbPool?: Pool) {
         throw new AppError({ statusCode: 404, code: 'RESOURCE_NOT_FOUND', title: 'Resource Not Found', detail: `Form ${req.params.form} is not available. Available forms: ${FORM_NUMBERS.join(', ')}.` });
       }
       const data = await loadFormData(pool, req, patentId, [`Form ${n}`]);
+      if (n === 1) await attachInventorSignatures(data, storage);
       const file = await buildFormDocx(n, data);
       res.status(200);
       res.setHeader('Content-Type', DOCX_MIME);

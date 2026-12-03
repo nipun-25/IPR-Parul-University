@@ -15,6 +15,9 @@ export type YesNo = 'yes' | 'no' | '';
 export type InventorType = 'internal' | 'external';
 export type PortalFormRole = 'Student' | 'Faculty';
 
+/** The only ways a disclosure can be filed, on both the Student and the Faculty form. */
+export const MODE_OF_FILING_OPTIONS = ['Parul University', 'SSIP', 'Personal'] as const;
+
 /** A file that has actually been registered and uploaded through the attachment pipeline. */
 export interface UploadedFile {
   attachmentId: string;
@@ -256,8 +259,8 @@ function toInventorRecord(inv: InventorForm, index: number, role: PortalFormRole
     // Older readers (the submitted-disclosure view) show one combined line.
     cityState: [inv.city.trim(), inv.state.trim()].filter(Boolean).join(', '),
     activeMou: type === 'external' ? inv.activeMou : '',
-    // MIS ID and department apply to Parul inventors only.
-    misId: type === 'internal' ? inv.misId.trim() : '',
+    // MIS ID is for faculty inventors only (students have an enrollment number instead; external inventors have neither).
+    misId: role === 'Faculty' && type === 'internal' ? inv.misId.trim() : '',
     department: type === 'internal' ? inv.department.trim() : '',
     signature: inv.signature
   };
@@ -454,7 +457,8 @@ export function hydrateForm(saved: Record<string, unknown>, title: string): Hydr
     ...base,
     inventors: inventors.length > 0 ? inventors : base.inventors,
     title: title || str(saved.title),
-    modeOfFiling: str(saved.modeOfFiling),
+    // A value from the old option list is dropped, so the filer picks one of the current three.
+    modeOfFiling: (MODE_OF_FILING_OPTIONS as readonly string[]).includes(str(saved.modeOfFiling)) ? str(saved.modeOfFiling) : '',
     sourceOfInvention: str(saved.sourceOfInvention),
     fundingAgency: str(saved.fundingAgency),
     inventionRelatedTo: str(saved.inventionRelatedTo) || str(saved.fieldOfInvention),
@@ -550,7 +554,7 @@ export function validateStep(form: FormState, step: number, pending: PendingFile
   if (step === 2) {
     if (!form.title.trim()) e.title = 'Title is required';
     else if (form.title.trim().length > 512) e.title = 'Title must be 512 characters or fewer';
-    if (!form.modeOfFiling) e.modeOfFiling = 'Mode of filing is required';
+    if (!(MODE_OF_FILING_OPTIONS as readonly string[]).includes(form.modeOfFiling)) e.modeOfFiling = 'Mode of filing is required';
     if (!form.sourceOfInvention) e.sourceOfInvention = 'Source is required';
     if (!form.inventionRelatedTo) e.inventionRelatedTo = 'Select Product, Process or Both';
     if (!form.industrialApplication.trim()) e.industrialApplication = 'Industrial application is required';
@@ -646,14 +650,26 @@ export async function uploadAttachment(file: File, disclosureId: string, categor
   if (!reg.ok || !UUID_RE.test(str(regData.attachmentId))) throw new Error(errorText(regData, `Could not register "${file.name}".`));
   const attachmentId = str(regData.attachmentId);
 
-  const up = await fetch(`/api/bff/attachments/${attachmentId}/upload`, {
-    method: 'POST',
-    headers: headers(mimeType),
-    credentials: 'include',
-    body: bytes
-  });
+  // A registered file whose bytes were not accepted (scanner down, infected, too large) would stay "pending scan"
+  // on the draft, invisible in the form, and block submission. Release it so the filer can simply try again.
+  const releaseRegistration = () => abandonAttachment(attachmentId, csrf).catch(() => undefined);
+  let up: Response;
+  try {
+    up = await fetch(`/api/bff/attachments/${attachmentId}/upload`, {
+      method: 'POST',
+      headers: headers(mimeType),
+      credentials: 'include',
+      body: bytes
+    });
+  } catch (err) {
+    await releaseRegistration();
+    throw err;
+  }
   const upData = (await up.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!up.ok) throw new Error(errorText(upData, `Could not upload "${file.name}".`));
+  if (!up.ok) {
+    await releaseRegistration();
+    throw new Error(errorText(upData, `Could not upload "${file.name}".`));
+  }
 
   return {
     attachmentId,

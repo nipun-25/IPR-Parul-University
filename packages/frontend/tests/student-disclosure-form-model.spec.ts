@@ -14,6 +14,7 @@ import {
   validateForDraft,
   validateForSubmit,
   validateStep,
+  MODE_OF_FILING_OPTIONS,
   PayloadError,
   type FormState,
   type UploadedFile
@@ -52,7 +53,7 @@ function completeForm(): FormState {
     ...f,
     inventors: [primary, internalCo, external],
     title: 'Smart Irrigation Controller',
-    modeOfFiling: 'Provisional Patent',
+    modeOfFiling: 'Parul University',
     sourceOfInvention: 'UG',
     inventionRelatedTo: 'Product',
     industrialApplication: 'Agriculture',
@@ -347,6 +348,27 @@ describe('extra form fields (feature 3)', () => {
     expect(back.inventors[0]).toMatchObject({ misId: 'MIS-1234', department: 'Computer Science' });
   });
 
+  it('keeps the MIS ID for faculty only, and the enrollment number for students only', () => {
+    const f = completeForm();
+    f.inventors[0].misId = 'MIS-1234';
+    f.inventors[0].enrollmentNumber = 'EN-77';
+    const student = buildDraftPayload(f, 'Student').pidcsData as { inventors: Array<Record<string, unknown>> };
+    expect(student.inventors[0]).toMatchObject({ misId: '', enrollmentNumber: 'EN-77' });
+    const faculty = buildDraftPayload(f, 'Faculty').pidcsData as { inventors: Array<Record<string, unknown>> };
+    expect(faculty.inventors[0]).toMatchObject({ misId: 'MIS-1234', enrollmentNumber: '' });
+  });
+
+  it('accepts only the three modes of filing', () => {
+    expect(MODE_OF_FILING_OPTIONS).toEqual(['Parul University', 'SSIP', 'Personal']);
+    const f = completeForm();
+    f.modeOfFiling = 'Complete Patent';
+    expect(validateStep(f, 2).modeOfFiling).toBeTruthy();
+    f.modeOfFiling = 'SSIP';
+    expect(validateStep(f, 2).modeOfFiling).toBeUndefined();
+    expect(hydrateForm({ title: 'x', modeOfFiling: 'Copyright' }, 'x').form.modeOfFiling).toBe('');
+    expect(hydrateForm({ title: 'x', modeOfFiling: 'Personal' }, 'x').form.modeOfFiling).toBe('Personal');
+  });
+
   it('drops the institute name and proof when the answer is No (the proof key is cleared for the merge patch)', () => {
     const f = completeForm();
     f.collaboratingInstitute = 'no';
@@ -397,6 +419,32 @@ describe('uploadAttachment', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ detail: 'Only primary inventor may upload attachments' }), { status: 403 })));
     const file = new File(['x'], 'a.pdf');
     await expect(uploadAttachment(file, '99999999-9999-4999-8999-999999999999', 'Graph', '')).rejects.toThrow('Only primary inventor');
+  });
+
+  it('releases the registration when the upload is refused, so no invisible pending file blocks submission', async () => {
+    const id = '88888888-8888-4888-8888-888888888888';
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      calls.push(url);
+      if (url === '/api/bff/attachments') return new Response(JSON.stringify({ attachmentId: id }), { status: 201 });
+      if (url === `/api/bff/attachments/${id}/upload`) return new Response(JSON.stringify({ detail: 'The antivirus scanner is not available right now, so the file was not accepted. Please try again shortly.' }), { status: 503 });
+      return new Response('{}', { status: 200 });
+    }));
+    await expect(uploadAttachment(new File(['x'], 'a.pdf'), '99999999-9999-4999-8999-999999999999', 'Graph', 'csrf')).rejects.toThrow('antivirus scanner');
+    expect(calls).toContain(`/api/bff/attachments/${id}/abandon`);
+  });
+
+  it('releases the registration when the upload request itself fails', async () => {
+    const id = '88888888-8888-4888-8888-888888888888';
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      calls.push(url);
+      if (url === '/api/bff/attachments') return new Response(JSON.stringify({ attachmentId: id }), { status: 201 });
+      if (url === `/api/bff/attachments/${id}/upload`) throw new TypeError('network down');
+      return new Response('{}', { status: 200 });
+    }));
+    await expect(uploadAttachment(new File(['x'], 'a.pdf'), '99999999-9999-4999-8999-999999999999', 'Graph', 'csrf')).rejects.toThrow('network down');
+    expect(calls).toContain(`/api/bff/attachments/${id}/abandon`);
   });
 
   it('applyUpload places signatures on the right inventor', () => {

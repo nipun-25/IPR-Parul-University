@@ -386,7 +386,7 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.delete('/agent-profile/signature', removeAgentSignatureHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/filing-details', setFilingDetailsHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id/forms', listCaseFormsHandler(options?.dbPool));
-  protectedApiRouter.get('/patents/:id/forms/:form/download', downloadCaseFormHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/forms/:form/download', downloadCaseFormHandler(options?.dbPool, quarantineStorage));
 
   // Submitter tracking (migration 018): own disclosures and current patent stage
   protectedApiRouter.get('/tracking/mine', listMyPatentTrackingHandler(options?.dbPool));

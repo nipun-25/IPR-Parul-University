@@ -28,7 +28,7 @@ const LEGAL_USERS = [
 ];
 const PIDCS = {
   title: 'Smart Irrigation Controller',
-  modeOfFiling: 'Provisional Patent', sourceOfInvention: 'UG', inventionRelatedTo: 'Product', industrialApplication: 'Agriculture',
+  modeOfFiling: 'Parul University', sourceOfInvention: 'UG', inventionRelatedTo: 'Product', industrialApplication: 'Agriculture',
   publicDisclosure: 'no', objective: 'Save water', novelty: 'Adaptive soil model', keywords: 'irrigation', trlLevel: 'TRL 4',
   background: 'Farms waste water', results: '30% less water', priorArt: [{ type: 'Patent', details: 'US123' }], royaltyUsed: 'no',
   inventors: [
@@ -85,7 +85,7 @@ describe('Administrator disclosures (real data only)', () => {
     await render(<AdminDisclosureDetailPage />);
 
     const text = container.textContent ?? '';
-    expect(text).toContain('Provisional Patent');
+    expect(text).toContain('Parul University');
     expect(text).toContain('Adaptive soil model');
     expect(text).toContain('Patent: US123');
     expect(container.querySelector('[data-testid="admin-inventor-0"]')?.textContent).toContain('Rahul Patel');

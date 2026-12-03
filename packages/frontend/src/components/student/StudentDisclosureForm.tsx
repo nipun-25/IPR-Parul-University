@@ -34,7 +34,8 @@ import {
   type InventorForm,
   type PendingFile,
   type PendingTarget,
-  type UploadedFile
+  type UploadedFile,
+  MODE_OF_FILING_OPTIONS
 } from './disclosure-form-model';
 
 const inputClass = 'w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-brand focus:ring-2 focus:ring-primary-100 read-only:bg-gray-100 read-only:text-gray-600';
@@ -325,8 +326,8 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
               ? <input className={inputClass} value={inv.institute} onChange={(e) => updateInventor(i, 'institute', e.target.value)} />
               : <InstituteSelect className={inputClass} value={inv.institute} onChange={(name) => updateInventor(i, 'institute', name)} state={institutes.state} onRetry={institutes.reload} />}</Field>
           </div>
-          {(i === 0 || inv.type === 'internal') && <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <Field label="MIS ID"><input className={inputClass} data-testid={`inventor-${i}-misId`} maxLength={64} value={inv.misId} onChange={(e) => updateInventor(i, 'misId', e.target.value)} /></Field>
+          {inv.type === 'internal' && <div className="mt-4 grid gap-4 md:grid-cols-2">
+            {portalRole === 'Faculty' && <Field label="MIS ID"><input className={inputClass} data-testid={`inventor-${i}-misId`} maxLength={64} value={inv.misId} onChange={(e) => updateInventor(i, 'misId', e.target.value)} /></Field>}
             <Field label="Department"><input className={inputClass} data-testid={`inventor-${i}-department`} maxLength={255} value={inv.department} onChange={(e) => updateInventor(i, 'department', e.target.value)} /></Field>
           </div>}
           <div className="mt-4 grid gap-4 md:grid-cols-3">
@@ -356,7 +357,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
 
       {step === 2 && <Section title="2. Details of the Invention"><div className="grid gap-5">
         <Field label="Title of the Invention" required error={errors.title}><input className={inputClass} maxLength={512} value={form.title} onChange={(e) => update('title', e.target.value)} /></Field>
-        <Field label="Mode of Filing" required error={errors.modeOfFiling}><select className={inputClass} value={form.modeOfFiling} onChange={(e) => update('modeOfFiling', e.target.value)}><option value="">Select any option</option><option>Provisional Patent</option><option>Complete Patent</option><option>Design Registration</option><option>Copyright</option></select></Field>
+        <Field label="Mode of Filing" required error={errors.modeOfFiling}><select className={inputClass} value={form.modeOfFiling} onChange={(e) => update('modeOfFiling', e.target.value)}><option value="">Select any option</option>{MODE_OF_FILING_OPTIONS.map((m) => <option key={m}>{m}</option>)}</select></Field>
         <Field label="Source of Invention" required error={errors.sourceOfInvention}><div className="grid grid-cols-3 gap-2 md:grid-cols-6">{['UG', 'PG', 'PhD', 'IMR', 'EMR', 'Other'].map((x) => <Choice key={x} label={x} active={form.sourceOfInvention === x} onClick={() => update('sourceOfInvention', x)} />)}</div></Field>
         <Field label="Funding / Sponsoring Agency"><input className={inputClass} value={form.fundingAgency} onChange={(e) => update('fundingAgency', e.target.value)} /></Field>
         <Field label="Invention Related To" required error={errors.inventionRelatedTo}><div className="grid grid-cols-3 gap-2">{['Product', 'Process', 'Both'].map((x) => <Choice key={x} label={x} active={form.inventionRelatedTo === x} onClick={() => update('inventionRelatedTo', x)} />)}</div></Field>
