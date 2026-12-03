@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import fs from 'node:fs';
 
+/** Development-only fallback; production start-up rejects it. */
+const DB_PASSWORD_PLACEHOLDER = 'placeholder_secret';
+
 export const BackendEnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -27,7 +30,7 @@ export const BackendEnvSchema = z.object({
   DB_PORT: z.coerce.number().int().positive().default(5432),
   DB_NAME: z.string().default('ipr_db'),
   DB_USER: z.string().default('ipr_app'),
-  DB_PASSWORD: z.string().default('placeholder_secret'),
+  DB_PASSWORD: z.string().default(DB_PASSWORD_PLACEHOLDER),
   DB_SSL: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
   DB_SSL_CA_PATH: z.string().optional(),
 
@@ -87,6 +90,13 @@ export const BackendEnvSchema = z.object({
         code: z.ZodIssueCode.custom,
         message: 'ANTIVIRUS_ENGINE=test-signature is not a real antivirus and is not allowed in production.',
         path: ['ANTIVIRUS_ENGINE']
+      });
+    }
+    if (data.DB_PASSWORD.trim() === '' || data.DB_PASSWORD === DB_PASSWORD_PLACEHOLDER) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'In production, DB_PASSWORD must be set to the real password of the application database role.',
+        path: ['DB_PASSWORD']
       });
     }
     if (!data.STORAGE_ROOT || data.STORAGE_ROOT.trim() === '') {
