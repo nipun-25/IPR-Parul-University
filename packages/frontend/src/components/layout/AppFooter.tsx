@@ -4,7 +4,8 @@ import { Globe } from 'lucide-react';
 import { InnovationSeal } from './InnovationSeal';
 
 const DEVELOPERS = [
-  { name: 'Nipun Kulshrestha', href: 'https://portfolio-nipun.vercel.app/' }
+  { name: 'Nipun Kulshrestha', href: 'https://portfolio-nipun.vercel.app/' },
+  { name: 'Mahek Darji', href: 'https://github.com/Mahekdarji2005' }
 ];
 
 /**
