@@ -103,6 +103,19 @@ export interface PendingFile {
 /* shared ProvisionalPIDCSAttachmentSchema (PDF, PNG, JPEG, ZIP; 25MB) */
 /* ------------------------------------------------------------------ */
 
+/** Saved value stays "TRL n"; the description is shown in the list only (wording from the legacy portal). */
+export const TRL_LEVELS: ReadonlyArray<{ value: string; label: string }> = [
+  'Basic principles observed',
+  'Concept formulated',
+  'Experimental proof of concept',
+  'Lab validation',
+  'Relevant environment testing',
+  'Prototype demonstration',
+  'System prototype in operational environment',
+  'System complete and qualified',
+  'Fully operational system'
+].map((description, i) => ({ value: `TRL ${i + 1}`, label: `TRL ${i + 1} – ${description}` }));
+
 export const MAX_ATTACHMENT_BYTES = 26214400; // 25 MB
 const EXTENSION_MIME: Record<string, string> = {
   '.pdf': 'application/pdf',

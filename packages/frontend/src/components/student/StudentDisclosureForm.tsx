@@ -13,6 +13,7 @@ import {
   PROTOTYPE_CATEGORY,
   SIGNATURE_ACCEPT,
   SIGNATURE_CATEGORY,
+  TRL_LEVELS,
   PayloadError,
   abandonAttachment,
   applyUpload,
@@ -378,7 +379,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
         </div>}
         <Field label="Novelty (Uniqueness)" required error={errors.novelty}><textarea className={inputClass} rows={4} value={form.novelty} onChange={(e) => update('novelty', e.target.value)} /></Field>
         <Field label="Keywords" required error={errors.keywords}><textarea className={inputClass} rows={3} value={form.keywords} onChange={(e) => update('keywords', e.target.value)} /></Field>
-        <Field label="TRL Level (1–9)" required error={errors.trlLevel}><select className={inputClass} value={form.trlLevel} onChange={(e) => update('trlLevel', e.target.value)}><option value="">Select TRL level</option>{Array.from({ length: 9 }, (_, i) => <option key={i + 1}>TRL {i + 1}</option>)}</select></Field>
+        <Field label="TRL Level (1–9)" required error={errors.trlLevel}><select className={inputClass} value={form.trlLevel} onChange={(e) => update('trlLevel', e.target.value)}><option value="">Select TRL level</option>{TRL_LEVELS.map((level) => <option key={level.value} value={level.value}>{level.label}</option>)}</select></Field>
       </div></Section>}
 
       {step === 3 && <Section title="3. Detailed Description of the Project"><div className="grid gap-5">
