@@ -6,6 +6,14 @@ import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 
 const INSTITUTIONAL_EMAIL_REGEX = /^[^@]+@paruluniversity\.ac\.in$/;
+const ANY_EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+/** External sign-in is for accounts an Administrator created with a non-university email (external Legal). */
+type SignInType = 'institutional' | 'external';
+const SIGN_IN_TYPES: ReadonlyArray<{ value: SignInType; label: string }> = [
+  { value: 'institutional', label: 'Institutional' },
+  { value: 'external', label: 'External' }
+];
 
 const ROLE_DASHBOARD_MAP: Record<string, string> = {
   Student: '/student/dashboard',
@@ -16,6 +24,8 @@ const ROLE_DASHBOARD_MAP: Record<string, string> = {
 
 export default function LoginPage() {
   const router = useRouter();
+  const [signInType, setSignInType] = useState<SignInType>('institutional');
+  const isExternal = signInType === 'external';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,9 +45,11 @@ export default function LoginPage() {
     e.preventDefault();
 
     const normalizedEmail = email.trim().toLowerCase();
-    if (!INSTITUTIONAL_EMAIL_REGEX.test(normalizedEmail)) {
+    if (isExternal ? !ANY_EMAIL_REGEX.test(normalizedEmail) : !INSTITUTIONAL_EMAIL_REGEX.test(normalizedEmail)) {
       setStatus('error');
-      setErrorMessage('Please enter a valid @paruluniversity.ac.in institutional email address.');
+      setErrorMessage(isExternal
+        ? 'Please enter a valid email address.'
+        : 'Please enter a valid @paruluniversity.ac.in institutional email address.');
       return;
     }
 
@@ -122,7 +134,10 @@ export default function LoginPage() {
         setErrorMessage(data.detail || 'Too many login attempts from this IP. Please try again after 15 minutes.');
       } else {
         setStatus('error');
-        setErrorMessage(data.detail || 'Invalid institutional email or password.');
+        // The server's wording says "institutional", which would confuse an external user.
+        setErrorMessage(isExternal && res.status === 401
+          ? 'Invalid email or password.'
+          : data.detail || 'Invalid institutional email or password.');
       }
     } catch {
       setStatus('error');
@@ -202,7 +217,7 @@ export default function LoginPage() {
           <img src="/images/parul-logo.png" alt="Parul University" className="mb-3 h-16 w-auto" />
           <h1 className="text-2xl font-bold text-gray-900">Parul University IPR Portal</h1>
           <p className="text-sm text-gray-600 mt-1">
-            Sign in with your institutional account to continue.
+            {isExternal ? 'Sign in with your external account to continue.' : 'Sign in with your institutional account to continue.'}
           </p>
         </div>
 
@@ -267,9 +282,30 @@ export default function LoginPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4" data-testid="login-form">
+            <div role="radiogroup" aria-label="Sign-in type" className="grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
+              {SIGN_IN_TYPES.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={signInType === t.value}
+                  disabled={status === 'submitting'}
+                  onClick={() => {
+                    setSignInType(t.value);
+                    setStatus('idle');
+                    setErrorMessage('');
+                  }}
+                  data-testid={`sign-in-type-${t.value}`}
+                  className={`rounded-md px-3 py-1.5 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/40 ${signInType === t.value ? 'bg-white text-brand shadow-sm' : 'text-gray-600 hover:text-gray-900'}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                Institutional Email
+                {isExternal ? 'Email Address' : 'Institutional Email'}
               </label>
               <input
                 id="email"
@@ -277,7 +313,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="name@paruluniversity.ac.in"
+                placeholder={isExternal ? 'name@example.com' : 'name@paruluniversity.ac.in'}
                 required
                 disabled={status === 'submitting'}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/40 disabled:bg-gray-100"
@@ -330,10 +366,12 @@ export default function LoginPage() {
             </button>
 
             <div className="pt-3 border-t border-gray-100 text-center text-xs text-gray-500 space-y-2">
-              <div className="flex justify-between items-center">
-                <Link href="/register" className="text-brand hover:underline font-medium" data-testid="register-link">
-                  Register
-                </Link>
+              <div className={`flex items-center ${isExternal ? 'justify-end' : 'justify-between'}`}>
+                {!isExternal && (
+                  <Link href="/register" className="text-brand hover:underline font-medium" data-testid="register-link">
+                    Register
+                  </Link>
+                )}
                 <Link href="/forgot-password" className="text-gray-500 hover:text-gray-800">
                   Forgot password?
                 </Link>

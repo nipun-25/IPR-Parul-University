@@ -9,7 +9,9 @@ import {
   loginHandler,
   sessionHandler,
   logoutHandler,
-  changePasswordHandler
+  changePasswordHandler,
+  forgotPasswordHandler,
+  resetPasswordHandler
 } from '../controllers/auth.controller.js';
 import { createCsrfBootstrapHandler } from '../controllers/csrf.controller.js';
 import { createRateLimiter } from '../middleware/rate-limiter.middleware.js';
@@ -20,10 +22,14 @@ export interface AuthRouterOptions {
   readonly dbPool?: Pool;
   readonly emailService?: EmailService;
   readonly corsOrigin: string;
+  /** Public portal address used in the reset email. */
+  readonly appBaseUrl: string;
   readonly authService?: AuthService;
   readonly registerRateLimitMax?: number;
   readonly verifyRateLimitMax?: number;
   readonly resendRateLimitMax?: number;
+  readonly forgotRateLimitMax?: number;
+  readonly resetRateLimitMax?: number;
   readonly loginRateLimitMax?: number;
   readonly csrfRateLimitMax?: number;
   readonly csrfSecret: string;
@@ -69,6 +75,20 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     code: 'RESEND_RATE_LIMIT_EXCEEDED'
   });
 
+  // Password reset: per IP here; the database also allows one email per account every 2 minutes.
+  const forgotRateLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: options.forgotRateLimitMax ?? 10,
+    message: 'Too many password reset requests. Please try again after 15 minutes.',
+    code: 'PASSWORD_RESET_RATE_LIMIT_EXCEEDED'
+  });
+  const resetRateLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    maxRequests: options.resetRateLimitMax ?? 20,
+    message: 'Too many password reset attempts. Please try again after 15 minutes.',
+    code: 'PASSWORD_RESET_RATE_LIMIT_EXCEEDED'
+  });
+
   // Login and change-password are intentionally not rate limited (owner decision: no 15-minute login block).
 
   // Bootstrap pre-auth CSRF token & cookie
@@ -103,6 +123,22 @@ export function createAuthRouter(options: AuthRouterOptions): Router {
     preAuthCsrfMiddleware,
     resendRateLimiter,
     resendVerificationHandler(options.dbPool, options.emailService, options.corsOrigin, options.authService)
+  );
+
+  router.post(
+    '/forgot-password',
+    originValidator,
+    preAuthCsrfMiddleware,
+    forgotRateLimiter,
+    forgotPasswordHandler(options.dbPool, options.emailService, options.appBaseUrl, options.authService)
+  );
+
+  router.post(
+    '/reset-password',
+    originValidator,
+    preAuthCsrfMiddleware,
+    resetRateLimiter,
+    resetPasswordHandler(options.dbPool, options.authService)
   );
 
   router.post(

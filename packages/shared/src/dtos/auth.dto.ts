@@ -122,6 +122,40 @@ export interface ResendVerificationEmailResponseDto {
   message: string;
 }
 
+/** Any valid address: external accounts may reset too. The answer never says whether the account exists. */
+export const ForgotPasswordSchema = z.object({
+  email: z
+    .string({ error: (iss) => (iss.input === undefined ? 'Email is required' : undefined) })
+    .trim()
+    .toLowerCase()
+    .email('Invalid email address')
+    .max(255, 'Email is too long')
+}).strict();
+
+export type ForgotPasswordDto = z.infer<typeof ForgotPasswordSchema>;
+
+export const ResetPasswordSchema = z.object({
+  token: z
+    .string({ error: (iss) => (iss.input === undefined ? 'Reset token is required' : undefined) })
+    .trim()
+    .regex(/^[a-f0-9]{64}$/i, 'Reset token must be a 64-character hexadecimal string'),
+  newPassword: z
+    .string({ error: (iss) => (iss.input === undefined ? 'Password is required' : undefined) })
+    .min(8, 'Password must be at least 8 characters long')
+    .max(128, 'Password cannot exceed 128 characters')
+    .refine(
+      (val) => PASSWORD_REGEX.test(val),
+      { message: 'Password must contain at least one uppercase letter, one lowercase letter, and one number or symbol' }
+    )
+}).strict();
+
+export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;
+
+export interface PasswordResetResponseDto {
+  success: boolean;
+  message: string;
+}
+
 export interface CsrfBootstrapResponseDto {
   csrfToken: string;
 }
