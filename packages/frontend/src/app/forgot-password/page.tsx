@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { Mail, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
+import { postWithPreAuthCsrf } from '../../utils/auth-post';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
@@ -11,19 +12,24 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !email.includes('@')) {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(normalizedEmail)) {
       setStatus('error');
-      setMessage('Please enter a valid university email address.');
+      setMessage('Please enter a valid email address.');
       return;
     }
 
     setStatus('submitting');
     setMessage('');
 
-    // Simulate / dispatch reset request
-    setTimeout(() => {
-      setStatus('success');
-    }, 600);
+    try {
+      const { ok, data } = await postWithPreAuthCsrf('forgot-password', { email: normalizedEmail });
+      setStatus(ok ? 'success' : 'error');
+      setMessage(ok ? data.message || '' : data.detail || 'The request could not be completed. Please try again.');
+    } catch {
+      setStatus('error');
+      setMessage('Network error. Please check your connection and try again.');
+    }
   };
 
   return (
@@ -49,9 +55,9 @@ export default function ForgotPasswordPage() {
               <div className="w-12 h-12 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-gray-900">Reset Instructions Dispatched</h3>
-              <p className="text-xs text-gray-600 leading-relaxed">
-                If an active institutional account exists for <strong className="text-gray-900">{email}</strong>, a secure password reset link has been dispatched.
+              <h3 className="text-base font-bold text-gray-900">Check Your Email</h3>
+              <p className="text-xs text-gray-600 leading-relaxed" data-testid="forgot-success">
+                If an active account exists for <strong className="text-gray-900">{email}</strong>, a password reset link has been sent. It works once, for 30 minutes. Check your spam folder too.
               </p>
               <div className="pt-2">
                 <Link
@@ -73,7 +79,7 @@ export default function ForgotPasswordPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  University Email Address
+                  Email Address
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -83,6 +89,7 @@ export default function ForgotPasswordPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@paruluniversity.ac.in"
+                    aria-label="Email Address"
                     className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   />
                 </div>
@@ -93,7 +100,7 @@ export default function ForgotPasswordPage() {
                 disabled={status === 'submitting'}
                 className="w-full py-2.5 px-4 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg shadow-sm transition disabled:opacity-50"
               >
-                {status === 'submitting' ? 'Dispatching Link...' : 'Send Password Reset Link'}
+                {status === 'submitting' ? 'Sending...' : 'Send Password Reset Link'}
               </button>
 
               <div className="text-center pt-2">

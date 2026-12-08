@@ -1,23 +1,35 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { Lock, CheckCircle2, AlertCircle, ArrowLeft } from 'lucide-react';
+import { consumeVerificationToken } from '../../utils/token-scrubber';
+import { postWithPreAuthCsrf } from '../../utils/auth-post';
+
+// Same rule the server applies (shared PASSWORD_REGEX).
+const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[\d\W]).{8,128}$/;
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
-  const [token, setToken] = useState('rst-9921-verified');
+  // undefined = not read yet, null = the address had no usable token.
+  const [token, setToken] = useState<string | null | undefined>(undefined);
+  const tokenRead = useRef(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
 
+  useEffect(() => {
+    // The token is consumed once; the ref stops React's double effect from discarding it.
+    if (tokenRead.current) return;
+    tokenRead.current = true;
+    setToken(consumeVerificationToken());
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!password || password.length < 8) {
+    if (!PASSWORD_REGEX.test(password)) {
       setStatus('error');
-      setMessage('New password must be at least 8 characters.');
+      setMessage('Password must be 8–128 characters and include uppercase, lowercase, and a number or symbol.');
       return;
     }
     if (password !== confirmPassword) {
@@ -27,9 +39,21 @@ export default function ResetPasswordPage() {
     }
 
     setStatus('submitting');
-    setTimeout(() => {
-      setStatus('success');
-    }, 600);
+    setMessage('');
+    try {
+      const { ok, data } = await postWithPreAuthCsrf('reset-password', { token, newPassword: password });
+      if (ok) {
+        setPassword('');
+        setConfirmPassword('');
+        setStatus('success');
+      } else {
+        setStatus('error');
+        setMessage(data.detail || 'The password could not be changed. Please request a new link.');
+      }
+    } catch {
+      setStatus('error');
+      setMessage('Network error. Please check your connection and try again.');
+    }
   };
 
   return (
@@ -44,7 +68,7 @@ export default function ResetPasswordPage() {
           Reset Account Password
         </h2>
         <p className="mt-1 text-xs text-gray-500">
-          Enter your new institutional password
+          Choose a new password for your account
         </p>
       </div>
 
@@ -57,7 +81,7 @@ export default function ResetPasswordPage() {
               </div>
               <h3 className="text-base font-bold text-gray-900">Password Reset Complete</h3>
               <p className="text-xs text-gray-600 leading-relaxed">
-                Your institutional password has been updated successfully. You can now log in with your new credentials.
+                Your password has been changed and you have been signed out everywhere. You can now log in with the new password.
               </p>
               <div className="pt-2">
                 <Link
@@ -67,6 +91,15 @@ export default function ResetPasswordPage() {
                   Proceed to Login &rarr;
                 </Link>
               </div>
+            </div>
+          ) : token === null ? (
+            <div className="text-center space-y-4 py-3" data-testid="reset-no-token">
+              <p className="text-xs text-gray-600 leading-relaxed">
+                Open this page from the link in your password reset email. If the link no longer works, request a new one.
+              </p>
+              <Link href="/forgot-password" className="inline-block text-xs font-semibold text-brand hover:underline">
+                Request a new link
+              </Link>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -79,20 +112,7 @@ export default function ResetPasswordPage() {
 
               <div>
                 <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Verification Token / Code
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  className="w-full px-3 py-2 text-xs font-mono border border-gray-300 rounded-lg bg-gray-50 text-gray-600 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  New Password (min. 8 characters)
+                  New Password (min. 8, with upper and lower case and a number or symbol)
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -102,6 +122,8 @@ export default function ResetPasswordPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter new password"
+                    aria-label="New password"
+                    autoComplete="new-password"
                     className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   />
                 </div>
@@ -119,6 +141,8 @@ export default function ResetPasswordPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
+                    aria-label="Confirm new password"
+                    autoComplete="new-password"
                     className="w-full pl-9 pr-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand/30 focus:border-brand"
                   />
                 </div>
@@ -126,7 +150,7 @@ export default function ResetPasswordPage() {
 
               <button
                 type="submit"
-                disabled={status === 'submitting'}
+                disabled={status === 'submitting' || !token}
                 className="w-full py-2.5 px-4 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg shadow-sm transition disabled:opacity-50"
               >
                 {status === 'submitting' ? 'Updating Password...' : 'Update Password'}

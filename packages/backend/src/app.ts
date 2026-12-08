@@ -49,7 +49,7 @@ import { AntivirusScannerService } from './services/scanner.service.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { EmailService } from './services/email.service.js';
 import { AuthService } from './services/auth.service.js';
-import { BackendEnv } from './config/env.config.js';
+import { BackendEnv, resolveAppBaseUrl } from './config/env.config.js';
 import { parseTrustProxy } from './utils/proxy.util.js';
 import path from 'node:path';
 import { FileSystemQuarantineStorage } from './services/storage/filesystem-quarantine-storage.js';
@@ -110,6 +110,8 @@ export interface CreateAppOptions {
   readonly registerRateLimitMax?: number;
   readonly verifyRateLimitMax?: number;
   readonly resendRateLimitMax?: number;
+  readonly forgotRateLimitMax?: number;
+  readonly resetRateLimitMax?: number;
   readonly loginRateLimitMax?: number;
   readonly csrfRateLimitMax?: number;
   readonly csrfSecret?: string;
@@ -399,10 +401,13 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     dbPool: options?.dbPool,
     emailService,
     corsOrigin: env.CORS_ORIGIN,
+    appBaseUrl: resolveAppBaseUrl(env),
     authService: options?.authService,
     registerRateLimitMax: options?.registerRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 5),
     verifyRateLimitMax: options?.verifyRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 10),
     resendRateLimitMax: options?.resendRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 5),
+    forgotRateLimitMax: options?.forgotRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 10),
+    resetRateLimitMax: options?.resetRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 20),
     loginRateLimitMax: options?.loginRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 5),
     csrfRateLimitMax: options?.csrfRateLimitMax ?? (env.NODE_ENV === 'test' ? 1000 : 30),
     csrfSecret,

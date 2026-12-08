@@ -36,12 +36,28 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '028_library.sql',
     '029_stage_reminders.sql',
     '030_withdraw_delete_disclosure.sql',
-    '031_form_inventor_signatures.sql'
+    '031_form_inventor_signatures.sql',
+    '032_password_reset.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {
     const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
     expect(files).toEqual(expectedFiles);
+  });
+
+  it('032_password_reset.sql: hashed single-use expiring tokens, reachable only through the gateways', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '032_password_reset.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    expect(content).toContain("INTERVAL '30 minutes'");
+    expect(content).toContain("INTERVAL '2 minutes'");
+    expect(content).toContain('t.used_at IS NULL');
+    expect(content).toContain('PERFORM auth_internal.change_password_v1');
+    expect(content).not.toMatch(/GRANT[^;]*password_reset_tokens[^;]*ipr_app/i);
+    for (const fn of ['create_password_reset_v1(VARCHAR, VARCHAR)', 'complete_password_reset_v1(VARCHAR, TEXT)']) {
+      expect(content).toContain(`ALTER FUNCTION auth_internal.${fn} OWNER TO ipr_definer;`);
+      expect(content).toContain(`REVOKE ALL ON FUNCTION auth_internal.${fn} FROM PUBLIC;`);
+    }
   });
 
   it('018_patent_workflow_cell_review_stages.sql: approved 7-stage lifecycle, Cell Review on assignment, submitter tracking', () => {

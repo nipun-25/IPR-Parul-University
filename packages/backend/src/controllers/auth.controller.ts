@@ -6,6 +6,8 @@ import {
   ResendVerificationEmailSchema,
   LoginSchema,
   ChangePasswordSchema,
+  ForgotPasswordSchema,
+  ResetPasswordSchema,
   parseCookies,
   verifyCsrfToken
 } from '@ipr/shared';
@@ -126,6 +128,46 @@ export function resendVerificationHandler(
       );
 
       res.status(200).json(result);
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+export function forgotPasswordHandler(
+  dbPool?: Pool,
+  emailService?: EmailService,
+  appBaseUrl: string = 'http://localhost:3000',
+  authService: AuthService = new AuthService()
+) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!dbPool) {
+        throw new AppError({ statusCode: 503, code: 'DATABASE_UNAVAILABLE', title: 'Database Unavailable', detail: 'Database connection pool is not configured.' });
+      }
+      if (!emailService) {
+        throw new AppError({ statusCode: 503, code: 'EMAIL_SERVICE_UNAVAILABLE', title: 'Email Service Unavailable', detail: 'Email service is not configured.' });
+      }
+      const parsed = ForgotPasswordSchema.safeParse(req.body);
+      if (!parsed.success) throw parsed.error;
+      res.status(200).json(await authService.requestPasswordReset(dbPool, emailService, appBaseUrl, parsed.data));
+    } catch (err) {
+      next(err);
+    }
+  };
+}
+
+export function resetPasswordHandler(dbPool?: Pool, authService: AuthService = new AuthService()) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!dbPool) {
+        throw new AppError({ statusCode: 503, code: 'DATABASE_UNAVAILABLE', title: 'Database Unavailable', detail: 'Database connection pool is not configured.' });
+      }
+      const parsed = ResetPasswordSchema.safeParse(req.body);
+      if (!parsed.success) throw parsed.error;
+      const { response, userId, email } = await authService.resetPassword(dbPool, parsed.data);
+      await recordAuthEvent(dbPool, 'AUTH_PASSWORD_CHANGED', email, userId, req.ip);
+      res.status(200).json(response);
     } catch (err) {
       next(err);
     }

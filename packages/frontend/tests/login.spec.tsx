@@ -86,6 +86,65 @@ describe('Stage 2F.3 — Frontend Login Component', () => {
     expect(errorEl?.textContent).toContain('@paruluniversity.ac.in');
   });
 
+  const render = async () => {
+    await act(async () => {
+      root = createRoot(container);
+      root.render(<LoginPage />);
+    });
+  };
+  const byId = <T extends Element>(id: string) => container.querySelector(`[data-testid="${id}"]`) as T | null;
+  const type = (el: HTMLInputElement, value: string) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const click = async (id: string) => {
+    await act(async () => { byId<HTMLButtonElement>(id)!.click(); });
+  };
+  const submit = async (email: string) => {
+    await act(async () => {
+      type(byId<HTMLInputElement>('email-input')!, email);
+      type(byId<HTMLInputElement>('password-input')!, 'Password123!');
+    });
+    await act(async () => {
+      byId<HTMLFormElement>('login-form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+  };
+
+  it('offers Register for institutional sign-in only, and Forgot password for both', async () => {
+    await render();
+    expect(byId('sign-in-type-institutional')!.getAttribute('aria-checked')).toBe('true');
+    expect(byId('register-link')).not.toBeNull();
+    expect(container.querySelector('a[href="/forgot-password"]')).not.toBeNull();
+
+    await click('sign-in-type-external');
+    expect(byId('sign-in-type-external')!.getAttribute('aria-checked')).toBe('true');
+    expect(byId('register-link')).toBeNull();
+    expect(container.querySelector('a[href="/forgot-password"]')).not.toBeNull();
+
+    await click('sign-in-type-institutional');
+    expect(byId('register-link')).not.toBeNull();
+  });
+
+  it('external sign-in sends a non-university email to the server, and still rejects a malformed one', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) =>
+      url.endsWith('/api/v1/auth/csrf')
+        ? { ok: true, status: 200, json: async () => ({ csrfToken: mockCsrfToken }) }
+        : { ok: false, status: 401, json: async () => ({ detail: 'Invalid institutional email or password.' }) });
+    vi.stubGlobal('fetch', fetchMock);
+    await render();
+    await click('sign-in-type-external');
+
+    await submit('advisor@firm');
+    expect(byId('status-error')!.textContent).toBe('Please enter a valid email address.');
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await submit('Advisor@LawFirm.example');
+    const login = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('/api/v1/auth/login'))!;
+    expect(JSON.parse(login[1].body).email).toBe('advisor@lawfirm.example');
+    expect(byId('status-error')!.textContent).toBe('Invalid email or password.');
+    vi.unstubAllGlobals();
+  });
+
   it('successfully boots CSRF, logs in, and displays user profile and active roles', async () => {
     const fetchMock = vi.fn().mockImplementation(async (url: string) => {
       if (url.includes('/api/v1/auth/csrf')) {

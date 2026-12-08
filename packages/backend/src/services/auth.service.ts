@@ -14,6 +14,9 @@ import {
   PortalRole,
   LegalClassification,
   ChangePasswordDto,
+  ForgotPasswordDto,
+  ResetPasswordDto,
+  PasswordResetResponseDto,
   computeSha256,
   generateCsrfToken
 } from '@ipr/shared';
@@ -22,7 +25,94 @@ import { EmailService } from './email.service.js';
 import { isDatabaseUnavailable } from '../utils/db-error.util.js';
 import { logger } from '../config/logger.config.js';
 
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+const databaseUnavailableError = (): AppError => new AppError({
+  statusCode: 503,
+  code: 'DATABASE_UNAVAILABLE',
+  title: 'Database Unavailable',
+  detail: 'Database connection failed or service is temporarily unavailable.'
+});
+
 export class AuthService {
+  /**
+   * Emails a one-time reset link (migration 032). The reply is the same whether or not the account exists, and the
+   * email is sent without waiting for it, so response time does not reveal it either.
+   */
+  public async requestPasswordReset(
+    dbPool: Pool,
+    emailService: EmailService,
+    appBaseUrl: string,
+    dto: ForgotPasswordDto
+  ): Promise<PasswordResetResponseDto> {
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    let account: { out_email: string; out_full_name: string } | undefined;
+    try {
+      const result = await dbPool.query<{ out_email: string; out_full_name: string }>(
+        'SELECT out_email, out_full_name FROM auth_internal.create_password_reset_v1($1::varchar, $2::varchar)',
+        [dto.email, computeSha256(rawToken)]
+      );
+      account = result.rows[0];
+    } catch (err: unknown) {
+      if (isDatabaseUnavailable(err)) throw databaseUnavailableError();
+      throw err;
+    }
+
+    if (account) {
+      // The token travels in the URL fragment, which browsers do not send to servers or put in logs.
+      const link = `${appBaseUrl}/reset-password#token=${rawToken}`;
+      void emailService
+        .sendEmail(
+          account.out_email,
+          'Reset your Parul University IPR Portal password',
+          `Hello ${account.out_full_name},\n\nA password reset was requested for your IPR Portal account. Open this link within 30 minutes to choose a new password:\n\n${link}\n\nThe link works once. If you did not ask for it, ignore this email; your password has not changed.`,
+          `<p>Hello ${escapeHtml(account.out_full_name)},</p><p>A password reset was requested for your IPR Portal account. The link below works once, for 30 minutes.</p><p><a href="${link}">Choose a new password</a></p><p>Or copy this address into your browser:<br><code>${link}</code></p><p>If you did not ask for it, ignore this email; your password has not changed.</p>`
+        )
+        .catch((err: unknown) => {
+          // Never log the address, token or link.
+          logger.error({ err }, 'Failed to dispatch password reset email');
+        });
+    }
+
+    return {
+      success: true,
+      message: 'If an active account exists for this email, a password reset link has been sent. It is valid for 30 minutes.'
+    };
+  }
+
+  /** Sets a new password from a reset link and signs the account out of every session. */
+  public async resetPassword(
+    dbPool: Pool,
+    dto: ResetPasswordDto
+  ): Promise<{ response: PasswordResetResponseDto; userId: string; email: string }> {
+    const newPasswordHash = await this.hashPassword(dto.newPassword);
+    try {
+      const result = await dbPool.query<{ out_user_id: string; out_email: string }>(
+        'SELECT out_user_id, out_email FROM auth_internal.complete_password_reset_v1($1::varchar, $2::text)',
+        [computeSha256(dto.token.toLowerCase()), newPasswordHash]
+      );
+      const row = result.rows[0];
+      if (!row) throw new Error('INVALID_RESET_TOKEN');
+      return {
+        response: { success: true, message: 'Your password has been changed. Sign in with the new password.' },
+        userId: row.out_user_id,
+        email: row.out_email
+      };
+    } catch (err: unknown) {
+      if (isDatabaseUnavailable(err)) throw databaseUnavailableError();
+      if (err instanceof Error && err.message.includes('INVALID_RESET_TOKEN')) {
+        throw new AppError({
+          statusCode: 400,
+          code: 'INVALID_RESET_TOKEN',
+          title: 'Reset Link Not Valid',
+          detail: 'This reset link is invalid, expired or already used. Request a new one.'
+        });
+      }
+      throw err;
+    }
+  }
+
   /**
    * Hashes a password using Argon2id with recommended security parameters.
    */
