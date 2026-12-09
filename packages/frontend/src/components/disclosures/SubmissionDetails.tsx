@@ -3,6 +3,7 @@ import { FileText, Paperclip, Users } from 'lucide-react';
 import type { AttachmentItemDto } from '@ipr/shared';
 import { StatusBadge } from '../ui/StatusBadge';
 import { DossierLinks } from './DossierLinks';
+import { ViewFileButton } from '../attachments/ViewFileButton';
 import { fullName, type FormState } from '../student/disclosure-form-model';
 
 /**
@@ -101,12 +102,15 @@ export function AttachmentsCard({ attachments, testId = 'attachments-card', unav
       ) : (
         <ul className="space-y-2">
           {visible.map((a) => (
-            <li key={a.id} className="p-3 bg-gray-50 rounded-xl flex items-center justify-between gap-2">
-              <span className="min-w-0">
+            <li key={a.id} className="p-3 bg-gray-50 rounded-xl flex flex-wrap items-center justify-between gap-2">
+              <span className="min-w-0 grow basis-40">
                 <span className="block font-semibold text-gray-900 truncate">{a.fileName}</span>
                 <span className="text-gray-500">{size(a.fileSizeBytes)} · {a.mimeType}</span>
               </span>
-              <span className="flex items-center gap-2 shrink-0">
+              <span className="flex flex-wrap items-center gap-2">
+                {a.scanStatus === 'CLEAN' && (
+                  <ViewFileButton id={a.id} fileName={a.fileName} mimeType={a.mimeType} className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-white bg-brand hover:bg-brand-hover rounded-lg" />
+                )}
                 {a.scanStatus === 'CLEAN' && (
                   <a
                     href={`/api/bff/attachments/${a.id}/download`}
@@ -123,7 +127,7 @@ export function AttachmentsCard({ attachments, testId = 'attachments-card', unav
           ))}
         </ul>
       )}
-      <p className="mt-3 text-[11px] text-gray-500">Files can be downloaded once the virus scan has marked them clean.</p>
+      <p className="mt-3 text-[11px] text-gray-500">Files can be viewed or downloaded once the virus scan has marked them clean. ZIP files can only be downloaded.</p>
     </DetailCard>
   );
 }

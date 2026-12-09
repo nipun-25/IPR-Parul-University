@@ -25,6 +25,8 @@ export function securityHeaders({ production, backendUrl }) {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
+    // The file viewer shows a PDF it has already downloaded from a blob: address.
+    "frame-src 'self' blob:",
     ["connect-src 'self'", apiOrigin, production ? null : 'ws:'].filter(Boolean).join(' ')
   ].join('; ');
 
