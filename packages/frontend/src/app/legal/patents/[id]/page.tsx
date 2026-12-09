@@ -169,7 +169,7 @@ export default function LegalPatentCasePage() {
               </>
             )}
             <PatentFormsPanel patentId={id} csrfToken={csrf} />
-            <StageChat disclosureId={ready.patent.disclosureId} csrfToken={csrf} />
+            <StageChat disclosureId={ready.patent.disclosureId} csrfToken={csrf} allowView />
 
             {ready.disclosure ? (
               <InventionDetailsCard title={ready.disclosure.title} form={ready.disclosure.form} disclosureId={ready.disclosure.id} testId="legal-invention-card" />

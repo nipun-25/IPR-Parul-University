@@ -5,6 +5,7 @@ import { MessageSquare, Paperclip, X } from 'lucide-react';
 import type { ChatMessageDto, ChatThreadDto } from '@ipr/shared';
 import { PATENT_STAGE_LABELS, isPatentStage } from '@ipr/shared/stages';
 import { DetailCard } from '../disclosures/SubmissionDetails';
+import { ViewFileButton } from '../attachments/ViewFileButton';
 import { resolveMimeType } from '../student/disclosure-form-model';
 import { postJson } from './api';
 
@@ -48,10 +49,12 @@ interface Props {
   csrfToken: string;
   /** Seconds between refreshes. */
   pollSeconds?: number;
+  /** Administrator and Legal case pages: offer to view pictures and PDFs in the page. */
+  allowView?: boolean;
 }
 
 /** Chat for one case, grouped by the stage each message was written in. Who may write is decided by the database. */
-export function StageChat({ disclosureId, csrfToken, pollSeconds = 15 }: Props) {
+export function StageChat({ disclosureId, csrfToken, pollSeconds = 15, allowView = false }: Props) {
   const [thread, setThread] = useState<ChatThreadDto | null>(null);
   const [loadError, setLoadError] = useState('');
   const [text, setText] = useState('');
@@ -143,9 +146,12 @@ export function StageChat({ disclosureId, csrfToken, pollSeconds = 15 }: Props) 
                         {m.attachments.map((a) => (
                           <li key={a.id}>
                             {a.scanStatus === 'CLEAN' ? (
-                              <a href={`/api/bff/attachments/${a.id}/download`} download={a.fileName} data-testid={`chat-file-${a.id}`} className="inline-flex items-center gap-1 text-brand font-semibold hover:underline">
-                                <Paperclip className="w-3 h-3" />{a.fileName} <span className="font-normal text-gray-500">({size(a.fileSizeBytes)})</span>
-                              </a>
+                              <span className="inline-flex flex-wrap items-center gap-2">
+                                <a href={`/api/bff/attachments/${a.id}/download`} download={a.fileName} data-testid={`chat-file-${a.id}`} className="inline-flex items-center gap-1 text-brand font-semibold hover:underline">
+                                  <Paperclip className="w-3 h-3" />{a.fileName} <span className="font-normal text-gray-500">({size(a.fileSizeBytes)})</span>
+                                </a>
+                                {allowView && <ViewFileButton id={a.id} fileName={a.fileName} mimeType={a.mimeType} className="inline-flex items-center gap-1 font-semibold text-gray-700 hover:text-brand" />}
+                              </span>
                             ) : (
                               <span className="text-gray-500">{a.fileName} (not available)</span>
                             )}

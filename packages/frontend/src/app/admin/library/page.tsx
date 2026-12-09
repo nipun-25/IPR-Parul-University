@@ -153,6 +153,11 @@ export default function AdminLibraryPage() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button type="button" onClick={() => void edit(d)} data-testid={`doc-edit-${d.id}`} className="text-brand font-semibold">Edit</button>
                 <button type="button" disabled={busy || (!d.isPublished && d.kind === 'FILE' && !d.fileName)} onClick={() => void togglePublished(d)} data-testid={`doc-toggle-${d.id}`} className="text-gray-700 font-semibold disabled:opacity-40">{d.isPublished ? 'Unpublish' : 'Publish'}</button>
+                {d.kind === 'FILE' && d.fileName && (
+                  <a href={`/api/bff/library/${encodeURIComponent(d.id)}/file`} target="_blank" rel="noopener noreferrer" data-testid={`doc-view-${d.id}`} className="text-brand font-semibold">
+                    {d.fileName.toLowerCase().endsWith('.pdf') ? 'View' : 'Download'}
+                  </a>
+                )}
                 {d.kind === 'FILE' && (
                   <label className="text-brand font-semibold cursor-pointer">{d.fileName ? 'Replace file' : 'Upload file'}
                     <input type="file" className="sr-only" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" disabled={busy} data-testid={`doc-file-${d.id}`} onChange={(e) => { void upload(d, e.target.files?.[0]); e.target.value = ''; }} />

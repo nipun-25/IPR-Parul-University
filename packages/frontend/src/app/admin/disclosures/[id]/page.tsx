@@ -169,7 +169,7 @@ export default function AdminDisclosureDetailPage() {
               </>
             )}
             {data.patent && <PatentFormsPanel patentId={data.patent.id} csrfToken={csrf} />}
-            {data.patent && <StageChat disclosureId={data.disclosure.id} csrfToken={csrf} />}
+            {data.patent && <StageChat disclosureId={data.disclosure.id} csrfToken={csrf} allowView />}
 
             <InventionDetailsCard title={data.disclosure.title} form={data.form} disclosureId={data.disclosure.id} testId="admin-invention-card" />
           </div>
