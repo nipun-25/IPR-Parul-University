@@ -178,20 +178,20 @@ export function PortalShell({
     ],
     Administrator: [
       { name: 'Dashboard', href: '/admin', icon: Layers, section: 'Overview' },
+      { name: 'Inventions', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
+      { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations' },
+      { name: 'Notifications', href: '/admin/notifications', icon: Bell, section: 'IPR Operations' },
+      { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'IPR Operations' },
+      { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'IPR Operations' },
+      { name: 'Analytics', href: '/admin/analytics', icon: BarChart3, section: 'IPR Operations' },
+      { name: 'Leaderboard', href: '/admin/leaderboard', icon: Award, section: 'IPR Operations' },
       { name: 'Users', href: '/admin/users', icon: Users, section: 'Management' },
       { name: 'Legal Officers', href: '/admin/legal', icon: Scale, section: 'Management' },
       { name: 'Institutes', href: '/admin/institutes', icon: Building, section: 'Management' },
       { name: 'Patent Agent', href: '/admin/agent-profile', icon: User, section: 'Management' },
       { name: 'Resources & Policies', href: '/admin/library', icon: Library, section: 'Management' },
-      { name: 'Disclosures', href: '/admin/disclosures', icon: FileText, section: 'IPR Operations' },
-      { name: 'Patent Applications', href: '/admin/patents', icon: FolderLock, section: 'IPR Operations' },
-      { name: 'Notifications', href: '/admin/notifications', icon: Bell, section: 'Monitoring' },
-      { name: 'Audit Logs', href: '/admin/audit', icon: History, section: 'Monitoring' },
-      { name: 'Reports', href: '/admin/reports', icon: BarChart3, section: 'Monitoring' },
-      { name: 'Analytics', href: '/admin/analytics', icon: BarChart3, section: 'Monitoring' },
-      { name: 'Leaderboard', href: '/admin/leaderboard', icon: Award, section: 'Monitoring' },
-      { name: 'Support', href: '/admin/support', icon: LifeBuoy, section: 'Monitoring' },
-      { name: 'My Profile', href: '/admin/profile', icon: User, section: 'Monitoring' }
+      { name: 'Support', href: '/admin/support', icon: LifeBuoy, section: 'Management' },
+      { name: 'My Profile', href: '/admin/profile', icon: User, section: 'Management' }
     ]
   };
 
