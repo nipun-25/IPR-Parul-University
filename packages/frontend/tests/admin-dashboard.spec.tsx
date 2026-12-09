@@ -193,7 +193,10 @@ describe('Task 2A — Administrator Dashboard & Authorization', () => {
       expect(container.textContent).toContain('Overview');
       expect(container.textContent).toContain('Management');
       expect(container.textContent).toContain('IPR Operations');
-      expect(container.textContent).toContain('Monitoring');
+      expect(container.textContent).not.toContain('Monitoring');
+      // IPR Operations sits above Management, and the disclosures link is labelled Inventions.
+      expect(container.textContent!.indexOf('IPR Operations')).toBeLessThan(container.textContent!.indexOf('Management'));
+      expect(container.querySelector('a[href="/admin/disclosures"]')?.textContent).toBe('Inventions');
 
       const dashboardLink = container.querySelector('a[href="/admin"]');
       expect(dashboardLink?.getAttribute('aria-current')).toBe('page');
