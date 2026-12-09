@@ -78,6 +78,7 @@ export function SupportView({ role }: { role: SupportRole }) {
             <article key={a.id} data-testid={`announcement-${a.id}`} className="bg-primary-50 border border-primary-200 rounded-2xl p-4 text-xs">
               <h2 className="font-bold text-primary-900 flex items-center gap-2"><Megaphone className="w-4 h-4" />{a.title}</h2>
               <p className="mt-1 text-primary-900 whitespace-pre-line">{a.body}</p>
+              {a.fileName && <p className="mt-2"><a href={`/api/bff/support/announcements/${encodeURIComponent(a.id)}/file`} target="_blank" rel="noopener noreferrer" data-testid={`announcement-file-${a.id}`} className="text-brand font-semibold underline">{a.fileName.toLowerCase().endsWith('.pdf') ? 'View' : 'Download'} {a.fileName}</a></p>}
               <p className="mt-2 text-brand">Posted {fmtWhen(a.createdAt)}{a.expiresAt ? ` · until ${fmtWhen(a.expiresAt)}` : ''}</p>
             </article>
           ))}

@@ -89,7 +89,7 @@ import {
 import { downloadDossierHandler } from './controllers/dossier.controller.js';
 import { analyticsHandler, calendarHandler, leaderboardHandler } from './controllers/insights.controller.js';
 import {
-  supportContentHandler, supportAdminHandler, sendSupportMessageHandler, replySupportMessageHandler, saveAnnouncementHandler, saveFaqItemHandler
+  supportContentHandler, supportAdminHandler, sendSupportMessageHandler, replySupportMessageHandler, saveAnnouncementHandler, saveFaqItemHandler, uploadAnnouncementFileHandler, getAnnouncementFileHandler
 } from './controllers/support.controller.js';
 import {
   listLibraryHandler, getLibraryDocumentHandler, getLibraryFileHandler, saveLibraryDocumentHandler, uploadLibraryFileHandler, deleteLibraryDocumentHandler
@@ -187,8 +187,8 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     }
   }));
 
-  // A library document's file (migration 028): raw bytes, up to 15 MB
-  app.use('/api/v1/library/:id/file', express.raw({
+  // A library document's or an announcement's file (migrations 028, 034): raw bytes, up to 15 MB
+  app.use(['/api/v1/library/:id/file', '/api/v1/support/announcements/:id/file'], express.raw({
     type: () => true,
     limit: '16mb',
     verify: (req: Request, _res: Response, buf: Buffer) => {
@@ -363,6 +363,8 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.post('/support/messages', sendSupportMessageHandler(options?.dbPool));
   protectedApiRouter.post('/support/messages/:id/reply', replySupportMessageHandler(options?.dbPool));
   protectedApiRouter.post('/support/announcements', saveAnnouncementHandler(options?.dbPool));
+  protectedApiRouter.post('/support/announcements/:id/file', uploadAnnouncementFileHandler(options?.dbPool, scannerService));
+  protectedApiRouter.get('/support/announcements/:id/file', getAnnouncementFileHandler(options?.dbPool));
   protectedApiRouter.post('/support/faq', saveFaqItemHandler(options?.dbPool));
   // Resources and policy documents (migration 028)
   protectedApiRouter.get('/library', listLibraryHandler(options?.dbPool));

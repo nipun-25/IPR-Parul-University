@@ -57,6 +57,7 @@ describe('Phase 10b UI: support', () => {
       stub(student, { '/api/bff/support': () => json({ success: true, support: content }) });
       await render(<StudentSupportPage />);
       expect(q('announcement-n1')?.textContent).toContain('Maintenance tonight');
+      expect(q('announcement-file-n1')).toBeNull();
       expect(container.textContent).toContain('Getting started');
       expect(container.textContent).toContain('Account');
       expect(q('faq-a-f1')).toBeNull();
@@ -164,6 +165,26 @@ describe('Phase 10b UI: support', () => {
       await act(async () => { q('announcement-toggle-n1')?.click(); });
       await settle();
       expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body)).toMatchObject({ id: 'n1', isActive: false, audience: ['Student'] });
+    });
+
+    it('attaches a chosen PDF to a new announcement after saving it, and links the file of an existing one', async () => {
+      const withFile = { ...adminData, announcements: [{ ...adminData.announcements[0], fileName: 'Holiday list.pdf' }] };
+      stub(admin, { ...routes(), '/support/announcements/n2/file': () => json({ success: true }), '/api/bff/support/admin': () => json({ success: true, support: withFile }) });
+      await render(<AdminSupportPage />);
+      await act(async () => { q('support-tab-announcements')?.click(); });
+      expect(q('announcement-file-n1')?.getAttribute('href')).toBe('/api/bff/support/announcements/n1/file');
+      expect(q('announcement-file-n1')?.textContent).toContain('View Holiday list.pdf');
+      await act(async () => { q('announcement-add')?.click(); });
+      await type(q('announcement-title'), 'Policy');
+      await type(q('announcement-body'), 'New policy attached');
+      const input = q('announcement-file') as HTMLInputElement;
+      const pdf = new File(['%PDF-1.4'], 'policy.pdf', { type: 'application/pdf' });
+      await act(async () => { Object.defineProperty(input, 'files', { value: [pdf], configurable: true }); input.dispatchEvent(new Event('change', { bubbles: true })); });
+      await act(async () => { q('announcement-form')?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
+      await settle();
+      const upload = calls.find((c) => c.method === 'POST' && c.url.startsWith('/api/bff/support/announcements/n2/file'));
+      expect(upload?.url).toContain('name=policy.pdf');
+      expect(q('support-admin-notice')?.textContent).toContain('Announcement saved');
     });
 
     it('adds an FAQ entry and hides an existing one', async () => {

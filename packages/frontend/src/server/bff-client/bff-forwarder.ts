@@ -325,6 +325,8 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     mapToBackendPath: (m) => `/api/v1/support/messages/${m[1]}/reply`
   },
   { regex: /^\/support\/announcements$/, method: 'POST', scope: 'OP_MANAGE_SUPPORT', mapToBackendPath: () => '/api/v1/support/announcements' },
+  { regex: /^\/support\/announcements\/([a-zA-Z0-9-]+)\/file$/, method: 'POST', scope: 'OP_MANAGE_SUPPORT', mapToBackendPath: (m) => `/api/v1/support/announcements/${m[1]}/file` },
+  { regex: /^\/support\/announcements\/([a-zA-Z0-9-]+)\/file$/, method: 'GET', scope: 'OP_VIEW_SUPPORT', mapToBackendPath: (m) => `/api/v1/support/announcements/${m[1]}/file` },
   { regex: /^\/support\/faq$/, method: 'POST', scope: 'OP_MANAGE_SUPPORT', mapToBackendPath: () => '/api/v1/support/faq' },
   { regex: /^\/library$/, method: 'GET', scope: 'OP_VIEW_LIBRARY', mapToBackendPath: () => '/api/v1/library' },
   { regex: /^\/library$/, method: 'POST', scope: 'OP_MANAGE_LIBRARY', mapToBackendPath: () => '/api/v1/library' },

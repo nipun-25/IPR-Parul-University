@@ -38,7 +38,8 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '030_withdraw_delete_disclosure.sql',
     '031_form_inventor_signatures.sql',
     '032_password_reset.sql',
-    '033_tracking_number_prefix.sql'
+    '033_tracking_number_prefix.sql',
+    '034_announcement_files.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {
@@ -867,6 +868,17 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
       'save_library_document_v1\\(JSONB, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, INT, BOOLEAN\\)',
       'set_library_file_v1\\(JSONB, UUID, BYTEA, TEXT, TEXT\\)', 'delete_library_document_v1\\(JSONB, UUID\\)'
     ]) {
+      expect(content).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${sig} FROM PUBLIC;`));
+      expect(content).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${sig} TO ipr_app;`));
+    }
+  });
+
+  it('034_announcement_files.sql: only the Administrator attaches a PDF or Word file, readers see it only if they may see the announcement', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '034_announcement_files.sql'), 'utf-8');
+    expect(content).toContain("verify_and_consume_request_assertion_v1(p_assertion, 'OP_MANAGE_SUPPORT')");
+    expect(content).toContain("'application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'");
+    expect(content).toContain('a.audience && v_user.roles');
+    for (const sig of ['set_announcement_file_v1\\(JSONB, UUID, BYTEA, TEXT, TEXT\\)', 'get_announcement_file_v1\\(JSONB, UUID\\)', 'get_support_content_v1\\(JSONB\\)', 'get_support_admin_v1\\(JSONB\\)']) {
       expect(content).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${sig} FROM PUBLIC;`));
       expect(content).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${sig} TO ipr_app;`));
     }

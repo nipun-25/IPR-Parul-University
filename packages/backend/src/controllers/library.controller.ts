@@ -95,31 +95,37 @@ export function saveLibraryDocumentHandler(dbPool?: Pool) {
   };
 }
 
+/** A PDF or Word upload (raw body, ?name=): size, real type and virus scan are checked before anything is stored. */
+export async function acceptDocumentUpload(req: Request, scanner?: AntivirusScannerService): Promise<{ bytes: Buffer; name: string; mime: string }> {
+  const bytes = Buffer.isBuffer(req.body) ? req.body : (req.rawBody ?? Buffer.alloc(0));
+  const name = String(req.query.name ?? '').trim();
+  if (bytes.length === 0) throw new AppError({ statusCode: 400, code: 'VALIDATION_FAILED', title: 'Validation Failed', detail: 'Choose a PDF or Word file to upload.' });
+  if (!name || name.length > 255) throw new AppError({ statusCode: 400, code: 'VALIDATION_FAILED', title: 'Validation Failed', detail: 'The file needs a name of up to 255 characters.' });
+  if (bytes.length > LIBRARY_FILE_MAX_BYTES) throw new AppError({ statusCode: 413, code: 'PAYLOAD_TOO_LARGE', title: 'File Too Large', detail: 'The file must be 15 MB or smaller.' });
+  const mime = sniffLibraryFile(bytes);
+  if (!mime) throw new AppError({ statusCode: 415, code: 'UNSUPPORTED_MEDIA_TYPE', title: 'Unsupported File', detail: 'Only PDF and Word (.docx) files are accepted.' });
+  // Never store a file that was not scanned.
+  const down = () => new AppError({ statusCode: 503, code: 'SCANNER_UNAVAILABLE', title: 'Antivirus Scanner Unavailable', detail: 'The antivirus scanner is not available right now, so the file was not accepted. Please try again shortly.' });
+  if (!scanner) throw down();
+  let verdict;
+  try {
+    verdict = await scanner.scanBytes(bytes);
+  } catch (scanErr) {
+    throw scanErr instanceof ScannerUnavailableError ? down() : scanErr;
+  }
+  if (verdict.status !== 'CLEAN') {
+    throw new AppError({ statusCode: 422, code: 'FILE_REJECTED', title: 'File Rejected', detail: verdict.status === 'INFECTED' ? 'The file failed the antivirus scan and was not accepted.' : 'The file could not be scanned and was not accepted.' });
+  }
+  return { bytes, name, mime };
+}
+
 /** POST /api/v1/library/:id/file?name=... (raw bytes; type-checked and virus-scanned before it is stored) */
 export function uploadLibraryFileHandler(dbPool?: Pool, scanner?: AntivirusScannerService) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const pool = ctx(dbPool, req);
       const id = idOf(req);
-      const bytes = Buffer.isBuffer(req.body) ? req.body : (req.rawBody ?? Buffer.alloc(0));
-      const name = String(req.query.name ?? '').trim();
-      if (bytes.length === 0) throw new AppError({ statusCode: 400, code: 'VALIDATION_FAILED', title: 'Validation Failed', detail: 'Choose a PDF or Word file to upload.' });
-      if (!name || name.length > 255) throw new AppError({ statusCode: 400, code: 'VALIDATION_FAILED', title: 'Validation Failed', detail: 'The file needs a name of up to 255 characters.' });
-      if (bytes.length > LIBRARY_FILE_MAX_BYTES) throw new AppError({ statusCode: 413, code: 'PAYLOAD_TOO_LARGE', title: 'File Too Large', detail: 'The file must be 15 MB or smaller.' });
-      const mime = sniffLibraryFile(bytes);
-      if (!mime) throw new AppError({ statusCode: 415, code: 'UNSUPPORTED_MEDIA_TYPE', title: 'Unsupported File', detail: 'Only PDF and Word (.docx) files are accepted.' });
-      // Never store a file that was not scanned.
-      const down = () => new AppError({ statusCode: 503, code: 'SCANNER_UNAVAILABLE', title: 'Antivirus Scanner Unavailable', detail: 'The antivirus scanner is not available right now, so the file was not accepted. Please try again shortly.' });
-      if (!scanner) throw down();
-      let verdict;
-      try {
-        verdict = await scanner.scanBytes(bytes);
-      } catch (scanErr) {
-        throw scanErr instanceof ScannerUnavailableError ? down() : scanErr;
-      }
-      if (verdict.status !== 'CLEAN') {
-        throw new AppError({ statusCode: 422, code: 'FILE_REJECTED', title: 'File Rejected', detail: verdict.status === 'INFECTED' ? 'The file failed the antivirus scan and was not accepted.' : 'The file could not be scanned and was not accepted.' });
-      }
+      const { bytes, name, mime } = await acceptDocumentUpload(req, scanner);
       await pool.query('SELECT public.set_library_file_v1($1::jsonb, $2::uuid, $3::bytea, $4::text, $5::text)', [JSON.stringify(req.assertion), id, bytes, name, mime]);
       res.status(200).json({ success: true });
     } catch (err) {

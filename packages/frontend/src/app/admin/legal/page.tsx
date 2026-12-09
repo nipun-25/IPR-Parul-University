@@ -54,11 +54,11 @@ export default function AdminLegalPage() {
       const res = await fetch(`/api/bff/admin/users?${params.toString()}`, { credentials: 'include' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.detail || data.message || 'Failed to load Legal officers.');
+        throw new Error(data.detail || data.message || 'Failed to load authorized signatories.');
       }
       setOfficers(Array.isArray(data.users) ? data.users : []);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Unable to load Legal officers.');
+      setError(err instanceof Error ? err.message : 'Unable to load authorized signatories.');
     } finally {
       setLoading(false);
     }
@@ -73,7 +73,7 @@ export default function AdminLegalPage() {
       role="Administrator"
       isBackendConnected={isBackendConnected}
       currentPath="/admin/legal"
-      title="Legal Officers & Classification Oversight"
+      title="Authorized Signatories & Classification Oversight"
       subtitle="Internal University Legal Cell and External IP Counsel accounts eligible for case assignments"
       actions={
         <Link
@@ -98,7 +98,7 @@ export default function AdminLegalPage() {
             onChange={(e) => setClassificationFilter(e.target.value as '' | LegalClassification)}
             className="px-3 py-1.5 border border-gray-300 rounded-lg bg-white text-xs focus:outline-none focus:ring-2 focus:ring-rose-500"
           >
-            <option value="">All Legal Officers</option>
+            <option value="">All Authorized Signatories</option>
             <option value="INTERNAL">INTERNAL</option>
             <option value="EXTERNAL">EXTERNAL</option>
           </select>
@@ -122,9 +122,9 @@ export default function AdminLegalPage() {
 
       <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
         {loading ? (
-          <div className="py-12 text-center text-xs text-gray-500">Loading Legal officers...</div>
+          <div className="py-12 text-center text-xs text-gray-500">Loading authorized signatories...</div>
         ) : officers.length === 0 ? (
-          <div className="py-12 text-center text-xs text-gray-500">No Legal officers matched the selected filter.</div>
+          <div className="py-12 text-center text-xs text-gray-500">No authorized signatories matched the selected filter.</div>
         ) : (
           <table className="w-full text-left border-collapse text-xs">
             <thead>
