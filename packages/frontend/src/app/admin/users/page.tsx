@@ -52,7 +52,7 @@ export default function AdminUsersPage() {
   // Selected user details dialog
   const [selectedUser, setSelectedUser] = useState<AdminUserListItemDto | null>(null);
 
-  // Add Legal Officer provisioning dialog
+  // Add Authorized Signatory provisioning dialog
   const [showProvisionModal, setShowProvisionModal] = useState<boolean>(false);
   const [provFullName, setProvFullName] = useState<string>('');
   const [provEmail, setProvEmail] = useState<string>('');
@@ -319,7 +319,7 @@ export default function AdminUsersPage() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
-        setProvisionError(data.detail || data.message || 'Failed to provision Legal Officer account.');
+        setProvisionError(data.detail || data.message || 'Failed to provision Authorized Signatory account.');
         return;
       }
 
@@ -331,7 +331,7 @@ export default function AdminUsersPage() {
       setOffset(0);
       await fetchUsersDirectory(appliedSearch, roleFilter, classificationFilter, limit, 0);
     } catch {
-      setProvisionError('Network error while provisioning Legal Officer account.');
+      setProvisionError('Network error while provisioning Authorized Signatory account.');
     } finally {
       setProvisioning(false);
     }
@@ -360,7 +360,7 @@ export default function AdminUsersPage() {
           className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl shadow-sm transition focus:outline-none focus:ring-2 focus:ring-rose-500"
         >
           <UserPlus className="w-4 h-4" />
-          <span>Add Legal Officer</span>
+          <span>Add Authorized Signatory</span>
         </button>
       }
     >
@@ -759,7 +759,7 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      {/* Add Legal Officer Provisioning Dialog */}
+      {/* Add Authorized Signatory Provisioning Dialog */}
       {showProvisionModal && (
         <div
           role="dialog"
@@ -772,7 +772,7 @@ export default function AdminUsersPage() {
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <div>
                 <h2 id="provision-legal-title" className="text-base font-bold text-gray-900">
-                  Add Legal Officer
+                  Add Authorized Signatory
                 </h2>
                 <p className="text-gray-500 mt-0.5">
                   Create an Internal or External Legal account. A temporary password is emailed to them.
@@ -781,7 +781,7 @@ export default function AdminUsersPage() {
               <button
                 type="button"
                 onClick={closeProvisionModal}
-                aria-label="Close Add Legal Officer dialog"
+                aria-label="Close Add Authorized Signatory dialog"
                 className="p-1 text-gray-400 hover:text-gray-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500"
               >
                 <X className="w-5 h-5" />
@@ -791,7 +791,7 @@ export default function AdminUsersPage() {
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-900">
               <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <p>
-                The portal generates a one-time temporary password and emails it directly to this address; you will not see it. At first sign-in the Legal officer must set their own password, and only that new password works afterwards. If the email cannot be sent, the account is not created.
+                The portal generates a one-time temporary password and emails it directly to this address; you will not see it. At first sign-in the Authorized Signatory must set their own password, and only that new password works afterwards. If the email cannot be sent, the account is not created.
               </p>
             </div>
 

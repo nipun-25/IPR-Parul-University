@@ -220,7 +220,7 @@ export default function AdminDashboardPage() {
             colorScheme="emerald"
           />
           <StatCard
-            title="Legal Officers"
+            title="Authorized Signatories"
             value={loading ? '—' : loadError ? 'Error' : metrics?.totalLegalOfficers ?? 0}
             subtitle="Internal & External Legal"
             icon={Scale}

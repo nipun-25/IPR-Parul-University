@@ -35,7 +35,7 @@ export const SaveFaqItemSchema = z.object({
 export type SaveFaqItemDto = z.infer<typeof SaveFaqItemSchema>;
 
 export interface FaqItemDto { id: string; category: string; question: string; answer: string; sortOrder?: number; isActive?: boolean }
-export interface AnnouncementDto { id: string; title: string; body: string; createdAt: string; expiresAt: string | null; audience?: string[]; isActive?: boolean }
+export interface AnnouncementDto { id: string; title: string; body: string; createdAt: string; expiresAt: string | null; audience?: string[]; isActive?: boolean; fileName?: string | null }
 export interface MySupportMessageDto { id: string; topic: string; message: string; trackingNumber: string | null; status: 'OPEN' | 'ANSWERED'; reply: string | null; repliedAt: string | null; createdAt: string }
 export interface SupportContentDto { faq: FaqItemDto[]; announcements: AnnouncementDto[]; myMessages: MySupportMessageDto[] }
 export interface AdminSupportMessageDto extends MySupportMessageDto { senderName: string; senderEmail: string; senderRoles: string[] }

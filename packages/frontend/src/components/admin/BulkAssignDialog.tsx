@@ -54,7 +54,7 @@ export function BulkAssignDialog({ disclosures, legalOfficers, csrfToken, onClos
         })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setConfirmStep(false); setError(data.detail || data.message || 'Failed to assign Legal officer.'); return; }
+      if (!res.ok) { setConfirmStep(false); setError(data.detail || data.message || 'Failed to assign Authorized Signatory.'); return; }
       setResult({ assigned: data.assigned ?? [], failed: data.failed ?? [] });
     } catch {
       setConfirmStep(false);
@@ -112,7 +112,7 @@ export function BulkAssignDialog({ disclosures, legalOfficers, csrfToken, onClos
             <div>
               <label htmlFor="bulk-officer" className="block font-semibold text-gray-700 mb-1">{TYPE_LABEL[classification]} officer</label>
               {officers.length === 0 ? (
-                <p data-testid="bulk-no-officers" className="p-3 rounded-xl border border-dashed border-gray-300 text-gray-600">No active {TYPE_LABEL[classification]} officers yet. Add one under Users → Add Legal Officer.</p>
+                <p data-testid="bulk-no-officers" className="p-3 rounded-xl border border-dashed border-gray-300 text-gray-600">No active {TYPE_LABEL[classification]} officers yet. Add one under Users → Add Authorized Signatory.</p>
               ) : (
                 <select id="bulk-officer" data-testid="bulk-officer" value={officerId} onChange={(e) => { setOfficerId(e.target.value); setConfirmStep(false); }} className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white">
                   {officers.map((o) => <option key={o.id} value={o.id}>{o.fullName} — {o.email}</option>)}

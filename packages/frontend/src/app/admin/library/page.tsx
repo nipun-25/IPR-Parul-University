@@ -21,6 +21,7 @@ export default function AdminLibraryPage() {
   const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   const csrf = session.status === 'ready' ? session.csrfToken : '';
@@ -55,7 +56,32 @@ export default function AdminLibraryPage() {
     }
   }
 
-  const save = (d: Draft) => act(async () => { await postJson('/library', payload(d), csrf, 'The document could not be saved.'); setDraft(null); }, 'Document saved.');
+  async function sendFile(id: string, file: File) {
+    const res = await fetch(`/api/bff/library/${encodeURIComponent(id)}/file?name=${encodeURIComponent(file.name)}`, {
+      method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/octet-stream', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) }, body: file
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || data.message || 'The file could not be uploaded.');
+  }
+
+  /** A file chosen in the form is uploaded right after the entry is saved; a published entry is published once its file is in. */
+  const save = (d: Draft) => act(async () => {
+    const file = d.kind === 'FILE' ? pendingFile : null;
+    if (file && file.size > MAX_BYTES) throw new Error('The file must be 15 MB or smaller.');
+    const saved = await postJson('/library', payload(file ? { ...d, isPublished: false } : d), csrf, 'The document could not be saved.');
+    const id = d.id ?? (saved.id as string | undefined);
+    if (file) {
+      if (!id) throw new Error('The document was saved but its id was not returned, so the file was not uploaded.');
+      try {
+        await sendFile(id, file);
+      } catch (err) {
+        setDraft(null); setPendingFile(null);
+        throw new Error(`The document was saved, but its file was not uploaded: ${err instanceof Error ? err.message : 'upload failed'} Use “Upload file” on the document to try again.`);
+      }
+      if (d.isPublished) await postJson('/library', payload(d), csrf, 'The file was uploaded but the document could not be published.');
+    }
+    setDraft(null); setPendingFile(null);
+  }, 'Document saved.');
 
   /** The list carries no text, so a TEXT entry's body is fetched before it is edited or re-saved (never overwritten blank). */
   async function fullDraft(d: LibraryDocumentDto): Promise<Draft> {
@@ -68,6 +94,7 @@ export default function AdminLibraryPage() {
 
   async function edit(d: LibraryDocumentDto) {
     setNotice(null);
+    setPendingFile(null);
     try { setDraft(await fullDraft(d)); } catch (err) { setNotice({ kind: 'error', text: err instanceof Error ? err.message : 'The document could not be loaded.' }); }
   }
 
@@ -79,13 +106,7 @@ export default function AdminLibraryPage() {
   async function upload(d: LibraryDocumentDto, file: File | undefined) {
     if (!file) return;
     if (file.size > MAX_BYTES) { setNotice({ kind: 'error', text: 'The file must be 15 MB or smaller.' }); return; }
-    await act(async () => {
-      const res = await fetch(`/api/bff/library/${encodeURIComponent(d.id)}/file?name=${encodeURIComponent(file.name)}`, {
-        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/octet-stream', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) }, body: file
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || data.message || 'The file could not be uploaded.');
-    }, 'File uploaded.');
+    await act(() => sendFile(d.id, file), 'File uploaded.');
   }
 
   const remove = (d: LibraryDocumentDto) => {
@@ -101,7 +122,7 @@ export default function AdminLibraryPage() {
 
   return (
     <PortalShell role="Administrator" currentPath="/admin/library" title="Resources & Policies" subtitle="Publish the IPR Cell's official guides and policy documents" isBackendConnected={session.status === 'ready'} user={user}
-      actions={<button type="button" onClick={() => { setNotice(null); setDraft({ ...EMPTY }); }} data-testid="library-add" className="px-3.5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl">Add document</button>}>
+      actions={<button type="button" onClick={() => { setNotice(null); setPendingFile(null); setDraft({ ...EMPTY }); }} data-testid="library-add" className="px-3.5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl">Add document</button>}>
       {(session.status === 'error' || loadError) && (
         <div role="alert" data-testid="library-admin-error" className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-700 flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{session.status === 'error' ? session.message : loadError}</div>
       )}
@@ -126,7 +147,11 @@ export default function AdminLibraryPage() {
             <input className={input} type="url" required value={draft.linkUrl} onChange={(e) => set({ linkUrl: e.target.value })} data-testid="library-link" /></label>}
           {draft.kind === 'TEXT' && <label className="md:col-span-2 block"><span className="block font-semibold text-gray-700 mb-1">Text *</span>
             <textarea className={input} rows={8} required maxLength={100000} value={draft.bodyText} onChange={(e) => set({ bodyText: e.target.value })} data-testid="library-body" /></label>}
-          {draft.kind === 'FILE' && <p className="md:col-span-2 text-gray-500">Save first, then choose the PDF or Word file from the list below. A file entry can be published only once its file is uploaded.</p>}
+          {draft.kind === 'FILE' && (
+            <label className="md:col-span-2 block"><span className="block font-semibold text-gray-700 mb-1">PDF or Word file (up to 15 MB){draft.id ? ' — leave empty to keep the current file' : ' *'}</span>
+              <input type="file" className={input} required={!draft.id} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setPendingFile(e.target.files?.[0] ?? null)} data-testid="library-file" />
+              {pendingFile && <span className="block mt-1 text-gray-500">{pendingFile.name}</span>}</label>
+          )}
           <label className="block"><span className="block font-semibold text-gray-700 mb-1">Version (as stated on the document)</span>
             <input className={input} maxLength={64} value={draft.versionLabel} onChange={(e) => set({ versionLabel: e.target.value })} data-testid="library-version" /></label>
           <label className="block"><span className="block font-semibold text-gray-700 mb-1">Order (smaller shows first)</span>
@@ -134,7 +159,7 @@ export default function AdminLibraryPage() {
           <label className="md:col-span-2 flex items-center gap-2"><input type="checkbox" checked={draft.isPublished} onChange={(e) => set({ isPublished: e.target.checked })} data-testid="library-published" />Published (visible to every signed-in user)</label>
           <div className="md:col-span-2 flex gap-2">
             <button type="submit" disabled={busy} data-testid="library-save" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
-            <button type="button" onClick={() => setDraft(null)} className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl font-semibold">Cancel</button>
+            <button type="button" onClick={() => { setDraft(null); setPendingFile(null); }} className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl font-semibold">Cancel</button>
           </div>
         </form>
       )}

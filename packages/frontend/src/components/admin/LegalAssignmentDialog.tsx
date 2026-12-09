@@ -94,12 +94,12 @@ export function LegalAssignmentDialog({ mode, disclosure, legalOfficers, csrfTok
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setConfirmStep(false);
-        setError(data.detail || data.message || (mode === 'ASSIGN' ? 'Failed to assign Legal officer.' : 'Failed to record Administrator takeover.'));
+        setError(data.detail || data.message || (mode === 'ASSIGN' ? 'Failed to assign Authorized Signatory.' : 'Failed to record Administrator takeover.'));
         return;
       }
       onCompleted(
         mode === 'ASSIGN'
-          ? `Assigned ${officer?.fullName || 'Legal officer'} (${TYPE_LABEL[classification]}) to "${disclosure.title}".`
+          ? `Assigned ${officer?.fullName || 'Authorized Signatory'} (${TYPE_LABEL[classification]}) to "${disclosure.title}".`
           : `You took over "${disclosure.title}" as Administrator.`
       );
     } catch {
@@ -158,7 +158,7 @@ export function LegalAssignmentDialog({ mode, disclosure, legalOfficers, csrfTok
                 </label>
                 {officersOfType.length === 0 ? (
                   <p data-testid="assign-no-officers" className="p-3 rounded-xl border border-dashed border-gray-300 text-gray-600">
-                    No active {TYPE_LABEL[classification]} officers yet. Add one under Users → Add Legal Officer.
+                    No active {TYPE_LABEL[classification]} officers yet. Add one under Users → Add Authorized Signatory.
                   </p>
                 ) : (
                   <select
@@ -189,7 +189,7 @@ export function LegalAssignmentDialog({ mode, disclosure, legalOfficers, csrfTok
                 {current
                   ? `The current assignment (${currentLabel}) will end and stay in the history. The case keeps its current stage.`
                   : 'This starts the patent case at Cell Review.'}
-                {mode === 'TAKEOVER' && ' No Legal officer will be on the case until you assign one.'}
+                {mode === 'TAKEOVER' && ' No Authorized Signatory will be on the case until you assign one.'}
               </p>
             </div>
           )}
