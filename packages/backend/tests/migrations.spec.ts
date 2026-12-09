@@ -37,7 +37,8 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '029_stage_reminders.sql',
     '030_withdraw_delete_disclosure.sql',
     '031_form_inventor_signatures.sql',
-    '032_password_reset.sql'
+    '032_password_reset.sql',
+    '033_tracking_number_prefix.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {
@@ -58,6 +59,17 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
       expect(content).toContain(`ALTER FUNCTION auth_internal.${fn} OWNER TO ipr_definer;`);
       expect(content).toContain(`REVOKE ALL ON FUNCTION auth_internal.${fn} FROM PUBLIC;`);
     }
+  });
+
+  it('033_tracking_number_prefix.sql: changes only the prefix, for new and issued numbers, leaving the audit log alone', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '033_tracking_number_prefix.sql'), 'utf-8');
+    expect(content).toContain('BEGIN;');
+    expect(content).toContain('COMMIT;');
+    expect(content).toContain("replace(pg_get_functiondef(v_fn.oid), ':= ''IPR-'' ||', ':= ''P-'' ||')");
+    for (const table of ['public.disclosures', 'public.support_messages', 'public.notifications', 'public.outbox_tasks']) {
+      expect(content).toContain(`UPDATE ${table}`);
+    }
+    expect(content).not.toMatch(/(UPDATE|DELETE FROM)\s+public\.audit_log/);
   });
 
   it('018_patent_workflow_cell_review_stages.sql: approved 7-stage lifecycle, Cell Review on assignment, submitter tracking', () => {
