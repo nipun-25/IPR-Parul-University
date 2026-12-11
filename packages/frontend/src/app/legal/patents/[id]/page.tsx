@@ -141,8 +141,8 @@ export default function LegalPatentCasePage() {
       {state.kind === 'not-found' && <div data-testid="legal-case-not-found" className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-sm text-gray-700">This case does not exist.</div>}
 
       {ready && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
-          <div className="lg:col-span-2 space-y-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 text-xs">
+          <div className="xl:col-span-2 space-y-6">
             <DetailCard
               title="Patent case"
               icon={<ArrowRightLeft className="w-4 h-4 text-brand" />}

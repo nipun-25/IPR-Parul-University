@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -73,6 +73,7 @@ export function PortalShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [logoutError, setLogoutError] = useState<string>('');
   const [loggingOut, setLoggingOut] = useState(false);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
 
   const displayName = user?.fullName || `${role} User`;
   const displayEmail = user?.email || '';
@@ -207,7 +208,15 @@ export function PortalShell({
     document.addEventListener('keydown', onKey);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    drawerCloseRef.current?.focus();
+    // Rotating a tablet past the sidebar breakpoint hides the drawer, so close it and release the scroll lock.
+    const desktop = window.matchMedia?.('(min-width: 1024px)');
+    const onResize = () => {
+      if (desktop?.matches) setMobileMenuOpen(false);
+    };
+    desktop?.addEventListener('change', onResize);
     return () => {
+      desktop?.removeEventListener('change', onResize);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
     };
@@ -299,25 +308,25 @@ export function PortalShell({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/parul-logo.png" alt="Parul University" className="h-8 w-auto sm:h-10" />
               <span className="hidden border-l border-canvas-lineStrong pl-3 sm:block">
-                <span className="block text-sm font-black uppercase leading-none tracking-widest text-brand">IPR & Patent Cell</span>
+                <span className="block whitespace-nowrap text-sm font-black uppercase leading-none tracking-widest text-brand">IPR & Patent Cell</span>
               </span>
             </Link>
 
-            <span className="ml-1 hidden rounded-full border border-canvas-line bg-canvas px-3 py-1 text-xs font-bold text-gray-700 md:inline-block">
+            <span className="ml-1 hidden rounded-full border border-canvas-line bg-canvas px-3 py-1 text-xs font-bold whitespace-nowrap text-gray-700 md:inline-block">
               {portalLabel}
             </span>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             {isBackendConnected && role === 'Administrator' && (
-              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 sm:inline-flex">
+              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-emerald-700 lg:inline-flex">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
                 Backend Connected
               </span>
             )}
 
             {logoutError && (
-              <span role="alert" className="text-xs font-medium text-rose-600" data-testid="logout-error">
+              <span role="alert" className="max-w-[9rem] text-xs font-medium text-rose-600 sm:max-w-none" data-testid="logout-error">
                 {logoutError}
               </span>
             )}
@@ -350,7 +359,7 @@ export function PortalShell({
                 title="Logout"
                 aria-label="Logout"
                 data-testid="shell-logout-button"
-                className="rounded-lg p-1.5 text-gray-400 transition hover:bg-canvas-sand hover:text-brand disabled:opacity-50"
+                className="rounded-lg p-2.5 text-gray-400 transition hover:bg-canvas-sand hover:text-brand disabled:opacity-50"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -377,10 +386,11 @@ export function PortalShell({
               <div className="flex items-center justify-between border-b border-canvas-line pb-3">
                 <span className="text-sm font-black text-gray-900">{portalLabel}</span>
                 <button
+                  ref={drawerCloseRef}
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close navigation menu"
-                  className="rounded-lg p-1 text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand/40"
+                  className="rounded-lg p-2 text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand/40"
                 >
                   <X className="h-5 w-5" />
                 </button>

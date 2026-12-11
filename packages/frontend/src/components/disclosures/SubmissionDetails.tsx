@@ -26,7 +26,7 @@ export function DetailRow({ label, value }: { label: string; value: React.ReactN
 export function DetailCard({ title, icon, children, actions, testId }: { title: string; icon: React.ReactNode; children: React.ReactNode; actions?: React.ReactNode; testId?: string }) {
   return (
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-5" data-testid={testId}>
-      <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-3 mb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 pb-3 mb-3">
         <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">{icon}{title}</h2>
         {actions}
       </div>
@@ -74,7 +74,7 @@ export function InventorsCard({ form, testIdPrefix = 'inventor', testId = 'inven
               {i === 0 && <span className="ml-1.5 text-[10px] font-semibold text-brand">PRIMARY</span>}
             </p>
             <p className="text-gray-600">{i === 0 || inv.type === 'internal' ? 'Internal' : 'External'} inventor{inv.institute && ` · ${inv.institute}`}{inv.designation && ` · ${inv.designation}`}</p>
-            {inv.email && <p className="text-gray-600">{inv.email}{inv.mobile && ` · ${inv.mobile}`}</p>}
+            {inv.email && <p className="text-gray-600 [overflow-wrap:anywhere]">{inv.email}{inv.mobile && ` · ${inv.mobile}`}</p>}
             {inv.enrollmentNumber && <p className="text-gray-500">Enrollment No. {inv.enrollmentNumber}</p>}
             {inv.misId && <p className="text-gray-500">MIS ID: {inv.misId}</p>}
             {inv.department && <p className="text-gray-500">Department: {inv.department}</p>}

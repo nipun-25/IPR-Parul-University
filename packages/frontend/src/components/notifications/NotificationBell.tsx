@@ -66,7 +66,7 @@ export function NotificationBell({ role, enabled }: { role: string; enabled: boo
       </button>
 
       {open && (
-        <div role="dialog" aria-label="Notifications" data-testid="notification-panel" className="absolute right-0 mt-2 w-[22rem] max-w-[92vw] bg-white border border-canvas-line rounded-2xl shadow-xl z-50 text-xs">
+        <div role="dialog" aria-label="Notifications" data-testid="notification-panel" className="fixed left-2 right-2 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[22rem] bg-white border border-canvas-line rounded-2xl shadow-xl z-50 text-xs">
           <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
             <span className="font-bold text-gray-900 text-sm">Notifications</span>
             <button
@@ -80,7 +80,7 @@ export function NotificationBell({ role, enabled }: { role: string; enabled: boo
             </button>
           </div>
 
-          <ul className="max-h-96 overflow-y-auto divide-y divide-gray-50">
+          <ul className="max-h-[min(24rem,55vh)] overflow-y-auto divide-y divide-gray-50">
             {loading && items.length === 0 && <li className="px-4 py-6 text-center text-gray-500">Loading…</li>}
             {error && <li role="alert" className="px-4 py-3 text-rose-700 bg-rose-50">{error}</li>}
             {!loading && !error && items.length === 0 && <li className="px-4 py-8 text-center text-gray-500" data-testid="notification-empty">You have no notifications yet.</li>}
@@ -108,7 +108,7 @@ export function NotificationBell({ role, enabled }: { role: string; enabled: boo
 
           <div className="flex items-center justify-between px-4 py-2.5 border-t border-gray-100 text-[11px]">
             <span className={live ? 'text-emerald-600' : 'text-gray-400'} data-testid="notification-live">{live ? '● Live' : 'Refreshes every minute'}</span>
-            <Link href={inboxPath} onClick={() => setOpen(false)} className="font-semibold text-brand">View all</Link>
+            <Link href={inboxPath} onClick={() => setOpen(false)} className="inline-block py-1 font-semibold text-brand">View all</Link>
           </div>
         </div>
       )}

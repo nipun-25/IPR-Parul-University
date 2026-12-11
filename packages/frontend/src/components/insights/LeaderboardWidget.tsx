@@ -32,7 +32,7 @@ export function LeaderboardWidget({ role }: { role: LeaderboardRole }) {
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-4 text-xs" data-testid="leaderboard-widget">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2"><Award className="w-4 h-4 text-amber-500" />Leaderboard</h2>
-        <Link href={`/${SLUG[role]}/leaderboard`} className="font-semibold text-brand" data-testid="leaderboard-widget-link">View all</Link>
+        <Link href={`/${SLUG[role]}/leaderboard`} className="inline-block py-1 font-semibold text-brand" data-testid="leaderboard-widget-link">View all</Link>
       </div>
       {state.kind === 'loading' && <p className="text-gray-500">Loading…</p>}
       {state.kind === 'error' && <p role="alert" data-testid="leaderboard-widget-error" className="text-rose-700">{state.message}</p>}

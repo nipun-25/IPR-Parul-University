@@ -140,7 +140,7 @@ export function StageChat({ disclosureId, csrfToken, pollSeconds = 15, allowView
                 <li key={m.id} data-testid={`chat-message-${m.id}`} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
                   <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 ${m.mine ? 'bg-primary-50 border border-primary-100' : 'bg-gray-50 border border-canvas-line'}`}>
                     <p className="text-[11px] text-gray-500"><span className="font-semibold text-gray-700">{m.senderName}</span> · {m.senderRole} · {when(m.createdAt)}</p>
-                    {m.body && <p className="mt-0.5 text-gray-900 whitespace-pre-wrap break-words">{m.body}</p>}
+                    {m.body && <p className="mt-0.5 text-gray-900 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.body}</p>}
                     {m.attachments.length > 0 && (
                       <ul className="mt-1.5 space-y-1">
                         {m.attachments.map((a) => (

@@ -48,7 +48,7 @@ export function StageTransitionDialog({ patent, title, csrfToken, onClose, onCom
 
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="stage-dialog-title" data-testid="stage-transition-dialog" className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs">
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-gray-100 pb-3">
           <h2 id="stage-dialog-title" className="text-base font-bold text-gray-900">Change stage</h2>
           <button type="button" onClick={onClose} aria-label="Close stage dialog"><X className="w-5 h-5 text-gray-400" /></button>

@@ -126,6 +126,7 @@ export default function AdminLegalPage() {
         ) : officers.length === 0 ? (
           <div className="py-12 text-center text-xs text-gray-500">No authorized signatories matched the selected filter.</div>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
@@ -154,6 +155,7 @@ export default function AdminLegalPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </PortalShell>

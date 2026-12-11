@@ -69,14 +69,14 @@ export function NotificationsInbox({ role }: { role: InboxRole }) {
               const unread = item.readAt === null;
               const target = safePortalLink(item.link);
               return (
-                <li key={item.id} data-testid={`inbox-item-${item.id}`} className={`px-4 py-3.5 flex items-start gap-3 ${unread ? 'bg-primary-50/40' : ''}`}>
+                <li key={item.id} data-testid={`inbox-item-${item.id}`} className={`px-4 py-3.5 flex flex-wrap items-start gap-3 sm:flex-nowrap ${unread ? 'bg-primary-50/40' : ''}`}>
                   <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${unread ? 'bg-brand' : 'bg-gray-200'}`} aria-label={unread ? 'Unread' : 'Read'} />
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-gray-900">{item.title}</p>
                     <p className="text-gray-600 mt-0.5">{item.body}</p>
                     <p className="text-[11px] text-gray-400 mt-1">{formatRelativeTime(item.createdAt)} · {new Date(item.createdAt).toLocaleString('en-GB')}</p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex w-full items-center justify-end gap-2 shrink-0 sm:w-auto">
                     {target && (
                       <Link href={target} onClick={() => unread && void n.markRead(item.id)} data-testid={`inbox-open-${item.id}`} className="px-2.5 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200">Open</Link>
                     )}

@@ -28,7 +28,7 @@ export function ProfileView({ role }: { role: ProfileRole }) {
       )}
       {session.status === 'loading' && <p className="text-xs text-gray-500" data-testid="profile-loading">Loading…</p>}
       {user && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 text-xs">
           <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 text-center space-y-2" data-testid="profile-card">
             <div className="w-20 h-20 rounded-full bg-gradient-to-br from-brand to-brand-deeper text-white font-bold flex items-center justify-center text-2xl mx-auto shadow-md">{initials || <User className="w-8 h-8" />}</div>
             <h2 className="text-lg font-bold text-gray-900" data-testid="profile-name">{user.fullName}</h2>
@@ -37,14 +37,14 @@ export function ProfileView({ role }: { role: ProfileRole }) {
             </div>
           </section>
 
-          <section className="lg:col-span-2 space-y-6">
+          <section className="xl:col-span-2 space-y-6">
             <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-3" data-testid="profile-details">
               <h3 className="text-base font-bold text-gray-900">Account details</h3>
               <dl className="space-y-3">
-                <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-gray-400" /><dt className="w-28 text-gray-500">E-mail</dt><dd className="font-semibold text-gray-900" data-testid="profile-email">{user.email}</dd></div>
-                <div className="flex items-center gap-2"><User className="w-4 h-4 text-gray-400" /><dt className="w-28 text-gray-500">Name</dt><dd className="font-semibold text-gray-900">{user.fullName}</dd></div>
+                <div className="flex items-center gap-2"><Mail className="w-4 h-4 text-gray-400" /><dt className="w-16 shrink-0 text-gray-500 sm:w-28">E-mail</dt><dd className="min-w-0 font-semibold text-gray-900 [overflow-wrap:anywhere]" data-testid="profile-email">{user.email}</dd></div>
+                <div className="flex items-center gap-2"><User className="w-4 h-4 text-gray-400" /><dt className="w-16 shrink-0 text-gray-500 sm:w-28">Name</dt><dd className="font-semibold text-gray-900">{user.fullName}</dd></div>
                 {role === 'Legal' && user.legalClassification && (
-                  <div className="flex items-center gap-2"><Building className="w-4 h-4 text-gray-400" /><dt className="w-28 text-gray-500">Legal type</dt><dd className="font-semibold text-gray-900" data-testid="profile-legal-type">{CLASSIFICATION[user.legalClassification] ?? user.legalClassification}</dd></div>
+                  <div className="flex items-center gap-2"><Building className="w-4 h-4 text-gray-400" /><dt className="w-16 shrink-0 text-gray-500 sm:w-28">Legal type</dt><dd className="font-semibold text-gray-900" data-testid="profile-legal-type">{CLASSIFICATION[user.legalClassification] ?? user.legalClassification}</dd></div>
                 )}
               </dl>
               <p className="text-gray-500">Name and e-mail are part of your account. Ask an Administrator if either needs correcting.</p>

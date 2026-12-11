@@ -34,7 +34,7 @@ export function JourneyTracker({ role }: { role: 'Student' | 'Faculty' }) {
     <section className="bg-white border border-gray-100 rounded-2xl shadow-sm p-4 text-xs lg:col-span-2" data-testid="journey-tracker">
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2"><Route className="w-4 h-4 text-brand" />Patent journey</h2>
-        <Link href={`/${slug}/tracking`} className="font-semibold text-brand">Full tracking</Link>
+        <Link href={`/${slug}/tracking`} className="inline-block py-1 font-semibold text-brand">Full tracking</Link>
       </div>
       {state.kind === 'loading' && <p className="text-gray-500">Loading…</p>}
       {state.kind === 'error' && <p role="alert" data-testid="journey-error" className="text-rose-700">{state.message}</p>}

@@ -134,7 +134,7 @@ export default function AdminAuditPage() {
                       <td className="px-4 py-3">
                         <details>
                           <summary className="cursor-pointer text-brand font-semibold">View</summary>
-                          <pre className="mt-1 max-w-xs overflow-x-auto bg-gray-50 border border-canvas-line rounded-lg p-2 text-[11px] text-gray-700">{JSON.stringify(item.details, null, 2)}</pre>
+                          <pre className="mt-1 min-w-[16rem] max-w-xs overflow-x-auto bg-gray-50 border border-canvas-line rounded-lg p-2 text-[11px] text-gray-700">{JSON.stringify(item.details, null, 2)}</pre>
                         </details>
                       </td>
                     </tr>

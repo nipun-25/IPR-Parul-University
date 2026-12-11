@@ -171,13 +171,14 @@ export function MyDisclosuresList({ role, title, subtitle, createLabel }: MyDisc
     {
       key: 'trackingNumber',
       header: 'Tracking No.',
-      className: 'w-36 font-mono text-xs font-semibold text-gray-500',
+      className: 'w-36 whitespace-nowrap font-mono text-xs font-semibold text-gray-500',
       render: (disc: DisclosureListItemDto) =>
         disc.trackingNumber ? disc.trackingNumber : <span className="italic text-gray-400">Draft</span>
     },
     {
       key: 'title',
       header: 'Invention Title',
+      className: 'min-w-[14rem]',
       render: (disc: DisclosureListItemDto) => (
         <Link href={disclosureHref(role, disc)} className={`font-bold text-gray-900 transition ${theme.link}`}>
           {disc.title || 'Untitled disclosure'}

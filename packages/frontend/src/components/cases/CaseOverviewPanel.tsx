@@ -147,8 +147,8 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
                             {canSelect && <input type="checkbox" aria-label={`Select ${c.title}`} data-testid={`case-select-${c.disclosureId}`} checked={selected?.has(c.disclosureId) ?? false} onChange={() => onToggle(c.disclosureId)} />}
                           </td>
                         )}
-                        <td className="px-4 py-3 font-mono text-[11px] font-semibold text-brand">{c.trackingNumber ?? '—'}</td>
-                        <td className="px-4 py-3 font-semibold text-gray-900">{c.title}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] font-semibold text-brand">{c.trackingNumber ?? '—'}</td>
+                        <td className="min-w-[14rem] px-4 py-3 font-semibold text-gray-900">{c.title}</td>
                         <td className="px-4 py-3 text-gray-700">{c.inventorName}</td>
                         <td className="px-4 py-3 text-gray-600">{fmtDate(c.submittedAt)}</td>
                         {isAdmin && <td className="px-4 py-3 text-gray-700" data-testid={`case-handler-${c.disclosureId}`}>{c.handlerName ? `${c.handlerName}${c.handlerClassification ? ` · ${c.handlerClassification === 'EXTERNAL' ? 'External' : 'Internal'}` : ''}` : '—'}</td>}

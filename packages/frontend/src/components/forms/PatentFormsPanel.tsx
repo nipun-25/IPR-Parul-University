@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Download, FileText } from 'lucide-react';
 import { DetailCard } from '../disclosures/SubmissionDetails';
 import { postJson } from '../workflow/api';
+import { PublicationDetails } from './PublicationDetails';
 
 interface FormReadiness { form: number; title: string; missing: string[]; manual: string[] }
 interface CaseInfo { trackingNumber: string | null; title: string | null; applicationNumber: string | null; filingDate: string | null }
@@ -84,7 +85,7 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                     {' · '}Filing date {state.info.filingDate ? state.info.filingDate.slice(0, 10) : <span className="text-amber-700">not recorded</span>}
                   </p>
                 </div>
-                <button type="button" onClick={() => startEdit(state.info)} data-testid="filing-edit" className="text-brand font-semibold">Edit</button>
+                <button type="button" onClick={() => startEdit(state.info)} data-testid="filing-edit" className="px-2 py-1 text-brand font-semibold">Edit</button>
               </div>
             ) : (
               <form onSubmit={save} className="grid gap-3 md:grid-cols-3 items-end" data-testid="filing-form">
@@ -101,6 +102,8 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
             )}
           </div>
 
+          <PublicationDetails patentId={patentId} csrfToken={csrfToken} />
+
           <ul className="space-y-2">
             {state.forms.map((f) => {
               const ready = f.missing.length === 0;
@@ -111,7 +114,7 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                       <p className="font-semibold text-gray-900">Form {f.form} <span className="font-normal text-gray-600">· {f.title}</span></p>
                       {ready
                         ? <p className="flex items-center gap-1 text-emerald-700" data-testid={`form-status-${f.form}`}><CheckCircle2 className="w-3.5 h-3.5" /> All details present</p>
-                        : <button type="button" onClick={() => setOpen(open === f.form ? null : f.form)} data-testid={`form-status-${f.form}`} className="text-amber-700 font-semibold text-left">{f.missing.length} missing, left blank on the form {open === f.form ? '▲' : '▼'}</button>}
+                        : <button type="button" onClick={() => setOpen(open === f.form ? null : f.form)} data-testid={`form-status-${f.form}`} className="py-1 text-amber-700 font-semibold text-left">{f.missing.length} missing, left blank on the form {open === f.form ? '▲' : '▼'}</button>}
                     </div>
                     <a href={`/api/bff/patents/${encodeURIComponent(patentId)}/forms/${f.form}/download`} data-testid={`form-download-${f.form}`} className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl"><Download className="w-3.5 h-3.5" /> Word</a>
                   </div>
@@ -120,7 +123,7 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                   )}
                   {f.manual.length > 0 && (
                     <details className="mt-2 text-gray-600">
-                      <summary className="cursor-pointer text-gray-500">To complete by hand</summary>
+                      <summary className="cursor-pointer py-1 text-gray-500">To complete by hand</summary>
                       <ul className="mt-1 list-disc pl-5 space-y-0.5" data-testid={`form-manual-${f.form}`}>{f.manual.map((m) => <li key={m}>{m}</li>)}</ul>
                     </details>
                   )}

@@ -126,9 +126,9 @@ export default function AdminSupportPage() {
                     <span className="font-bold text-gray-900">{m.topic}</span>
                     <span className={`px-2 py-0.5 rounded-full font-semibold ${m.status === 'ANSWERED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>{m.status === 'ANSWERED' ? 'Answered' : 'Open'}</span>
                   </p>
-                  <p className="text-gray-500">{m.senderName} · <a className="text-brand" href={`mailto:${m.senderEmail}`}>{m.senderEmail}</a> · {m.senderRoles.join(', ')} · {fmtWhen(m.createdAt)}{m.trackingNumber ? ` · ${m.trackingNumber}` : ''}</p>
-                  <p className="text-gray-800 whitespace-pre-line">{m.message}</p>
-                  {m.reply && <p className="bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-emerald-900 whitespace-pre-line"><span className="font-semibold">Reply · {fmtWhen(m.repliedAt)}: </span>{m.reply}</p>}
+                  <p className="text-gray-500 [overflow-wrap:anywhere]">{m.senderName} · <a className="text-brand" href={`mailto:${m.senderEmail}`}>{m.senderEmail}</a> · {m.senderRoles.join(', ')} · {fmtWhen(m.createdAt)}{m.trackingNumber ? ` · ${m.trackingNumber}` : ''}</p>
+                  <p className="text-gray-800 whitespace-pre-line [overflow-wrap:anywhere]">{m.message}</p>
+                  {m.reply && <p className="bg-emerald-50 border border-emerald-200 rounded-lg p-2 text-emerald-900 whitespace-pre-line [overflow-wrap:anywhere]"><span className="font-semibold">Reply · {fmtWhen(m.repliedAt)}: </span>{m.reply}</p>}
                   <div className="flex gap-2">
                     <textarea className={input} rows={2} placeholder={m.reply ? 'Write a new reply' : 'Write a reply'} value={replies[m.id] ?? ''} onChange={(e) => setReplies((r) => ({ ...r, [m.id]: e.target.value }))} data-testid={`reply-text-${m.id}`} />
                     <button type="button" disabled={busy || !(replies[m.id] ?? '').trim()} data-testid={`reply-send-${m.id}`}
@@ -166,7 +166,7 @@ export default function AdminSupportPage() {
               {data.announcements.map((a: AnnouncementDto) => (
                 <article key={a.id} data-testid={`admin-announcement-${a.id}`} className="bg-white border border-canvas-line rounded-2xl p-4 space-y-1">
                   <p className="flex items-center justify-between gap-2"><span className="font-bold text-gray-900">{a.title}</span><span className={a.isActive ? 'text-emerald-700 font-semibold' : 'text-gray-500'}>{a.isActive ? 'Visible' : 'Hidden'}</span></p>
-                  <p className="text-gray-700 whitespace-pre-line">{a.body}</p>
+                  <p className="text-gray-700 whitespace-pre-line [overflow-wrap:anywhere]">{a.body}</p>
                   {a.fileName && <p><a href={`/api/bff/support/announcements/${encodeURIComponent(a.id)}/file`} target="_blank" rel="noopener noreferrer" data-testid={`announcement-file-${a.id}`} className="text-brand font-semibold">{fileLinkLabel(a.fileName)} {a.fileName}</a></p>}
                   <p className="text-gray-500">For {a.audience && a.audience.length ? a.audience.join(', ') : 'everyone'}{a.expiresAt ? ` · hides ${fmtWhen(a.expiresAt)}` : ''}</p>
                   <button type="button" className="text-brand font-semibold mr-3" data-testid={`announcement-edit-${a.id}`} onClick={() => { setNotice(null); setAnnFile(null); setAnn({ id: a.id, fileName: a.fileName, title: a.title, body: a.body, audience: a.audience ?? [], expiresAt: toLocalInput(a.expiresAt), isActive: a.isActive ?? true }); }}>Edit</button>
@@ -196,7 +196,7 @@ export default function AdminSupportPage() {
                 <article key={f.id} data-testid={`admin-faq-${f.id}`} className="bg-white border border-canvas-line rounded-2xl p-4 space-y-1">
                   <p className="text-gray-500">{f.category} · order {f.sortOrder} · {f.isActive ? 'Visible' : 'Hidden'}</p>
                   <p className="font-bold text-gray-900">{f.question}</p>
-                  <p className="text-gray-700 whitespace-pre-line">{f.answer}</p>
+                  <p className="text-gray-700 whitespace-pre-line [overflow-wrap:anywhere]">{f.answer}</p>
                   <button type="button" className="text-brand font-semibold mr-3" data-testid={`faq-edit-${f.id}`} onClick={() => { setNotice(null); setFaq({ id: f.id, category: f.category, question: f.question, answer: f.answer, sortOrder: f.sortOrder ?? 0, isActive: f.isActive ?? true }); }}>Edit</button>
                   <button type="button" disabled={busy} className="text-gray-600 font-semibold" data-testid={`faq-toggle-${f.id}`}
                     onClick={() => void run('/support/faq', { id: f.id, category: f.category, question: f.question, answer: f.answer, sortOrder: f.sortOrder ?? 0, isActive: !f.isActive }, f.isActive ? 'FAQ entry hidden.' : 'FAQ entry visible.')}>{f.isActive ? 'Hide' : 'Show'}</button>

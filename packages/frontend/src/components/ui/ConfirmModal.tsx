@@ -58,7 +58,7 @@ export function ConfirmModal({
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-gray-100 p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-gray-100 p-6 space-y-4 max-h-[calc(100dvh-2rem)] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
             <div className={`p-2.5 rounded-xl ${current.iconBg}`}>
@@ -80,7 +80,7 @@ export function ConfirmModal({
 
         {children && <div className="pt-2">{children}</div>}
 
-        <div className="flex justify-end gap-3 pt-3 border-t border-gray-100">
+        <div className="flex flex-wrap justify-end gap-3 pt-3 border-t border-gray-100">
           <button
             type="button"
             onClick={onClose}

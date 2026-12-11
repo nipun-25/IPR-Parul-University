@@ -294,6 +294,10 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     scope: 'OP_SET_FILING_DETAILS',
     mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/filing-details`
   },
+  { regex: /^\/patents\/([a-zA-Z0-9-]+)\/publication-details$/, method: 'GET', scope: 'OP_GENERATE_FORMS', mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/publication-details` },
+  { regex: /^\/patents\/([a-zA-Z0-9-]+)\/publication-details$/, method: 'POST', scope: 'OP_SET_FILING_DETAILS', mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/publication-details` },
+  { regex: /^\/reports\/patents$/, method: 'GET', scope: 'OP_PATENT_REPORT', mapToBackendPath: () => '/api/v1/reports/patents' },
+  { regex: /^\/reports\/patents\/export$/, method: 'POST', scope: 'OP_PATENT_REPORT', mapToBackendPath: () => '/api/v1/reports/patents/export' },
   {
     regex: /^\/patents\/([a-zA-Z0-9-]+)\/forms$/,
     method: 'GET',
