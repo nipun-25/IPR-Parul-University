@@ -7,7 +7,7 @@ export function StageTrack({ stage, testId = 'stage-track' }: { stage: string; t
   const closed = isPatentStage(stage) && TERMINAL_PATENT_STAGES.includes(stage) && stage !== 'GRANTED';
   const idx = (PATENT_WORKFLOW_STAGES as readonly string[]).indexOf(stage);
   return (
-    <ol className="grid grid-cols-7 gap-1.5" data-testid={testId}>
+    <ol className="grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-1.5" data-testid={testId}>
       {PATENT_WORKFLOW_STAGES.map((s, i) => {
         const done = idx >= 0 && (i < idx || (s === 'GRANTED' && stage === 'GRANTED'));
         const current = i === idx && stage !== 'GRANTED';
@@ -23,7 +23,7 @@ export function StageTrack({ stage, testId = 'stage-track' }: { stage: string; t
         );
       })}
       {closed && (
-        <li className="col-span-7 mt-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-800">
+        <li className="col-span-full mt-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-800">
           Case closed as {PATENT_STAGE_LABELS[stage as PatentStage]}
         </li>
       )}

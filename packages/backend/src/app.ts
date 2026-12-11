@@ -87,6 +87,7 @@ import {
   setFilingDetailsHandler
 } from './controllers/forms-foundation.controller.js';
 import { downloadDossierHandler } from './controllers/dossier.controller.js';
+import { listPatentReportHandler, exportPatentReportHandler, getPublicationDetailsHandler, setPublicationDetailsHandler } from './controllers/patent-report.controller.js';
 import { analyticsHandler, calendarHandler, leaderboardHandler } from './controllers/insights.controller.js';
 import {
   supportContentHandler, supportAdminHandler, sendSupportMessageHandler, replySupportMessageHandler, saveAnnouncementHandler, saveFaqItemHandler, uploadAnnouncementFileHandler, getAnnouncementFileHandler
@@ -347,6 +348,10 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.post('/agent-profile/signature', uploadAgentSignatureHandler(options?.dbPool, scannerService));
   protectedApiRouter.delete('/agent-profile/signature', removeAgentSignatureHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/filing-details', setFilingDetailsHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/publication-details', getPublicationDetailsHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/publication-details', setPublicationDetailsHandler(options?.dbPool));
+  protectedApiRouter.get('/reports/patents', listPatentReportHandler(options?.dbPool));
+  protectedApiRouter.post('/reports/patents/export', exportPatentReportHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id/forms', listCaseFormsHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id/forms/:form/download', downloadCaseFormHandler(options?.dbPool, quarantineStorage));
 

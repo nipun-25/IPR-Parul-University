@@ -27,6 +27,7 @@ export * from './dtos/disclosure.dto.js';
 export * from './dtos/patent.dto.js';
 export * from './dtos/support.dto.js';
 export * from './dtos/library.dto.js';
+export * from './dtos/patent-report.dto.js';
 export * from './dtos/platform.dto.js';
 export * from './dtos/workflow.dto.js';
 export * from './dtos/reporting.dto.js';

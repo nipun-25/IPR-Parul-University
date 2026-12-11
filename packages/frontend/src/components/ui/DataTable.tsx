@@ -64,7 +64,7 @@ export function DataTable<T>({
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
           {filterComponent}
           <span className="text-xs text-gray-500 font-medium whitespace-nowrap">
             Showing {filteredData.length} entries

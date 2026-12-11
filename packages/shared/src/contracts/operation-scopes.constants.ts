@@ -33,6 +33,7 @@ export const OPERATION_SCOPES = [
   'OP_VIEW_AGENT_PROFILE',
   'OP_MANAGE_AGENT_PROFILE',
   'OP_SET_FILING_DETAILS',
+  'OP_PATENT_REPORT',
   'OP_GENERATE_FORMS',
   'OP_DOWNLOAD_DOSSIER',
   'OP_VIEW_LEADERBOARD',
@@ -248,6 +249,12 @@ export const OPERATION_SCOPE_REGISTRY: Record<OperationScope, ScopeDefinition> =
     permittedMethods: ['POST'],
     permittedRoles: ['Legal', 'Administrator'],
     description: 'Record the application number and filing date of a case'
+  },
+  OP_PATENT_REPORT: {
+    scope: 'OP_PATENT_REPORT',
+    permittedMethods: ['GET', 'POST'],
+    permittedRoles: ['Administrator'],
+    description: 'List patent cases and export the NAAC and NIRF reports'
   },
   OP_GENERATE_FORMS: {
     scope: 'OP_GENERATE_FORMS',

@@ -17,6 +17,7 @@ import {
   Printer
 } from 'lucide-react';
 import type { ReportingSummaryDto } from '@ipr/shared';
+import { PatentReportPanel } from './PatentReportPanel';
 
 type ReportRole = 'Administrator' | 'Legal';
 
@@ -158,17 +159,17 @@ export function ReportsView({ role }: { role: ReportRole }) {
     >
       <div className="space-y-6">
         {isBackendConnected && summary ? (
-          <div className={`flex items-center justify-between p-3.5 border rounded-2xl text-xs ${cfg.bannerBg}`}>
-            <div className="flex items-center gap-2">
+          <div className={`flex flex-wrap items-center justify-between gap-2 p-3.5 border rounded-2xl text-xs ${cfg.bannerBg}`}>
+            <div className="flex min-w-[14rem] flex-1 items-center gap-2">
               <Database className={`w-4 h-4 shrink-0 ${cfg.bannerIconColor}`} />
               <span>{cfg.liveText(summary.totalDisclosures)}</span>
             </div>
-            <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${cfg.bannerBadge}`}>
+            <span className={`whitespace-nowrap px-2 py-0.5 rounded font-mono text-[10px] font-bold ${cfg.bannerBadge}`}>
               {cfg.liveBadgeText}
             </span>
           </div>
         ) : (
-          <div className="flex items-center justify-between p-3.5 bg-gray-50 border border-canvas-line rounded-2xl text-xs text-gray-700">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-3.5 bg-gray-50 border border-canvas-line rounded-2xl text-xs text-gray-700">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-gray-500 shrink-0" />
               <span>{cfg.demoText}</span>
@@ -194,6 +195,8 @@ export function ReportsView({ role }: { role: ReportRole }) {
             <StatCard title="Clearance Objections" value={rejectedClearanceCount} subtitle="Non-patentable Subject" icon={TrendingUp} colorScheme="blue" />
           </div>
         )}
+
+        {role === 'Administrator' && <PatentReportPanel />}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4 text-xs">

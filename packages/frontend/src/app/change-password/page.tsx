@@ -2,6 +2,7 @@
 'use client';
 
 import React, { FormEvent, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 type PortalUser = {
@@ -54,12 +55,7 @@ export default function ChangePasswordPage() {
           return;
         }
 
-        if (!data.user.mustChangePassword) {
-          const role = data.user.activeRoles?.[0];
-          router.replace(ROLE_DASHBOARD_MAP[role] || '/login');
-          return;
-        }
-
+        // Anyone signed in may change their password; only temporary passwords are forced here at sign-in.
         setUser(data.user);
         setCsrfToken(data.csrfToken || '');
       } catch {
@@ -166,6 +162,9 @@ export default function ChangePasswordPage() {
       const targetRole = roles.find((r) => Boolean(ROLE_DASHBOARD_MAP[r]));
       const target = targetRole ? ROLE_DASHBOARD_MAP[targetRole] : null;
 
+      // A voluntary change stays here so the confirmation can be read.
+      if (!user?.mustChangePassword) return;
+
       if (target) {
         router.replace(target);
       } else {
@@ -196,6 +195,10 @@ export default function ChangePasswordPage() {
     );
   }
 
+  const temporary = user.mustChangePassword;
+  const profileRole = user.activeRoles.find((r) => Boolean(ROLE_DASHBOARD_MAP[r]));
+  const profileHref = profileRole ? ROLE_DASHBOARD_MAP[profileRole].replace('/dashboard', '/profile') : '/';
+
   return (
     <main className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-10 text-white">
       <section className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-xl sm:p-8">
@@ -209,8 +212,9 @@ export default function ChangePasswordPage() {
           </h1>
 
           <p className="mt-3 text-sm leading-6 text-slate-300">
-            Welcome, {user.fullName}. Your account is using a temporary
-            password. You must create a new password before accessing the portal.
+            {temporary
+              ? `Welcome, ${user.fullName}. Your account is using a temporary password. You must create a new password before accessing the portal.`
+              : `Welcome, ${user.fullName}. Changing your password signs out your other devices.`}
           </p>
 
           <p className="mt-2 text-sm text-slate-400">
@@ -239,7 +243,7 @@ export default function ChangePasswordPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label htmlFor="currentPassword" className="mb-2 block text-sm font-medium">
-              Current temporary password
+              {temporary ? 'Current temporary password' : 'Current password'}
             </label>
             <input
               id="currentPassword"
@@ -299,6 +303,12 @@ export default function ChangePasswordPage() {
             {submitting ? 'Changing password...' : 'Change password'}
           </button>
         </form>
+
+        {!temporary && (
+          <Link href={profileHref} data-testid="change-password-back" className="mt-4 block py-2 text-center text-sm font-semibold text-orange-400 hover:text-orange-300">
+            Back to my profile
+          </Link>
+        )}
       </section>
     </main>
   );

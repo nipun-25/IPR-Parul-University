@@ -228,8 +228,8 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div className="xl:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
               <h2 className="text-base font-bold text-gray-900">{cfg.sectionTitle}</h2>
@@ -237,7 +237,7 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
             </div>
             <Link
               href={`/${slug}/disclosures`}
-              className="text-xs font-semibold text-brand hover:text-brand flex items-center gap-1"
+              className="text-xs font-semibold text-brand hover:text-brand flex shrink-0 items-center gap-1 whitespace-nowrap py-1"
             >
               View All <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -310,7 +310,7 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
 
       {showCreateModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-4 max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-gray-900">New Invention Disclosure Draft</h3>
               <button

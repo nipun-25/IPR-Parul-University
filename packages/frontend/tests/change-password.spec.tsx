@@ -179,7 +179,7 @@ describe('Mandatory First-Login Password Change Flow', () => {
   });
 
   describe('ChangePasswordPage (/change-password)', () => {
-    it('redirects unauthenticated users to /login and non-temp users to their dashboard', async () => {
+    it('redirects unauthenticated users to /login and lets other signed-in users stay', async () => {
       vi.stubGlobal(
         'fetch',
         vi.fn().mockResolvedValueOnce({
@@ -222,7 +222,38 @@ describe('Mandatory First-Login Password Change Flow', () => {
         root.render(<ChangePasswordPage />);
         await flushPromises();
       });
-      expect(replaceMock).toHaveBeenCalledWith('/admin/dashboard');
+      expect(replaceMock).not.toHaveBeenCalled();
+      expect(container.querySelector('form')).not.toBeNull();
+      expect(container.textContent).not.toContain('temporary');
+      expect(container.querySelector('[data-testid="change-password-back"]')?.getAttribute('href')).toBe('/admin/profile');
+    });
+
+    it('changes the password of a signed-in user on request and shows the confirmation', async () => {
+      const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input.toString();
+        const user = { id: 'u2', email: 'student@paruluniversity.ac.in', fullName: 'Student', activeRoles: ['Student'], mustChangePassword: false };
+        const body = url === '/api/bff/auth/session' ? { authenticated: true, csrfToken: 'csrf-3', user } : { success: true, csrfToken: 'csrf-4', user };
+        return { ok: true, status: 200, json: async () => body } as Response;
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await act(async () => {
+        root = createRoot(container);
+        root.render(<ChangePasswordPage />);
+        await flushPromises();
+      });
+      await act(async () => {
+        setInputValue(container.querySelector('#currentPassword') as HTMLInputElement, 'CurrentPass1!');
+        setInputValue(container.querySelector('#newPassword') as HTMLInputElement, 'StrongNewPass1!');
+        setInputValue(container.querySelector('#confirmPassword') as HTMLInputElement, 'StrongNewPass1!');
+        (container.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        await flushPromises();
+      });
+
+      expect(fetchMock).toHaveBeenCalledWith('/api/bff/auth/change-password', expect.objectContaining({ method: 'POST' }));
+      expect(container.querySelector('[role="status"]')?.textContent).toContain('changed successfully');
+      expect(replaceMock).not.toHaveBeenCalled();
+      expect(container.querySelector('[data-testid="change-password-back"]')?.getAttribute('href')).toBe('/student/profile');
     });
 
     it('surfaces backend RFC 7807 detail on wrong current password and redirects to dashboard on success', async () => {

@@ -331,7 +331,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
             {portalRole === 'Faculty' && <Field label="MIS ID"><input className={inputClass} data-testid={`inventor-${i}-misId`} maxLength={64} value={inv.misId} onChange={(e) => updateInventor(i, 'misId', e.target.value)} /></Field>}
             <Field label="Department"><input className={inputClass} data-testid={`inventor-${i}-department`} maxLength={255} value={inv.department} onChange={(e) => updateInventor(i, 'department', e.target.value)} /></Field>
           </div>}
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
             <Field label="Mobile Number" required error={errors[`inventor-${i}-mobile`]}><input className={inputClass} inputMode="tel" value={inv.mobile} onChange={(e) => updateInventor(i, 'mobile', e.target.value)} /></Field>
             <Field label="Email ID" required error={errors[`inventor-${i}-email`]}><input className={inputClass} type="email" readOnly={i === 0 && Boolean(inv.portalUserId)} value={inv.email} onChange={(e) => updateInventor(i, 'email', e.target.value)} /></Field>
           </div>

@@ -105,7 +105,7 @@ describe('Phase 8b UI: patent forms panel', () => {
     expect(post.url).toBe(`/api/bff/patents/${PATENT}/filing-details`);
     expect(post.headers['X-CSRF-Token']).toBe('csrf-legal');
     expect(post.body).toEqual({ applicationNumber: '202626000001', filingDate: '2026-11-30' });
-    expect(calls.filter((c) => c.method === 'GET').length).toBe(2);
+    expect(calls.filter((c) => c.method === 'GET' && c.url.endsWith('/forms')).length).toBe(2);
   });
 
   it('shows the reason when the filing details are refused', async () => {

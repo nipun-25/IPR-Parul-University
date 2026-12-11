@@ -39,7 +39,8 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '031_form_inventor_signatures.sql',
     '032_password_reset.sql',
     '033_tracking_number_prefix.sql',
-    '034_announcement_files.sql'
+    '034_announcement_files.sql',
+    '035_patent_reports.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {
@@ -882,6 +883,16 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
       expect(content).toMatch(new RegExp(`REVOKE ALL ON FUNCTION public\\.${sig} FROM PUBLIC;`));
       expect(content).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${sig} TO ipr_app;`));
     }
+  });
+
+  it('035_patent_reports.sql: only the Administrator reads the report, case details are limited to the case, nothing is seeded', () => {
+    const content = fs.readFileSync(path.join(migrationsDir, '035_patent_reports.sql'), 'utf-8');
+    expect(content).toContain("verify_actor_role_context(v_actor_id, 'Administrator')");
+    expect(content).toContain("v_capacity = 'INVENTOR'");
+    expect(content).toContain("'PATENT_REPORT_EXPORTED'");
+    expect(content).not.toContain('INSERT INTO');
+    expect(content.match(/REVOKE ALL ON FUNCTION public\./g)).toHaveLength(3);
+    expect(content.match(/GRANT EXECUTE ON FUNCTION public\.[a-z_0-9]+\([A-Z0-9_ ,[\]]*\) TO ipr_app;/g)).toHaveLength(3);
   });
 
   it('029_stage_reminders.sql: only the worker login can run it, reminders are deduplicated, only three stages are watched', () => {

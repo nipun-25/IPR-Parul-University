@@ -4,6 +4,7 @@ import { Mail, MapPin, Phone, Clock, ShieldCheck } from 'lucide-react';
 import {
   CONFIDENTIALITY_NOTE, HOW_IT_WORKS, IP_TYPES, PATENT_JOURNEY, WHO_IT_IS_FOR, contactDetails, type ContactDetails
 } from './landing-content';
+import { AppFooter } from '../layout/AppFooter';
 
 const h2 = 'text-2xl font-bold text-gray-900';
 
@@ -35,7 +36,7 @@ export function LandingPage({ contact = contactDetails(), year = new Date().getF
 
       <section className="max-w-6xl mx-auto px-4 py-16 space-y-8" data-testid="landing-how">
         <h2 className={h2}>How it works</h2>
-        <ol className="grid gap-4 md:grid-cols-5">
+        <ol className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
           {HOW_IT_WORKS.map((s, i) => (
             <li key={s.title} className="rounded-2xl border border-canvas-line p-4 space-y-2">
               <span className="w-8 h-8 rounded-full bg-brand text-white font-bold flex items-center justify-center text-sm">{i + 1}</span>
@@ -102,12 +103,11 @@ export function LandingPage({ contact = contactDetails(), year = new Date().getF
         )}
       </section>
 
-      <footer className="border-t border-canvas-line bg-canvas-footer">
-        <div className="max-w-6xl mx-auto px-4 py-8 space-y-2 text-xs text-gray-600">
-          <p className="flex items-start gap-2" data-testid="landing-confidentiality"><ShieldCheck className="w-4 h-4 shrink-0 text-emerald-700" />{CONFIDENTIALITY_NOTE}</p>
-          <p data-testid="landing-copyright">Â© {year} Parul University IPR Cell. All rights reserved.</p>
-        </div>
-      </footer>
+      <div className="max-w-6xl mx-auto px-4 pb-10">
+        <p className="flex items-start gap-2 text-xs text-gray-600" data-testid="landing-confidentiality"><ShieldCheck className="w-4 h-4 shrink-0 text-emerald-700" />{CONFIDENTIALITY_NOTE}</p>
+      </div>
+
+      <AppFooter year={year} />
     </div>
   );
 }

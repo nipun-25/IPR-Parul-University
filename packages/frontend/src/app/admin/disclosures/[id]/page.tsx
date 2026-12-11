@@ -134,8 +134,8 @@ export default function AdminDisclosureDetailPage() {
       {!data && !error && !notFound && <div className="bg-white border border-gray-100 rounded-2xl p-8 text-center text-xs text-gray-500" data-testid="admin-detail-loading">Loading disclosure…</div>}
 
       {data && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 text-xs">
-          <div className="lg:col-span-2 space-y-6">
+        <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 text-xs">
+          <div className="xl:col-span-2 space-y-6">
             <Card
               title="Patent case"
               icon={<ArrowRightLeft className="w-4 h-4 text-rose-600" />}

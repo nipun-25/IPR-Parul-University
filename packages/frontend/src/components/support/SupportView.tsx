@@ -86,8 +86,8 @@ export function SupportView({ role }: { role: SupportRole }) {
       )}
 
       {content && (
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 text-xs">
-          <section className="lg:col-span-3 space-y-4" data-testid="support-faq">
+        <div className="grid grid-cols-1 xl:grid-cols-5 gap-6 text-xs">
+          <section className="xl:col-span-3 space-y-4" data-testid="support-faq">
             <h2 className="text-base font-bold text-gray-900">Frequently asked questions</h2>
             {content.faq.length === 0 && <p className="text-gray-500" data-testid="support-faq-empty">No questions have been published yet. Use the form to write to the IPR Cell.</p>}
             {categories.map((cat) => (
@@ -106,11 +106,11 @@ export function SupportView({ role }: { role: SupportRole }) {
             ))}
           </section>
 
-          <section className="lg:col-span-2 space-y-6">
+          <section className="xl:col-span-2 space-y-6">
             <ContactDetailsCard />
             <form onSubmit={(e) => void send(e)} data-testid="support-form" className="bg-white rounded-2xl border border-canvas-line shadow-sm p-5 space-y-3">
               <h2 className="text-base font-bold text-gray-900">Contact the IPR Cell</h2>
-              <p className="text-gray-500">Your name and e-mail are taken from your account{user ? ` (${user.fullName}, ${user.email})` : ''}.</p>
+              <p className="text-gray-500 [overflow-wrap:anywhere]">Your name and e-mail are taken from your account{user ? ` (${user.fullName}, ${user.email})` : ''}.</p>
               <label className="block"><span className="block font-semibold text-gray-700 mb-1">Topic <span className="text-rose-600">*</span></span>
                 <select className={input} required value={topic} onChange={(e) => setTopic(e.target.value)} data-testid="support-topic">
                   <option value="">Choose a topic</option>
@@ -128,7 +128,7 @@ export function SupportView({ role }: { role: SupportRole }) {
               <button type="submit" disabled={busy || !topic || message.trim().length < 10} data-testid="support-send" className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl"><Send className="w-3.5 h-3.5" />{busy ? 'Sending…' : 'Send message'}</button>
             </form>
 
-            <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-5 space-y-3" data-testid="support-mine">
+            <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-5 space-y-3 [overflow-wrap:anywhere]" data-testid="support-mine">
               <h2 className="text-base font-bold text-gray-900">My messages</h2>
               {content.myMessages.length === 0 && <p className="text-gray-500" data-testid="support-mine-empty">You have not written to the IPR Cell yet.</p>}
               {content.myMessages.map((m) => (

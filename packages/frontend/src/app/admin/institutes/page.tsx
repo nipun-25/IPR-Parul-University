@@ -141,7 +141,7 @@ export default function AdminInstitutesPage() {
               <tbody className="divide-y divide-gray-100">
                 {rows.map((i) => (
                   <tr key={i.id} data-testid={`institute-row-${i.id}`} className="align-top hover:bg-gray-50/60">
-                    <td className="px-4 py-3 font-semibold text-gray-900">{i.name}</td>
+                    <td className="min-w-[12rem] px-4 py-3 font-semibold text-gray-900">{i.name}</td>
                     <td className="px-4 py-3 text-gray-700">
                       {i.addressLine || i.city || i.state || i.pincode
                         ? [i.addressLine, i.city, i.state, i.pincode].filter(Boolean).join(', ')

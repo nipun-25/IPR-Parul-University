@@ -56,8 +56,8 @@ export default function LegalDashboardPage() {
         </label>
       </div>
 
-      <section className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-9 gap-3 text-xs" data-testid="legal-stage-counts">
-        <div className="col-span-2 sm:col-span-4 lg:col-span-2 bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
+      <section className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-9 gap-3 text-xs" data-testid="legal-stage-counts">
+        <div className="col-span-2 sm:col-span-4 xl:col-span-2 bg-white border border-gray-100 rounded-2xl p-4 shadow-sm">
           <p className="text-gray-500">Open cases</p>
           <p className="text-2xl font-bold text-gray-900" data-testid="legal-open-count">{cases.kind === 'ready' ? summary.open.length : '—'}</p>
         </div>
@@ -72,7 +72,7 @@ export default function LegalDashboardPage() {
       <section className="bg-white border border-gray-100 rounded-2xl shadow-sm text-xs">
         <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
           <h2 className="text-sm font-bold text-gray-900">Recently updated open cases</h2>
-          <Link href="/legal/patents" className="font-semibold text-brand">View all</Link>
+          <Link href="/legal/patents" className="inline-block py-1 font-semibold text-brand">View all</Link>
         </div>
         {cases.kind !== 'ready' ? (
           <p className="px-4 py-8 text-center text-gray-500">{cases.kind === 'loading' ? 'Loading…' : ''}</p>

@@ -309,7 +309,7 @@ export default function AdminPatentsPage() {
 
       {/* Disclosures Requiring / Under Legal Oversight */}
       <section className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-gray-900">Institutional Disclosures &amp; Legal Assignments</h2>
           <span className="text-xs text-gray-500">{filteredDisclosures.length} disclosure(s)</span>
         </div>
@@ -334,7 +334,7 @@ export default function AdminPatentsPage() {
               <tbody className="divide-y divide-gray-100">
                 {filteredDisclosures.map((d) => (
                   <tr key={d.id} className="hover:bg-gray-50/60">
-                    <td className="px-4 py-3">
+                    <td className="min-w-[14rem] px-4 py-3">
                       <p className="font-mono text-[11px] text-rose-700 font-semibold">
                         {d.trackingNumber || 'DRAFT'}
                       </p>
@@ -400,7 +400,7 @@ export default function AdminPatentsPage() {
 
       {/* Patent Applications Oversight Table */}
       <section className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
-        <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+        <div className="px-4 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-gray-900">Patent Applications Portfolio</h2>
           <span className="text-xs text-gray-500">{filteredPatents.length} application(s)</span>
         </div>
@@ -423,7 +423,7 @@ export default function AdminPatentsPage() {
               <tbody className="divide-y divide-gray-100">
                 {filteredPatents.map((p) => (
                   <tr key={p.id} className="hover:bg-gray-50/60">
-                    <td className="px-4 py-3">
+                    <td className="min-w-[14rem] px-4 py-3">
                       <p className="font-mono text-[11px] text-brand font-semibold">
                         {p.applicationNumber || p.disclosureTrackingNumber || 'DOCKET PENDING'}
                       </p>
@@ -432,7 +432,7 @@ export default function AdminPatentsPage() {
                     <td className="px-4 py-3">
                       <StatusBadge status={p.currentStage} size="sm" />
                     </td>
-                    <td className="px-4 py-3 text-gray-700">
+                    <td className="min-w-[10rem] px-4 py-3 text-gray-700">
                       {p.assignedLegalOfficerName ? (
                         <span>
                           {p.assignedLegalOfficerName}{' '}
@@ -496,7 +496,7 @@ export default function AdminPatentsPage() {
           data-testid="assignment-history-dialog"
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <h2 id="assignment-history-title" className="text-base font-bold text-gray-900">
                 Legal Assignment History
@@ -545,7 +545,7 @@ export default function AdminPatentsPage() {
           data-testid="patent-transition-dialog"
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs max-h-[calc(100dvh-2rem)] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <h2 id="patent-transition-title" className="text-base font-bold text-gray-900">
                 Transition Patent Stage
