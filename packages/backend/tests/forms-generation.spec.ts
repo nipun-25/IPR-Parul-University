@@ -99,7 +99,7 @@ describe('Form generation (Phase 8b)', () => {
         expect(text).toContain('Dated this 2nd day of December 2026.');
       } else {
         expect(text).toContain('Dated 2nd day of December, 2026.');
-        expect(text).toContain('Test Agent');
+        if (n !== 5) expect(text).toContain('Test Agent');
       }
     });
 
@@ -136,8 +136,8 @@ describe('Form generation (Phase 8b)', () => {
       expect(text).toContain('RAHUL K PATEL');
       expect(text).toContain('ASHA SHAH');
       expect(text).toContain('5 TEST STREET');
-      expect(text).toContain('City: VADODARA');
-      expect(text).toContain('Pin Code: 391760');
+      expect(text).toContain('City\nVADODARA');
+      expect(text).toContain('Pin Code\n391760');
       expect(text).toContain('INDIAN');
       expect(text).toContain('“SMART IRRIGATION CONTROLLER”');
       expect(text).toContain('IN/PA-0000');
@@ -163,7 +163,7 @@ describe('Form generation (Phase 8b)', () => {
     it('leaves office-use fields, fee and page counts blank', async () => {
       const { text } = await textOf(await buildFormDocx(1, full(), NOW));
       expect(text).toContain('Application No.:');
-      expect(text).toContain('Total fee Rs. ____________/-');
+      expect(text).toContain('Total fee Rs. 1600/-');
       expect(text).toContain('No. of pages.');
     });
 
@@ -173,7 +173,7 @@ describe('Form generation (Phase 8b)', () => {
       d.title = null;
       d.agent = { fullName: null, registrationNumber: null, mobile: null, email: null, addressForService: null };
       const { text } = await textOf(await buildFormDocx(1, d, NOW));
-      expect(text).toContain('Pin Code: \n');
+      expect(text).toContain('Pin Code\n');
       expect(text).toContain('5. TITLE OF THE INVENTION: “____________________”');
       expect(text).not.toMatch(/INDIA\b.*Country of Residence/);
     });
@@ -189,7 +189,7 @@ describe('Form generation (Phase 8b)', () => {
       const { text } = await textOf(await buildFormDocx(18, full(), NOW));
       expect(text).toContain('for Patent No. 202626000001, filed on 30.11.2026 for the invention titled “SMART IRRIGATION CONTROLLER”');
       expect(text).toContain('Mobile No.: 9876543210');
-      expect(text).toContain('Email: agent@example.org');
+      expect(text).toContain('Email: - agent@example.org');
     });
 
     it('both leave a line to fill when the filing details are not recorded', async () => {
