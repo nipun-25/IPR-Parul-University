@@ -41,7 +41,10 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '033_tracking_number_prefix.sql',
     '034_announcement_files.sql',
     '035_patent_reports.sql',
-    '036_login_protection.sql'
+    '036_login_protection.sql',
+    '037_form2_complete_specification.sql',
+    '038_case_parties_override.sql',
+    '039_auto_assign_sole_internal_legal.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {

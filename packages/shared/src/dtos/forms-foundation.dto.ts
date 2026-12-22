@@ -53,3 +53,78 @@ export const SetFilingDetailsSchema = z.object({
 export type SetFilingDetailsDto = z.infer<typeof SetFilingDetailsSchema>;
 
 export const SIGNATURE_MAX_BYTES = 524288;
+export const FORM2_DRAWING_MAX_BYTES = 5 * 1024 * 1024;
+
+export interface Form2DrawingDto {
+  id: string;
+  figureLabel: string;
+  fileName: string;
+  mimeType: string;
+  displayOrder: number;
+  dataBase64?: string;
+}
+
+export interface Form2SpecificationDto {
+  canEdit: boolean;
+  title: string | null;
+  technicalField: string | null;
+  background: string | null;
+  summary: string | null;
+  briefDescriptionOfDrawings: string | null;
+  detailedDescription: string | null;
+  claims: string | null;
+  abstract: string | null;
+  updatedAt: string | null;
+  drawings: Form2DrawingDto[];
+}
+
+const optionalLongText = (max: number) => z.string().max(max).optional().default('');
+
+export const SaveForm2SpecificationSchema = z.object({
+  title: z.string().trim().max(512).optional().default(''),
+  technicalField: optionalLongText(50000),
+  background: optionalLongText(100000),
+  summary: optionalLongText(100000),
+  briefDescriptionOfDrawings: optionalLongText(50000),
+  detailedDescription: optionalLongText(250000),
+  claims: optionalLongText(150000),
+  abstract: optionalLongText(50000)
+}).strict();
+export type SaveForm2SpecificationDto = z.infer<typeof SaveForm2SpecificationSchema>;
+
+export interface CasePartyDto {
+  name: string;
+  nationality: string;
+  address: string;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+  signatureAttachmentId?: string | null;
+  signatureSha256?: string | null;
+}
+
+export interface CasePartiesResponseDto {
+  modeOfFiling: string | null;
+  canEdit: boolean;
+  applicants: CasePartyDto[];
+  inventors: CasePartyDto[];
+}
+
+export const CasePartySchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(500),
+  nationality: z.string().trim().max(120).optional().default(''),
+  address: z.string().trim().max(500).optional().default(''),
+  city: z.string().trim().max(120).optional().default(''),
+  state: z.string().trim().max(120).optional().default(''),
+  pincode: z.string().trim().max(32).optional().default(''),
+  country: z.string().trim().max(120).optional().default(''),
+  signatureAttachmentId: z.string().guid().nullable().optional(),
+  signatureSha256: z.string().max(128).nullable().optional()
+});
+
+export const SaveCasePartiesSchema = z.object({
+  applicants: z.array(CasePartySchema).min(1, 'At least one applicant is required').max(50),
+  inventors: z.array(CasePartySchema).min(1, 'At least one inventor is required').max(50)
+}).strict();
+export type SaveCasePartiesDto = z.infer<typeof SaveCasePartiesSchema>;

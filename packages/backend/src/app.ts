@@ -85,7 +85,13 @@ import {
   uploadAgentSignatureHandler,
   removeAgentSignatureHandler,
   getAgentSignatureHandler,
-  setFilingDetailsHandler
+  setFilingDetailsHandler,
+  getForm2SpecificationHandler,
+  saveForm2SpecificationHandler,
+  addForm2DrawingHandler,
+  deleteForm2DrawingHandler,
+  getCasePartiesHandler,
+  saveCasePartiesHandler
 } from './controllers/forms-foundation.controller.js';
 import { downloadDossierHandler } from './controllers/dossier.controller.js';
 import { listPatentReportHandler, exportPatentReportHandler, getPublicationDetailsHandler, setPublicationDetailsHandler } from './controllers/patent-report.controller.js';
@@ -185,6 +191,15 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   app.use('/api/v1/agent-profile/signature', express.raw({
     type: () => true,
     limit: '1mb',
+    verify: (req: Request, _res: Response, buf: Buffer) => {
+      req.rawBody = buf;
+    }
+  }));
+
+  // Form 2 drawing images (migration 037): raw PNG/JPEG bytes, up to 5 MB
+  app.use('/api/v1/patents/:id/form2/drawings', express.raw({
+    type: () => true,
+    limit: '6mb',
     verify: (req: Request, _res: Response, buf: Buffer) => {
       req.rawBody = buf;
     }
@@ -350,6 +365,12 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.post('/agent-profile/signature', uploadAgentSignatureHandler(options?.dbPool, scannerService));
   protectedApiRouter.delete('/agent-profile/signature', removeAgentSignatureHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/filing-details', setFilingDetailsHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/form2', getForm2SpecificationHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/form2', saveForm2SpecificationHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/form2/drawings', addForm2DrawingHandler(options?.dbPool, scannerService));
+  protectedApiRouter.post('/patents/:id/form2/drawings/:drawingId/delete', deleteForm2DrawingHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/parties', getCasePartiesHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/parties', saveCasePartiesHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id/publication-details', getPublicationDetailsHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/publication-details', setPublicationDetailsHandler(options?.dbPool));
   protectedApiRouter.get('/reports/patents', listPatentReportHandler(options?.dbPool));
