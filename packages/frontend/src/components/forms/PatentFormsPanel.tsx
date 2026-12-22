@@ -114,22 +114,31 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
 
           <PublicationDetails patentId={patentId} csrfToken={csrfToken} />
 
-          {(state.modeOfFiling === 'SSIP' || state.modeOfFiling === 'Personal') && (
-            <div className="rounded-xl border border-canvas-line p-3 flex flex-wrap items-center justify-between gap-2" data-testid="case-parties-banner">
-              <div>
-                <p className="font-semibold text-gray-800">Applicants &amp; Inventors ({state.modeOfFiling})</p>
-                <p className="text-xs text-gray-600">Add or edit applicants and inventors once here; all forms (1, 2, 3, 5, 9, 18) update automatically.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPartiesOpen(true)}
-                data-testid="edit-case-parties"
-                className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
-              >
-                <Users className="w-3.5 h-3.5" /> Edit Applicants &amp; Inventors
-              </button>
+          <div className="rounded-xl border border-canvas-line p-3 flex flex-wrap items-center justify-between gap-2" data-testid="case-parties-banner">
+            <div>
+              <p className="font-semibold text-gray-800">
+                {state.modeOfFiling === 'SSIP' || state.modeOfFiling === 'Personal'
+                  ? `Applicants & Inventors (${state.modeOfFiling})`
+                  : `Inventors & Form 1 Signatures${state.modeOfFiling ? ` (${state.modeOfFiling})` : ''}`}
+              </p>
+              <p className="text-xs text-gray-600">
+                {state.modeOfFiling === 'SSIP' || state.modeOfFiling === 'Personal'
+                  ? 'Add or edit applicants, inventors, and Form 1 signatures once here; all forms update automatically.'
+                  : 'Add or edit inventors and upload their Form 1 signatures (Parul University stays the applicant).'}
+              </p>
             </div>
-          )}
+            <button
+              type="button"
+              onClick={() => setPartiesOpen(true)}
+              data-testid="edit-case-parties"
+              className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
+            >
+              <Users className="w-3.5 h-3.5" />
+              {state.modeOfFiling === 'SSIP' || state.modeOfFiling === 'Personal'
+                ? 'Edit Applicants & Inventors'
+                : 'Edit Inventors & Signatures'}
+            </button>
+          </div>
 
           <ul className="space-y-2">
             {state.forms.map((f) => {

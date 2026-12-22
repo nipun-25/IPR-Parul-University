@@ -107,6 +107,8 @@ export interface CasePartyDto {
 export interface CasePartiesResponseDto {
   modeOfFiling: string | null;
   canEdit: boolean;
+  canEditApplicants?: boolean;
+  canEditInventors?: boolean;
   applicants: CasePartyDto[];
   inventors: CasePartyDto[];
 }
@@ -124,7 +126,7 @@ export const CasePartySchema = z.object({
 });
 
 export const SaveCasePartiesSchema = z.object({
-  applicants: z.array(CasePartySchema).min(1, 'At least one applicant is required').max(50),
+  applicants: z.array(CasePartySchema).min(1, 'At least one applicant is required').max(50).optional(),
   inventors: z.array(CasePartySchema).min(1, 'At least one inventor is required').max(50)
 }).strict();
 export type SaveCasePartiesDto = z.infer<typeof SaveCasePartiesSchema>;

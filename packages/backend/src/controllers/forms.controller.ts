@@ -39,10 +39,11 @@ async function loadFormData(pool: Pool, req: Request, patentId: string, forms: s
  * this disclosure; a file that is missing from storage or whose checksum differs is left out (the inventor signs by hand).
  */
 async function attachInventorSignatures(data: CaseFormData, storage?: IQuarantineStorageAdapter): Promise<void> {
-  if (!storage) return;
   for (const inv of data.inventors) {
+    // Signatures uploaded via CasePartiesModal are already embedded from patent_party_signatures.
+    if (inv.signatureImage?.dataBase64) continue;
     inv.signatureImage = null;
-    if (!inv.signatureAttachmentId || !inv.signatureSha256) continue;
+    if (!storage || !inv.signatureAttachmentId || !inv.signatureSha256) continue;
     const stored = await storage.getApprovedObject(inv.signatureAttachmentId).catch(() => null);
     if (!stored) continue;
     if (crypto.createHash('sha256').update(stored.content).digest('hex') !== inv.signatureSha256.toLowerCase()) continue;

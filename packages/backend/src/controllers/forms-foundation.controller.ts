@@ -351,3 +351,46 @@ export function saveCasePartiesHandler(dbPool?: Pool) {
     }
   };
 }
+
+/** POST /api/v1/patents/:id/parties/signature (raw PNG/JPEG bytes, virus-scanned) */
+export function uploadPartySignatureHandler(dbPool?: Pool, scanner?: AntivirusScannerService) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const id = requirePatentId(req);
+      const bytes = Buffer.isBuffer(req.body) ? req.body : (req.rawBody ?? Buffer.alloc(0));
+      if (bytes.length === 0) {
+        throw new AppError({ statusCode: 400, code: 'VALIDATION_FAILED', title: 'Validation Failed', detail: 'Choose a signature image file to upload.' });
+      }
+      if (bytes.length > SIGNATURE_MAX_BYTES) {
+        throw new AppError({ statusCode: 413, code: 'PAYLOAD_TOO_LARGE', title: 'Image Too Large', detail: 'The signature image must be 512 KB or smaller.' });
+      }
+      const mime = sniffSignatureImage(bytes);
+      if (!mime) {
+        throw new AppError({ statusCode: 415, code: 'UNSUPPORTED_MEDIA_TYPE', title: 'Unsupported File', detail: 'The signature must be a PNG or JPEG image.' });
+      }
+      if (!scanner) throw scannerDown();
+      let verdict;
+      try {
+        verdict = await scanner.scanBytes(bytes);
+      } catch (scanErr) {
+        throw scanErr instanceof ScannerUnavailableError ? scannerDown() : scanErr;
+      }
+      if (verdict.status !== 'CLEAN') {
+        throw new AppError({
+          statusCode: 422,
+          code: 'FILE_REJECTED',
+          title: 'File Rejected',
+          detail: verdict.status === 'INFECTED' ? 'The file failed the antivirus scan and was not accepted.' : 'The file could not be scanned and was not accepted.'
+        });
+      }
+      const result = await pool.query<{ out: { id: string } }>(
+        'SELECT public.upload_party_signature_v1($1::jsonb, $2::uuid, $3::text, $4::bytea) AS out',
+        [JSON.stringify(req.assertion), id, mime, bytes]
+      );
+      res.status(200).json({ success: true, signatureId: result.rows[0]?.out?.id ?? null });
+    } catch (err) {
+      next(err instanceof AppError ? err : mapGatewayError(err, 'case'));
+    }
+  };
+}
