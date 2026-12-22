@@ -341,6 +341,12 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/parties`
   },
   {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/parties\/signature$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/parties/signature`
+  },
+  {
     regex: /^\/patents\/([a-zA-Z0-9-]+)\/forms\/([0-9]+)\/download$/,
     method: 'GET',
     scope: 'OP_GENERATE_FORMS',

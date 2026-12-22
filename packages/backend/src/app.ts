@@ -91,7 +91,8 @@ import {
   addForm2DrawingHandler,
   deleteForm2DrawingHandler,
   getCasePartiesHandler,
-  saveCasePartiesHandler
+  saveCasePartiesHandler,
+  uploadPartySignatureHandler
 } from './controllers/forms-foundation.controller.js';
 import { downloadDossierHandler } from './controllers/dossier.controller.js';
 import { listPatentReportHandler, exportPatentReportHandler, getPublicationDetailsHandler, setPublicationDetailsHandler } from './controllers/patent-report.controller.js';
@@ -187,8 +188,8 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     }
   }));
 
-  // The agent's signature image (migration 022): raw bytes, small
-  app.use('/api/v1/agent-profile/signature', express.raw({
+  // The agent's signature image (migration 022) and party inventor signatures (migration 040): raw bytes, small
+  app.use(['/api/v1/agent-profile/signature', '/api/v1/patents/:id/parties/signature'], express.raw({
     type: () => true,
     limit: '1mb',
     verify: (req: Request, _res: Response, buf: Buffer) => {
@@ -371,6 +372,7 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
   protectedApiRouter.post('/patents/:id/form2/drawings/:drawingId/delete', deleteForm2DrawingHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id/parties', getCasePartiesHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/parties', saveCasePartiesHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/parties/signature', uploadPartySignatureHandler(options?.dbPool, scannerService));
   protectedApiRouter.get('/patents/:id/publication-details', getPublicationDetailsHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/publication-details', setPublicationDetailsHandler(options?.dbPool));
   protectedApiRouter.get('/reports/patents', listPatentReportHandler(options?.dbPool));

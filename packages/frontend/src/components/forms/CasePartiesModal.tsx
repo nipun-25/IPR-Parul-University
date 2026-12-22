@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Plus, Trash2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import type { CasePartiesResponseDto, CasePartyDto } from '@ipr/shared';
 import { postJson } from '../workflow/api';
 
@@ -31,10 +31,12 @@ const labelClass = 'mb-1 block text-xs font-semibold text-gray-700';
 export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Props) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingIdx, setUploadingIdx] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [modeOfFiling, setModeOfFiling] = useState('');
   const [canEdit, setCanEdit] = useState(false);
+  const [canEditApplicants, setCanEditApplicants] = useState(false);
   const [applicants, setApplicants] = useState<CasePartyDto[]>([]);
   const [inventors, setInventors] = useState<CasePartyDto[]>([]);
 
@@ -54,6 +56,7 @@ export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Prop
         const p = body.parties as CasePartiesResponseDto;
         setModeOfFiling(p.modeOfFiling ?? '');
         setCanEdit(Boolean(p.canEdit));
+        setCanEditApplicants(Boolean(p.canEditApplicants ?? (p.modeOfFiling === 'SSIP' || p.modeOfFiling === 'Personal')));
         setApplicants(p.applicants.length > 0 ? p.applicants : [emptyParty()]);
         setInventors(p.inventors.length > 0 ? p.inventors : [emptyParty()]);
       } catch (err) {
@@ -78,6 +81,40 @@ export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Prop
     setter((prev) => prev.map((item, i) => (i === index ? { ...item, [key]: value } : item)));
   };
 
+  const handleSignatureUpload = async (index: number, file: File | undefined) => {
+    if (!file || !canEdit) return;
+    setUploadingIdx(index);
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch(`/api/bff/patents/${encodeURIComponent(patentId)}/parties/signature`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': file.type || 'application/octet-stream',
+          'X-CSRF-Token': csrfToken
+        },
+        body: file
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.signatureId) {
+        throw new Error(body.detail || body.message || 'Signature upload failed.');
+      }
+      setInventors((prev) =>
+        prev.map((item, i) =>
+          i === index
+            ? { ...item, signatureAttachmentId: String(body.signatureId), signatureSha256: null }
+            : item
+        )
+      );
+      setNotice(`Signature uploaded for Inventor ${index + 1}. Click Save Changes to apply it to Form 1.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Signature upload failed.');
+    } finally {
+      setUploadingIdx(null);
+    }
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canEdit) return;
@@ -87,14 +124,14 @@ export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Prop
     try {
       await postJson(
         `/patents/${encodeURIComponent(patentId)}/parties`,
-        { applicants, inventors },
+        canEditApplicants ? { applicants, inventors } : { inventors },
         csrfToken,
-        'Could not save applicants and inventors.'
+        'Could not save changes.'
       );
-      setNotice('Saved. All patent forms (Forms 1, 2, 3, 5, 9, and 18) will now use these details.');
+      setNotice('Saved. All patent forms will now use these updated details.');
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not save applicants and inventors.');
+      setError(err instanceof Error ? err.message : 'Could not save changes.');
     } finally {
       setSaving(false);
     }
@@ -204,6 +241,51 @@ export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Prop
                 />
               </div>
             </div>
+            {noun === 'Inventor' && (
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100">
+                <div className="text-xs">
+                  <span className="font-semibold text-gray-700">Form 1 Signature (PNG/JPG, max 512 KB): </span>
+                  {item.signatureAttachmentId ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Signature attached
+                    </span>
+                  ) : (
+                    <span className="text-amber-700">Not uploaded (signs by hand)</span>
+                  )}
+                </div>
+                {canEdit && (
+                  <div className="flex items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-brand px-2.5 py-1.5 text-xs font-semibold text-brand hover:bg-primary-50">
+                      <ImagePlus className="h-3.5 w-3.5" />
+                      {uploadingIdx === idx ? 'Scanning…' : item.signatureAttachmentId ? 'Replace Signature' : 'Upload Signature'}
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                        className="hidden"
+                        disabled={uploadingIdx === idx}
+                        onChange={(e) => {
+                          void handleSignatureUpload(idx, e.target.files?.[0]);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {item.signatureAttachmentId && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInventors((prev) =>
+                            prev.map((x, i) => (i === idx ? { ...x, signatureAttachmentId: null, signatureSha256: null } : x))
+                          )
+                        }
+                        className="text-xs font-semibold text-rose-600 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -231,10 +313,12 @@ export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Prop
         <div className="flex items-center justify-between border-b border-canvas-line px-5 py-4">
           <div>
             <h2 id="case-parties-modal-title" className="text-base font-bold text-gray-900">
-              Applicants &amp; Inventors ({modeOfFiling || 'Case'})
+              {canEditApplicants ? 'Applicants & Inventors' : 'Inventors & Form 1 Signatures'} ({modeOfFiling || 'Case'})
             </h2>
             <p className="text-xs text-gray-500">
-              Changes saved here apply automatically across Forms 1, 2, 3, 5, 9, and 18.
+              {canEditApplicants
+                ? 'Changes saved here apply automatically across Forms 1, 2, 3, 5, 9, and 18.'
+                : 'Parul University remains the applicant. Add/edit inventors and upload signatures for Form 1.'}
             </p>
           </div>
           <button
@@ -263,7 +347,7 @@ export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Prop
           )}
           {!loading && (
             <>
-              {renderList('Applicants', 'Applicant', applicants, setApplicants)}
+              {canEditApplicants && renderList('Applicants', 'Applicant', applicants, setApplicants)}
               {renderList('Inventors', 'Inventor', inventors, setInventors)}
             </>
           )}
