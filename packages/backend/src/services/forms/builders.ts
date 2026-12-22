@@ -1,10 +1,10 @@
 import { AlignmentType, Packer, Paragraph, Table, TableCell, TableRow, WidthType, VerticalAlign, type FileChild } from 'docx';
 import {
-  addressee, agentSignBlock, blank, box, cell, dateLine, formHeader, labelRows, longDate, makeDocument,
-  PAGE_WIDTH, para, row, run, shortDate, signatureParagraph, table, tick, type ParaOptions
+  addressee, agentSignBlock, blank, box, cell, center, dateLine, formHeader, labelRows, longDate, makeDocument,
+  makeSectionedDocument, PAGE_WIDTH, pageBreak, para, row, run, shortDate, signatureParagraph, table, tick, type DocumentSectionInput, type ParaOptions
 } from './docx-kit.js';
 import {
-  applicantParty, checkForm, FORM_NUMBERS, inventorParties, inventorName, type CaseFormData, type FormNumber, type FormReadiness, type Party
+  applicantParties, checkForm, FORM_NUMBERS, inventorParties, inventorName, type CaseFormData, type FormNumber, type FormReadiness, type Party
 } from './model.js';
 
 const ACT = ['THE PATENTS ACT, 1970', '(39 of 1970)', '&', 'THE PATENTS RULES, 2003'];
@@ -13,13 +13,24 @@ const CONTROLLER = ['The Controller of Patents', 'The Indian Patent Office,', `A
 
 const t = (v: string | null | undefined) => (v ?? '').trim();
 
-function applicantRows(data: CaseFormData) {
-  const a = applicantParty(data);
-  return labelRows([
-    ['a)', 'NAME:', a.name],
-    ['b)', 'NATIONALITY:', a.nationality],
-    ['c)', 'ADDRESS:', a.address]
-  ]);
+function applicantRows(data: CaseFormData): FileChild[] {
+  const parties = applicantParties(data);
+  const out: FileChild[] = [];
+  parties.forEach((a, i) => {
+    out.push(
+      labelRows([
+        ['a)', 'NAME:', a.name],
+        ['b)', 'NATIONALITY:', a.nationality],
+        ['c)', 'ADDRESS:', a.address]
+      ])
+    );
+    if (i < parties.length - 1) out.push(blank(60));
+  });
+  return out;
+}
+
+function applicantNamesText(data: CaseFormData): string {
+  return applicantParties(data).map((a) => a.name).filter(Boolean).join(', ') || '____________________';
 }
 
 function titleQuoted(data: CaseFormData): string {
@@ -119,8 +130,7 @@ function emptyGrid(headers: string[]): FileChild {
 }
 
 function buildForm1(data: CaseFormData, now: Date): FileChild[] {
-  const applicant = applicantParty(data);
-  const instituteStreet = applicant.street;
+  const applicants = applicantParties(data);
   const inventors = inventorParties(data);
   const agent = data.agent;
   const out: FileChild[] = [
@@ -201,7 +211,7 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
 
 
   out.push(section('3A. APPLICANT(S)'));
-  out.push(...personTable('Address of the Applicant', [{ party: applicant, street: instituteStreet }]));
+  out.push(...personTable('Address of the Applicant', applicants.map((party) => ({ party, street: party.street }))));
 
   out.push(section('3B. CATEGORY OF APPLICANT [Please tick (✔) at the appropriate category]'));
   const cw = [PAGE_WIDTH / 4, PAGE_WIDTH / 4, PAGE_WIDTH / 4, PAGE_WIDTH - Math.floor(PAGE_WIDTH / 4) * 3];
@@ -335,13 +345,12 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
 }
 
 function buildForm3(data: CaseFormData, now: Date): FileChild[] {
-  const a = applicantParty(data);
   const out: FileChild[] = [
     ...formHeader(3, ['THE PATENTS ACT, 1970', '(39 OF 1970)', 'and', 'THE PATENTS RULES, 2003'], 'STATEMENT AND UNDERTAKING UNDER SECTION 8', '(See section 8; Rule 12)'),
     section('1. APPLICANT(S)'),
-    applicantRows(data),
+    ...applicantRows(data),
     blank(60),
-    para(`I/We, ${a.name || '____________________'}, the applicant(s) hereby declare(s):-`, { align: AlignmentType.JUSTIFIED }),
+    para(`I/We, ${applicantNamesText(data)}, the applicant(s) hereby declare(s):-`, { align: AlignmentType.JUSTIFIED }),
     para('(i) that I/We have not made any application for the same/substantially the same invention outside India.', { align: AlignmentType.JUSTIFIED }),
     para('(ii) that I/We who have made this application No ____________ dated ____________ alone/jointly with ____________ have made for the same/substantially the same invention, application(s) for patent in the other countries, the particulars of which are given below:', { align: AlignmentType.JUSTIFIED }),
     section('2. PARTICULARS OF CORRESPONDING APPLICATIONS FILED OUTSIDE INDIA', { align: AlignmentType.JUSTIFIED })
@@ -367,7 +376,7 @@ function buildForm5(data: CaseFormData, now: Date): FileChild[] {
   const out: FileChild[] = [
     ...formHeader(5, ACT, 'DECLARATION AS TO INVENTORSHIP', '[See Section 10(6) and rule 13 (6)]'),
     section('1. APPLICANT(S)'),
-    applicantRows(data),
+    ...applicantRows(data),
     section('2. INVENTOR(S)')
   ];
   const parties = inventorParties(data);
@@ -402,7 +411,7 @@ function buildForm9(data: CaseFormData, now: Date): FileChild[] {
   return [
     ...formHeader(9, ['THE PATENTS ACT, 1970 (39 OF 1970)', '&', 'PATENTS RULES, 2003'], 'REQUEST FOR PUBLICATION', '[Section 11 A (2); Rule 24-A]'),
     para('We,'),
-    applicantRows(data),
+    ...applicantRows(data),
     blank(60),
     para(`hereby request for early publication of our application for Patent Application No. ${number} dated ${date} under section 11-A (2) of the Act.`),
     para(dateLine(now), { before: 120 }),
@@ -412,7 +421,6 @@ function buildForm9(data: CaseFormData, now: Date): FileChild[] {
 }
 
 function buildForm18(data: CaseFormData, now: Date): FileChild[] {
-  const a = applicantParty(data);
   const number = t(data.applicationNumber) || '__________';
   const date = shortDate(data.filingDate) || '________________';
   const agent = data.agent;
@@ -444,7 +452,7 @@ function buildForm18(data: CaseFormData, now: Date): FileChild[] {
       [PAGE_WIDTH]
     ),
     section('1. APPLICANT(S)', { align: AlignmentType.JUSTIFIED }),
-    applicantRows(data),
+    ...applicantRows(data),
     section('2. STATEMENT IN CASE OF REQUEST FOR EXAMINATION MADE BY THE APPLICANT(S)', {
       align: AlignmentType.JUSTIFIED
     }),
@@ -453,7 +461,7 @@ function buildForm18(data: CaseFormData, now: Date): FileChild[] {
       spacing: spacing15,
       children: [
         run('I/We, '),
-        run(a.name || '____________________', { bold: true, underline: true }),
+        run(applicantNamesText(data), { bold: true, underline: true }),
         run(`, hereby request that our application for Patent No. ${number}, filed on ${date} for the invention titled `),
         run(titleQuoted(data), { bold: true, underline: true }),
         run(' shall be examined under Sections 12 and 13 of the Act.')
@@ -515,12 +523,242 @@ function buildForm18(data: CaseFormData, now: Date): FileChild[] {
   ];
 }
 
-const BUILDERS: Record<FormNumber, (data: CaseFormData, now: Date) => FileChild[]> = {
+function textParagraphs(text: string | null | undefined, o: ParaOptions = {}): Paragraph[] {
+  const clean = t(text);
+  if (!clean) return [para(' ', o)];
+  return clean
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line, idx, arr) => line.length > 0 || (idx > 0 && arr[idx - 1].length > 0))
+    .map((line) => para(line || ' ', { align: AlignmentType.JUSTIFIED, after: 80, ...o }));
+}
+
+function form2DateAndSignatures(data: CaseFormData, now: Date): FileChild[] {
+  const l = longDate(now);
+  const sigPara = signatureParagraph(data.signature, 170, 65, AlignmentType.RIGHT);
+  const leftWidth = Math.round(PAGE_WIDTH * 0.56);
+  const rightWidth = PAGE_WIDTH - leftWidth;
+  return [
+    table([
+      row([
+        cell('', {
+          width: leftWidth,
+          borders: false,
+          children: [
+            para('DATE AND SIGNATURES', { bold: true, before: 0, after: 40 }),
+            para(`Dated this ${l.dayOrdinal} day of ${l.month} ${l.year}.`, { bold: true, before: 0, after: 20 })
+          ]
+        }),
+        cell('', {
+          width: rightWidth,
+          borders: false,
+          children: sigPara ? [sigPara] : [para(' ', { after: 20 })]
+        })
+      ])
+    ], [leftWidth, rightWidth])
+  ];
+}
+
+function formatForm2Claims(claimsText: string | null | undefined): Paragraph[] {
+  const clean = t(claimsText);
+  if (!clean) return [para(' ')];
+  const lines = clean.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const out: Paragraph[] = [];
+  for (const line of lines) {
+    const claimMatch = /^(\[CLAIM-\d+\])\s*(.*)$/i.exec(line);
+    if (claimMatch) {
+      out.push(
+        new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          spacing: { before: out.length > 0 ? 160 : 40, after: 60, line: 360 },
+          children: [
+            run(claimMatch[1].toUpperCase(), { bold: true }),
+            ...(claimMatch[2] ? [run(`  ${claimMatch[2]}`)] : [])
+          ]
+        })
+      );
+      continue;
+    }
+    const subMatch = /^([IVXLCDM]+\.)\s+(.*)$/i.exec(line);
+    if (subMatch) {
+      out.push(
+        new Paragraph({
+          alignment: AlignmentType.JUSTIFIED,
+          indent: { left: 720, hanging: 360 },
+          spacing: { before: 20, after: 60, line: 360 },
+          children: [
+            run(`${subMatch[1].toUpperCase()}\t`),
+            run(subMatch[2])
+          ]
+        })
+      );
+      continue;
+    }
+    out.push(para(line, { align: AlignmentType.JUSTIFIED, after: 60 }));
+  }
+  return out;
+}
+
+function buildForm2Sections(data: CaseFormData, now: Date): DocumentSectionInput[] {
+  const f2 = data.form2;
+  const rawTitle = t(f2?.title ?? data.title);
+  const upperTitle = rawTitle.toUpperCase();
+  const applicants = applicantParties(data);
+
+  const labelW = 2000;
+  const valW = PAGE_WIDTH - labelW;
+  const applicantInnerRows: TableRow[] = [];
+  applicants.forEach((a, idx) => {
+    const nat = a.nationality ? (/^an?\s+/i.test(a.nationality) ? a.nationality : `AN ${a.nationality}`) : ' ';
+    applicantInnerRows.push(
+      row([cell('NAME:', { width: labelW, bold: true, borders: false }), cell(a.name || ' ', { width: valW - 200, borders: false })]),
+      row([cell('NATIONALITY:', { width: labelW, bold: true, borders: false }), cell(nat, { width: valW - 200, borders: false })]),
+      row([cell('ADDRESS:', { width: labelW, bold: true, borders: false }), cell(a.address || ' ', { width: valW - 200, borders: false })])
+    );
+    if (idx < applicants.length - 1) {
+      applicantInnerRows.push(row([cell(' ', { width: labelW, borders: false }), cell(' ', { width: valW - 200, borders: false })]));
+    }
+  });
+  const applicantInnerTable = new Table({
+    width: { size: PAGE_WIDTH - 200, type: WidthType.DXA },
+    columnWidths: [labelW, valW - 200],
+    rows: applicantInnerRows
+  });
+
+  const coverTable = table([
+    row([
+      cell('', {
+        width: PAGE_WIDTH,
+        children: [
+          center('FORM 2', { bold: true, size: 24, before: 80, after: 40 }),
+          center('THE PATENT ACT 1970', { after: 20 }),
+          center('(39 OF 1970)', { after: 20 }),
+          center('&', { after: 20 }),
+          center('THE PATENTS RULES, 2003', { after: 40 }),
+          center('COMPLETE SPECIFICATION', { bold: true, after: 20 }),
+          center('(SEE SECTION 10 AND RULE 13)', { after: 120 })
+        ]
+      })
+    ]),
+    row([
+      cell('', {
+        width: PAGE_WIDTH,
+        children: [
+          new Paragraph({
+            spacing: { before: 40, after: 80, line: 360 },
+            children: [
+              run('1.  TITLE OF THE INVENTION: ', { bold: true }),
+              run(upperTitle ? `“${upperTitle}”` : '“____________________”')
+            ]
+          })
+        ]
+      })
+    ]),
+    row([
+      new TableCell({
+        width: { size: PAGE_WIDTH, type: WidthType.DXA },
+        margins: { top: 80, bottom: 80, left: 100, right: 100 },
+        children: [
+          para('2.  APPLICANTS:', { bold: true, after: 60 }),
+          applicantInnerTable
+        ]
+      })
+    ]),
+    row([
+      cell('', {
+        width: PAGE_WIDTH,
+        children: [
+          para('3.  PREAMBLE TO THE DESCRIPTION:', { bold: true, after: 40 }),
+          center('The following specification particularly describes the invention and the manner in which it is to be performed.', { after: 80 })
+        ]
+      })
+    ])
+  ], [PAGE_WIDTH]);
+
+  // Section 1: Cover page (no line numbers)
+  const coverChildren: FileChild[] = [coverTable];
+
+  // Section 2: Specification body (line numbers starting at 5 on each page)
+  const bodyChildren: FileChild[] = [
+    para('TITLE', { bold: true, size: 24, after: 40 }),
+    para(upperTitle || '____________________', { after: 160 }),
+    section('TECHNICAL FIELD'),
+    ...textParagraphs(f2?.technicalField),
+    section('BACKGROUND'),
+    ...textParagraphs(f2?.background),
+    section('SUMMARY'),
+    ...textParagraphs(f2?.summary),
+    ...(t(f2?.briefDescriptionOfDrawings) || (f2?.drawings?.length ?? 0) > 0
+      ? [section('BRIEF DESCRIPTION OF THE DRAWINGS'), ...textParagraphs(f2?.briefDescriptionOfDrawings)]
+      : []),
+    section('DETAILED DESCRIPTION'),
+    ...textParagraphs(f2?.detailedDescription)
+  ];
+
+  // Section 3: Claims, Abstract, and Drawings (no line numbers)
+  const tailChildren: FileChild[] = [
+    section('CLAIMS:', { before: 0 }),
+    ...formatForm2Claims(f2?.claims),
+    blank(160),
+    ...form2DateAndSignatures(data, now),
+    pageBreak(),
+    para('ABSTRACT', { bold: true, size: 24, after: 80 }),
+    ...(upperTitle ? [para(upperTitle, { bold: true, after: 120 })] : []),
+    ...textParagraphs(f2?.abstract)
+  ];
+
+  // Drawing sheets (1 figure per page)
+  const drawings = f2?.drawings ?? [];
+  const totalSheets = String(drawings.length).padStart(2, '0');
+  const halfW = Math.floor(PAGE_WIDTH / 2);
+  drawings.forEach((drawing, idx) => {
+    const sheetNo = String(idx + 1).padStart(2, '0');
+    tailChildren.push(pageBreak());
+    tailChildren.push(
+      table([
+        row([
+          cell('', {
+            width: halfW,
+            borders: false,
+            children: [para('PARUL UNIVERSITY', { bold: true, after: 20 })]
+          }),
+          cell('', {
+            width: PAGE_WIDTH - halfW,
+            borders: false,
+            children: [
+              para(`SHEET NO.      : ${sheetNo}`, { bold: true, align: AlignmentType.RIGHT, after: 20 }),
+              para(`NO. OF SHEETS  : ${totalSheets}`, { bold: true, align: AlignmentType.RIGHT, after: 20 })
+            ]
+          })
+        ])
+      ], [halfW, PAGE_WIDTH - halfW])
+    );
+
+    const imgPara = signatureParagraph({ dataBase64: drawing.dataBase64 }, 540, 560, AlignmentType.CENTER);
+    if (imgPara) {
+      tailChildren.push(blank(120), imgPara, blank(80));
+    } else {
+      tailChildren.push(blank(400));
+    }
+    tailChildren.push(center(t(drawing.figureLabel) || `Figure ${idx + 1}`, { bold: true, after: 200 }));
+    tailChildren.push(...form2DateAndSignatures(data, now));
+  });
+
+  return [
+    { children: coverChildren, lineNumbers: false },
+    { children: bodyChildren, lineNumbers: true },
+    { children: tailChildren, lineNumbers: false }
+  ];
+}
+
+const BUILDERS: Record<Exclude<FormNumber, 2>, (data: CaseFormData, now: Date) => FileChild[]> = {
   1: buildForm1, 3: buildForm3, 5: buildForm5, 9: buildForm9, 18: buildForm18
 };
 
 export async function buildFormDocx(form: FormNumber, data: CaseFormData, now: Date = new Date()): Promise<Buffer> {
-  const doc = makeDocument(`Form ${form}`, BUILDERS[form](data, now));
+  const doc = form === 2
+    ? makeSectionedDocument('Form 2', buildForm2Sections(data, now), { pageNumbers: true })
+    : makeDocument(`Form ${form}`, BUILDERS[form](data, now));
   return Packer.toBuffer(doc);
 }
 

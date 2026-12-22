@@ -305,6 +305,42 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/forms`
   },
   {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2\/drawings$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2/drawings`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2\/drawings\/([a-zA-Z0-9-]+)\/delete$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2/drawings/${m[2]}/delete`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/parties$/,
+    method: 'GET',
+    scope: 'OP_GENERATE_FORMS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/parties`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/parties$/,
+    method: 'POST',
+    scope: 'OP_SET_FILING_DETAILS',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/parties`
+  },
+  {
     regex: /^\/patents\/([a-zA-Z0-9-]+)\/forms\/([0-9]+)\/download$/,
     method: 'GET',
     scope: 'OP_GENERATE_FORMS',

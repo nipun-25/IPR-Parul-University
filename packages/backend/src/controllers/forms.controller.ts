@@ -59,6 +59,8 @@ export function listCaseFormsHandler(dbPool?: Pool) {
       const data = await loadFormData(pool, req, patentId, null);
       res.status(200).json({
         success: true,
+        canEditForm2: Boolean(data.form2?.canEdit),
+        modeOfFiling: data.modeOfFiling ?? null,
         case: {
           trackingNumber: data.trackingNumber,
           title: data.title,

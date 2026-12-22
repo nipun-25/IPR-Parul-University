@@ -1,5 +1,5 @@
 import {
-  AlignmentType, BorderStyle, Document, ImageRun, Paragraph, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType, UnderlineType, type FileChild
+  AlignmentType, BorderStyle, Document, Footer, ImageRun, LineNumberRestartFormat, PageBreak, PageNumber, Paragraph, Table, TableCell, TableRow, TextRun, VerticalAlign, WidthType, UnderlineType, type FileChild, type ISectionOptions
 } from 'docx';
 import type { CaseFormData } from './model.js';
 
@@ -87,7 +87,7 @@ export function cell(text: string, o: CellOptions = {}): TableCell {
     width: o.width ? { size: o.width, type: WidthType.DXA } : undefined,
     columnSpan: o.columnSpan,
     borders: o.borders === false ? NO_BORDERS : BORDERS,
-    verticalAlign: VerticalAlign.CENTER,
+    verticalAlign: o.borders === false ? VerticalAlign.TOP : VerticalAlign.CENTER,
     shading: o.shade ? { fill: 'EDEDED', color: 'auto' } : undefined,
     margins: { top: 60, bottom: 60, left: 100, right: 100 },
     children: o.children ?? lines.map((l) => new Paragraph({ alignment: o.align ?? AlignmentType.LEFT, spacing: { after: 20 }, children: [run(l, { bold: o.bold })] }))
@@ -204,14 +204,60 @@ export function addressee(lines: string[]): Paragraph[] {
   return [para('To,', { before: 160, after: 20 }), ...lines.map((l) => para(l, { bold: true, after: 20 }))];
 }
 
-export function makeDocument(title: string, children: FileChild[]): Document {
+export const pageBreak = () => new Paragraph({ children: [new PageBreak()] });
+
+function pageFooter(): { default: Footer } {
+  return {
+    default: new Footer({
+      children: [
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          children: [
+            run('Page '),
+            new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: SIZE, bold: true }),
+            run(' of '),
+            new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FONT, size: SIZE, bold: true })
+          ]
+        })
+      ]
+    })
+  };
+}
+
+export interface DocumentSectionInput {
+  children: FileChild[];
+  lineNumbers?: boolean;
+}
+
+export function makeSectionedDocument(title: string, sectionInputs: DocumentSectionInput[], options: { pageNumbers?: boolean } = {}): Document {
+  const sections: ISectionOptions[] = sectionInputs.map((sec) => ({
+    properties: {
+      page: {
+        size: { width: 11906, height: 16838 },
+        margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 }
+      },
+      ...(sec.lineNumbers
+        ? {
+            lineNumbers: {
+              countBy: 5,
+              start: 1,
+              restart: LineNumberRestartFormat.NEW_PAGE
+            }
+          }
+        : {})
+    },
+    ...(options.pageNumbers ? { footers: pageFooter() } : {}),
+    children: sec.children
+  }));
+
   return new Document({
     creator: 'IPR Portal',
     title,
     styles: { default: { document: { run: { font: FONT, size: SIZE } } } },
-    sections: [{
-      properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 } } },
-      children
-    }]
+    sections
   });
+}
+
+export function makeDocument(title: string, children: FileChild[], options: { pageNumbers?: boolean } = {}): Document {
+  return makeSectionedDocument(title, [{ children }], options);
 }
