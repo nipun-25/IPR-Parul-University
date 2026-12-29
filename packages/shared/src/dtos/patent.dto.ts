@@ -38,7 +38,12 @@ export const RecordPatentStageTransitionSchema = z.object({
   filingDate: z.string().trim().max(30).optional(),
   publicationNumber: z.string().trim().max(100).optional(),
   publicationDate: z.string().trim().max(30).optional(),
-  hearingAt: z.string().trim().max(50).optional()
+  hearingAt: z.string().trim().max(50).optional(),
+  grantNumber: z.string().trim().max(100).optional(),
+  grantDate: z.string().trim().max(30).optional(),
+  applicantName: z.string().trim().max(500).optional(),
+  assigneeName: z.string().trim().max(500).optional(),
+  sourceProofUrl: z.string().trim().max(500).optional()
 }).strict();
 
 export type RecordPatentStageTransitionInputDto = z.infer<typeof RecordPatentStageTransitionSchema>;

@@ -141,7 +141,12 @@ CREATE OR REPLACE FUNCTION public.save_stage_transition_details_v1(
   p_filing_date date,
   p_pub_number text,
   p_pub_date date,
-  p_hearing_at timestamptz DEFAULT NULL
+  p_hearing_at timestamptz DEFAULT NULL,
+  p_grant_number text DEFAULT NULL,
+  p_grant_date date DEFAULT NULL,
+  p_applicant_name text DEFAULT NULL,
+  p_assignee_name text DEFAULT NULL,
+  p_source_proof_url text DEFAULT NULL
 )
 RETURNS void
 LANGUAGE plpgsql
@@ -181,8 +186,19 @@ BEGIN
   END IF;
 
   IF v_cur.current_stage = 'FER' AND p_to_stage IN ('HEARING', 'GRANTED') THEN
-    IF NOT EXISTS (SELECT 1 FROM public.patent_fer_replies WHERE patent_application_id = p_patent_id) THEN
-      RAISE EXCEPTION 'FER Reply (PDF or Word) must be uploaded before leaving the FER stage.';
+    IF NOT EXISTS (
+      SELECT 1 FROM public.patent_stage_documents
+      WHERE patent_application_id = p_patent_id AND doc_type = 'FER_REPORT'
+    ) THEN
+      RAISE EXCEPTION 'FER Report (Controller) must be uploaded in Stage Documents before leaving the FER stage.';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM public.patent_stage_documents
+      WHERE patent_application_id = p_patent_id AND doc_type = 'FER_REPLY'
+    ) AND NOT EXISTS (
+      SELECT 1 FROM public.patent_fer_replies WHERE patent_application_id = p_patent_id
+    ) THEN
+      RAISE EXCEPTION 'FER Reply Document must be uploaded in Stage Documents before leaving the FER stage.';
     END IF;
   END IF;
 
@@ -196,9 +212,24 @@ BEGIN
         updated_at = NOW()
     WHERE id = p_patent_id;
   END IF;
+
+  IF p_to_stage = 'GRANTED' THEN
+    IF COALESCE(NULLIF(TRIM(p_grant_number), ''), v_cur.grant_number) IS NULL
+       OR COALESCE(p_grant_date, v_cur.grant_date) IS NULL THEN
+      RAISE EXCEPTION 'Grant Number and Grant Date are required when moving to Granted stage.';
+    END IF;
+    UPDATE public.patent_applications
+    SET grant_number = COALESCE(NULLIF(TRIM(p_grant_number), ''), grant_number),
+        grant_date = COALESCE(p_grant_date, grant_date),
+        applicant_name = COALESCE(NULLIF(TRIM(p_applicant_name), ''), applicant_name),
+        assignee_name = COALESCE(NULLIF(TRIM(p_assignee_name), ''), assignee_name),
+        source_proof_url = COALESCE(NULLIF(TRIM(p_source_proof_url), ''), source_proof_url),
+        updated_at = NOW()
+    WHERE id = p_patent_id;
+  END IF;
 END;
 $$;
 
-GRANT EXECUTE ON FUNCTION public.save_stage_transition_details_v1(uuid, varchar, text, date, text, date, timestamptz) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.save_stage_transition_details_v1(uuid, varchar, text, date, text, date, timestamptz, text, date, text, text, text) TO PUBLIC;
 
 COMMIT;

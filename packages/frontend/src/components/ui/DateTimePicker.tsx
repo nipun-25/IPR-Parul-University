@@ -125,7 +125,7 @@ export function DateTimePicker({ id, value, onChange, disablePast = false, place
       </button>
 
       {open && (
-        <div className="absolute left-0 mt-2 z-50 w-[340px] sm:w-[420px] rounded-2xl bg-white border border-gray-200 shadow-2xl p-4 space-y-3 text-xs">
+        <div className="mt-2 w-full rounded-2xl bg-white border border-gray-200 shadow-lg p-4 space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             {/* Month Calendar */}
             <div className="sm:col-span-7 space-y-2">
