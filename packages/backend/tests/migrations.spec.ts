@@ -52,7 +52,9 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '042_workflow_stage_notes.sql',
     '043_fer_reply.sql',
     '044_institute_display_order.sql',
-    '045_stage_documents.sql'
+    '045_stage_documents.sql',
+    '046_fer_direct_grant_transition.sql',
+    '047_stage_reminders_update.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {

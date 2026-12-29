@@ -448,7 +448,7 @@ export function PortalShell({
 
             <div className="min-w-0 space-y-6">{children}</div>
           </main>
-          <AppFooter />
+          <AppFooter libraryHref={navItems.find((n) => n.href.endsWith('/library'))?.href ?? '/login'} />
         </div>
       </div>
     </div>

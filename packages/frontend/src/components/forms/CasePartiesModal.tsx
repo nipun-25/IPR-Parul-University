@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, ImagePlus, Plus, Trash2, X } from 'lucide-react';
 import { COUNTRY_OPTIONS, INDIAN_STATES_AND_UTS } from '../ui/geo-options';
+import { lookupPincode } from '../../lib/pincode';
 import type { CasePartiesResponseDto, CasePartyDto } from '@ipr/shared';
 import { postJson } from '../workflow/api';
 
@@ -80,6 +81,18 @@ export function CasePartiesModal({ patentId, csrfToken, onClose, onSaved }: Prop
     value: string
   ) => {
     setter((prev) => prev.map((item, i) => (i === index ? { ...item, [key]: value } : item)));
+    if (key === 'pincode' && /^\d{6}$/.test(value.trim())) {
+      void lookupPincode(value).then((res) => {
+        if (!res) return;
+        setter((prev) =>
+          prev.map((item, i) =>
+            i === index
+              ? { ...item, city: res.city || item.city, state: res.state || item.state, country: res.country || item.country }
+              : item
+          )
+        );
+      });
+    }
   };
 
   const handleSignatureUpload = async (index: number, file: File | undefined) => {
