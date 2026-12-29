@@ -516,7 +516,7 @@ export function deleteFerReplyHandler(dbPool?: Pool) {
   };
 }
 
-const STAGE_DOC_TYPES = new Set(['PAYMENT_RECEIPT', 'PUBLISHED_PATENT', 'FER_REPLY']);
+const STAGE_DOC_TYPES = new Set(['PAYMENT_RECEIPT', 'PUBLISHED_PATENT', 'FER_REPORT', 'FER_REPLY']);
 
 /** GET /api/v1/patents/:id/stage-documents */
 export function listStageDocumentsHandler(dbPool?: Pool) {
@@ -572,27 +572,24 @@ export function uploadStageDocumentHandler(dbPool?: Pool, scanner?: AntivirusSca
       const fileName = rawName.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 160);
       const lower = fileName.toLowerCase();
       const contentType = String(req.header('content-type') || '');
-      const imgMime = detectImageMime(bytes);
       const isPdf = isPdfBuffer(bytes) || contentType === 'application/pdf' || lower.endsWith('.pdf');
       const isDocx = lower.endsWith('.docx') || contentType.includes('wordprocessingml');
       const isDoc = lower.endsWith('.doc') || contentType === 'application/msword';
 
-      if (!imgMime && !isPdf && !isDocx && !isDoc) {
+      if (!isPdf && !isDocx && !isDoc) {
         throw new AppError({
           statusCode: 400,
           code: 'VALIDATION_FAILED',
           title: 'Unsupported File',
-          detail: 'Only PDF, Word (.doc, .docx), PNG, or JPG files are supported.'
+          detail: 'Only PDF or Word (.doc, .docx) files are supported.'
         });
       }
 
-      const mime = imgMime
-        ? imgMime
-        : isPdf
-          ? 'application/pdf'
-          : isDocx
-            ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-            : 'application/msword';
+      const mime = isPdf
+        ? 'application/pdf'
+        : isDocx
+          ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          : 'application/msword';
 
       await pool.query(
         `INSERT INTO public.patent_stage_documents (patent_application_id, doc_type, file_bytes, mime_type, file_name, uploaded_at)

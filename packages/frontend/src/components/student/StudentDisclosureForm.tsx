@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, FileText, Paperclip, Plus, Save, ShieldAlert, Trash2, Upload, X } from 'lucide-react';
 import { PortalShell } from '../layout/PortalShell';
 import { InfoTip } from '../ui/InfoTip';
+import { validateSignatureImage } from '../ui/signature-validator';
 import {
   DOCUMENT_ACCEPT,
   MOU_CATEGORY,
@@ -165,10 +166,14 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
 
   const pendingFor = (match: (t: PendingTarget) => boolean) => pending.filter((p) => match(p.target));
 
-  const selectFile = (target: PendingTarget, errorKey: string, file: File | undefined) => {
+  const selectFile = async (target: PendingTarget, errorKey: string, file: File | undefined) => {
     if (!file) return;
     const problem = checkFile(file, target);
     if (problem) { setErrors((old) => ({ ...old, [errorKey]: problem })); return; }
+    if (target.kind === 'signature') {
+      const sigErr = await validateSignatureImage(file);
+      if (sigErr) { setErrors((old) => ({ ...old, [errorKey]: sigErr })); return; }
+    }
     setErrors((old) => { const next = { ...old }; delete next[errorKey]; return next; });
     setPending((old) => {
       // Signatures and the prototype hold one file each; a new choice replaces the queued one.
@@ -331,7 +336,21 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
           {i > 0 && <div className="mb-4 grid grid-cols-2 gap-2"><Choice label="Internal Inventor" active={inv.type === 'internal'} onClick={() => updateInventor(i, 'type', 'internal')} /><Choice label="External Inventor" active={inv.type === 'external'} onClick={() => updateInventor(i, 'type', 'external')} /></div>}
           <div className="grid gap-4 md:grid-cols-3">{(['firstName', 'middleName', 'lastName'] as const).map((key) => <Field key={key} label={key === 'firstName' ? 'First Name' : key === 'middleName' ? 'Middle Name' : 'Last Name'} required={key !== 'middleName'} error={errors[`inventor-${i}-${key}`]}><input className={inputClass} placeholder={key === 'firstName' ? 'e.g. Rahul' : key === 'middleName' ? 'e.g. Kumar (optional)' : 'e.g. Sharma'} value={inv[key]} onChange={(e) => updateInventor(i, key, e.target.value)} /></Field>)}</div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {portalRole === 'Student' && inv.type === 'internal' && <Field label="Enrollment Number"><input className={inputClass} placeholder="e.g. 2303051057021" value={inv.enrollmentNumber} onChange={(e) => updateInventor(i, 'enrollmentNumber', e.target.value)} /></Field>}
+            {portalRole === 'Student' && inv.type === 'internal' && (() => {
+              const emailPrefix = i === 0 ? (/^(\d+)@/.exec(inv.email.trim())?.[1] ?? '') : '';
+              const enrollmentVal = emailPrefix || inv.enrollmentNumber;
+              return (
+                <Field label="Enrollment Number">
+                  <input
+                    className={inputClass}
+                    placeholder="e.g. 2303051057021"
+                    readOnly={Boolean(emailPrefix)}
+                    value={enrollmentVal}
+                    onChange={(e) => updateInventor(i, 'enrollmentNumber', e.target.value)}
+                  />
+                </Field>
+              );
+            })()}
             {inv.type === 'external' && <Field label="Designation" required error={errors[`inventor-${i}-designation`]}><input className={inputClass} placeholder="e.g. Assistant Professor / R&D Engineer" value={inv.designation} onChange={(e) => updateInventor(i, 'designation', e.target.value)} /></Field>}
             <Field label="Institute" required error={errors[`inventor-${i}-institute`]}>{inv.type === 'external'
               ? <input className={inputClass} placeholder="e.g. IIT Gandhinagar / ABC Pvt. Ltd." value={inv.institute} onChange={(e) => updateInventor(i, 'institute', e.target.value)} />
@@ -417,8 +436,19 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <Field label="Signature upload (PNG or JPG image only)" required hint="Upload a clear PNG or JPG image of the inventor's signature on a white background. This image is embedded into Patent Form 1." error={errors[sigKey]}>
-              <input className={inputClass} type="file" accept={SIGNATURE_ACCEPT} onChange={(e) => { selectFile({ kind: 'signature', inventorId: inv.id }, sigKey, e.target.files?.[0]); e.target.value = ''; }} />
-              {queuedSignature ? <p className="mt-1.5 text-xs text-amber-700">{queuedSignature.file.name} — uploads when you save{inv.signature ? ' (replaces the current file)' : ''}</p>
+              <input className={inputClass} type="file" accept={SIGNATURE_ACCEPT} onChange={(e) => { void selectFile({ kind: 'signature', inventorId: inv.id }, sigKey, e.target.files?.[0]); }} />
+              {queuedSignature ? (
+                <div className="mt-2 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50/50 p-2">
+                  <img
+                    src={URL.createObjectURL(queuedSignature.file)}
+                    alt="Signature preview"
+                    className="h-12 max-w-[140px] object-contain rounded border bg-white p-1"
+                  />
+                  <p className="text-xs text-amber-700">
+                    {queuedSignature.file.name} — uploads when you save{inv.signature ? ' (replaces the current file)' : ''}
+                  </p>
+                </div>
+              )
                 : inv.signature && <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-gray-700"><FileText className="h-3.5 w-3.5 text-brand" />{inv.signature.fileName}<ScanBadge status={inv.signature.scanStatus} /></p>}
             </Field>
             {inv.type === 'external' && <Field label="Active MOU with Parul University?" required error={errors[`inventor-${i}-activeMou`]}><div className="grid grid-cols-2 gap-2"><Choice label="Yes" active={inv.activeMou === 'yes'} onClick={() => updateInventor(i, 'activeMou', 'yes')} /><Choice label="No" active={inv.activeMou === 'no'} onClick={() => updateInventor(i, 'activeMou', 'no')} /></div></Field>}

@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.patent_stage_documents (
   patent_application_id uuid NOT NULL REFERENCES public.patent_applications(id) ON DELETE CASCADE,
-  doc_type text NOT NULL CHECK (doc_type IN ('PAYMENT_RECEIPT', 'PUBLISHED_PATENT', 'FER_REPLY')),
+  doc_type text NOT NULL CHECK (doc_type IN ('PAYMENT_RECEIPT', 'PUBLISHED_PATENT', 'FER_REPORT', 'FER_REPLY')),
   file_bytes bytea NOT NULL,
   mime_type text NOT NULL,
   file_name text NOT NULL,

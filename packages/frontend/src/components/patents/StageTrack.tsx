@@ -6,11 +6,13 @@ import { ALLOWED_STAGE_TRANSITIONS, PATENT_STAGE_LABELS, PATENT_WORKFLOW_STAGES,
 export function StageTrack({
   stage,
   testId = 'stage-track',
-  onSelectStage
+  onSelectStage,
+  hearingSkipped = false
 }: {
   stage: string;
   testId?: string;
   onSelectStage?: (nextStage: PatentStage) => void;
+  hearingSkipped?: boolean;
 }) {
   const closed = isPatentStage(stage) && TERMINAL_PATENT_STAGES.includes(stage) && stage !== 'GRANTED';
   const idx = (PATENT_WORKFLOW_STAGES as readonly string[]).indexOf(stage);
@@ -18,17 +20,20 @@ export function StageTrack({
   return (
     <ol className="grid grid-cols-[repeat(auto-fit,minmax(5rem,1fr))] gap-1.5" data-testid={testId}>
       {PATENT_WORKFLOW_STAGES.map((s, i) => {
-        const done = idx >= 0 && (i < idx || (s === 'GRANTED' && stage === 'GRANTED'));
+        const isSkipped = s === 'HEARING' && stage === 'GRANTED' && hearingSkipped;
+        const done = !isSkipped && idx >= 0 && (i < idx || (s === 'GRANTED' && stage === 'GRANTED'));
         const current = i === idx && stage !== 'GRANTED';
         const clickable = Boolean(onSelectStage && allowed.includes(s));
-        const baseCls = current
-          ? 'border-rose-500 bg-rose-50 text-rose-800'
-          : done
-            ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-            : clickable
-              ? 'border-brand/40 bg-white text-brand hover:bg-primary-50 cursor-pointer'
-              : 'border-canvas-line bg-white text-gray-400';
-        const label = PATENT_STAGE_LABELS[s].split(' (')[0];
+        const baseCls = isSkipped
+          ? 'border-gray-200 bg-gray-100 text-gray-500'
+          : current
+            ? 'border-rose-500 bg-rose-50 text-rose-800'
+            : done
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : clickable
+                ? 'border-brand/40 bg-white text-brand hover:bg-primary-50 cursor-pointer'
+                : 'border-canvas-line bg-white text-gray-400';
+        const label = isSkipped ? 'Hearing (Skipped)' : PATENT_STAGE_LABELS[s].split(' (')[0];
         return (
           <li key={s} aria-current={current ? 'step' : undefined}>
             {clickable ? (
