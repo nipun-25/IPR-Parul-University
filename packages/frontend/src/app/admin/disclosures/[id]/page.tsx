@@ -173,7 +173,7 @@ export default function AdminDisclosureDetailPage() {
 
             {data.patent && workflow && (
               <>
-                <CellReviewPanel patentId={data.patent.id} workflow={workflow} csrfToken={csrf} onDecided={done} />
+                <CellReviewPanel patentId={data.patent.id} trackingNumber={data.disclosure.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={done} />
                 {(data.patent.currentStage === 'HEARING' || data.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
                   <HearingCard patentId={data.patent.id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => done('Hearing date saved.')} />
                 )}

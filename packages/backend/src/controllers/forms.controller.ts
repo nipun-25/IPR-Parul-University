@@ -638,9 +638,24 @@ export function downloadStageDocumentHandler(dbPool?: Pool) {
       if (!row) {
         throw new AppError({ statusCode: 404, code: 'RESOURCE_NOT_FOUND', title: 'Not Found', detail: 'Document not found.' });
       }
+      const docTypeLabels: Record<string, string> = {
+        PAYMENT_RECEIPT: 'Payment-Receipt',
+        FILING_RECEIPT: 'Payment-Receipt',
+        PUBLISHED_PATENT: 'Published-Patent',
+        FER_REPORT: 'FER-Report',
+        FER_REPLY: 'FER-Reply',
+      };
+      const extMatch = /\.([a-zA-Z0-9]+)$/.exec(row.file_name || '');
+      const ext = extMatch ? `.${extMatch[1]}` : '.pdf';
+      const rawTracking = typeof req.query.trackingNumber === 'string' && req.query.trackingNumber.trim()
+        ? req.query.trackingNumber.trim()
+        : patentId;
+      const tracking = rawTracking.replace(/[^a-zA-Z0-9_-]/g, '');
+      const label = docTypeLabels[docType] || docType;
+      const downloadName = `${tracking}_${label}${ext}`;
       res.status(200);
       res.setHeader('Content-Type', row.mime_type);
-      res.setHeader('Content-Disposition', `attachment; filename="${row.file_name}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${downloadName}"`);
       res.setHeader('Cache-Control', 'no-store');
       res.send(row.file_bytes);
     } catch (err) {
