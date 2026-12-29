@@ -171,7 +171,7 @@ export default function LegalPatentCasePage() {
 
             {workflow && (
               <>
-                <CellReviewPanel patentId={id} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setBanner(m); refreshAll(); }} />
+                <CellReviewPanel patentId={id} trackingNumber={ready.disclosure?.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setBanner(m); refreshAll(); }} />
                 {(ready.patent.currentStage === 'HEARING' || ready.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
                   <HearingCard patentId={id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => { setBanner('Hearing date saved.'); refreshAll(); }} />
                 )}

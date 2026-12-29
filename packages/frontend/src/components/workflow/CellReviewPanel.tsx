@@ -31,6 +31,7 @@ const STAGE_DOC_SLOTS: Array<{ docType: StageDocItem['docType']; label: string }
 
 interface Props {
   patentId: string;
+  trackingNumber?: string | null;
   workflow: PatentWorkflowDto;
   csrfToken: string;
   canManageDocs?: boolean;
@@ -38,7 +39,7 @@ interface Props {
 }
 
 /** Cell Review: accept, request a revision, or reject — with stage documents & decision notes. */
-export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs = true, onDecided }: Props) {
+export function CellReviewPanel({ patentId, trackingNumber, workflow, csrfToken, canManageDocs = true, onDecided }: Props) {
   const [choice, setChoice] = useState<CellReviewDecision | null>(null);
   const [remark, setRemark] = useState('');
   const [busy, setBusy] = useState(false);
@@ -244,18 +245,22 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs =
                     <p className="text-[11px] text-emerald-700 font-medium truncate" title={doc.fileName}>{doc.fileName}</p>
                     <div className="flex items-center gap-2">
                       <a
-                        href={`/api/bff/patents/${encodeURIComponent(patentId)}/stage-documents/${slot.docType}/download`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg text-[11px]"
+                        href={`/api/bff/patents/${encodeURIComponent(patentId)}/stage-documents/${slot.docType}/download${trackingNumber ? `?trackingNumber=${encodeURIComponent(trackingNumber)}` : ''}`}
+                        title="Download"
+                        aria-label={`Download ${slot.label}`}
+                        className="inline-flex items-center justify-center p-1.5 bg-brand hover:bg-brand-hover text-white rounded-lg transition"
                       >
-                        <Download className="w-3 h-3" /> Download
+                        <Download className="w-3.5 h-3.5" />
                       </a>
                       {canManageDocs && (
                         <button
                           type="button"
                           onClick={() => void deleteStageDoc(slot.docType)}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 font-semibold rounded-lg text-[11px]"
+                          title="Remove"
+                          aria-label={`Remove ${slot.label}`}
+                          className="inline-flex items-center justify-center p-1.5 text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 rounded-lg transition"
                         >
-                          <Trash2 className="w-3 h-3" /> Remove
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
