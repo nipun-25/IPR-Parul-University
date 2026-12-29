@@ -4,6 +4,7 @@ import { Globe } from 'lucide-react';
 import { InnovationSeal } from './InnovationSeal';
 
 const DEVELOPERS = [
+  { name: 'Vilas Kachare', href: 'https://github.com/vilashkachare' },
   { name: 'Nipun Kulshrestha', href: 'https://portfolio-nipun.vercel.app/' },
   { name: 'Mahek Darji', href: 'https://github.com/Mahekdarji2005' }
 ];
@@ -12,10 +13,10 @@ const DEVELOPERS = [
  * Shared footer (reference Footer.jsx: logo + mandate, resources, compliance, seal, copyright bar).
  * Only links to pages that exist in this portal are shown, so there are no dead links.
  */
-export function AppFooter({ year = new Date().getFullYear() }: { year?: number }) {
+export function AppFooter({ year = new Date().getFullYear(), libraryHref = '/login' }: { year?: number; libraryHref?: string }) {
   return (
     <footer className="border-t border-primary-200 bg-canvas-footer" data-testid="app-footer">
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 md:grid-cols-3 md:px-10">
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 md:grid-cols-4 md:px-10">
         <div className="space-y-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/images/parul-logo.png" alt="Parul University" className="h-10 w-auto" />
@@ -24,11 +25,21 @@ export function AppFooter({ year = new Date().getFullYear() }: { year?: number }
           </p>
         </div>
         <div className="space-y-3">
-          <p className="eyebrow">Portal</p>
+          <p className="eyebrow">Resources</p>
           <ul className="space-y-2 text-sm font-semibold text-gray-700">
-            <li><Link href="/" className="hover:text-brand">Home</Link></li>
-            <li><Link href="/login" className="hover:text-brand">Sign in</Link></li>
-            <li><Link href="/register" className="hover:text-brand">Register</Link></li>
+            <li><Link href={libraryHref} className="hover:text-brand">Institutional Policy</Link></li>
+            <li><span>Filing Guidelines</span></li>
+            <li><span>Disclosure Templates</span></li>
+            <li><a href="https://ipindia.gov.in/" target="_blank" rel="noopener noreferrer" className="hover:text-brand">Patent Database</a></li>
+          </ul>
+        </div>
+        <div className="space-y-3">
+          <p className="eyebrow">Compliance</p>
+          <ul className="space-y-2 text-sm font-semibold text-gray-700">
+            <li><span>Privacy Protocol</span></li>
+            <li><span>Data Security</span></li>
+            <li><span>Terms of Service</span></li>
+            <li><a href="mailto:iprcell@paruluniversity.ac.in" className="hover:text-brand">Contact Office</a></li>
           </ul>
         </div>
         <InnovationSeal />

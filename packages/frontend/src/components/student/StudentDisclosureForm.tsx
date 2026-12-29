@@ -8,6 +8,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, FileTex
 import { PortalShell } from '../layout/PortalShell';
 import { InfoTip } from '../ui/InfoTip';
 import { validateSignatureImage } from '../ui/signature-validator';
+import { lookupPincode } from '../../lib/pincode';
 import {
   DOCUMENT_ACCEPT,
   MOU_CATEGORY,
@@ -161,8 +162,22 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
   }, [disclosureId]);
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => setForm((old) => ({ ...old, [key]: value }));
-  const updateInventor = (index: number, key: keyof InventorForm, value: string) =>
+  const updateInventor = (index: number, key: keyof InventorForm, value: string) => {
     setForm((old) => ({ ...old, inventors: old.inventors.map((inv, i) => (i === index ? { ...inv, [key]: value } : inv)) }));
+    if (key === 'pincode' && /^\d{6}$/.test(value.trim())) {
+      void lookupPincode(value).then((res) => {
+        if (!res) return;
+        setForm((old) => ({
+          ...old,
+          inventors: old.inventors.map((inv, i) =>
+            i === index
+              ? { ...inv, city: res.city || inv.city, state: res.state || inv.state, country: res.country || inv.country }
+              : inv
+          )
+        }));
+      });
+    }
+  };
 
   const pendingFor = (match: (t: PendingTarget) => boolean) => pending.filter((p) => match(p.target));
 
@@ -252,8 +267,8 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
           const uploaded = await uploadAttachment(p.file, id, categoryFor(p.target), csrf);
           const previous = p.target.kind === 'prototype' ? working.prototype
             : p.target.kind === 'mou' ? working.mouProof
-            : p.target.kind === 'signature' ? working.inventors.find((inv) => p.target.kind === 'signature' && inv.id === p.target.inventorId)?.signature ?? null
-            : null;
+              : p.target.kind === 'signature' ? working.inventors.find((inv) => p.target.kind === 'signature' && inv.id === p.target.inventorId)?.signature ?? null
+                : null;
           working = applyUpload(working, p.target, uploaded);
           remaining = remaining.filter((x) => x.key !== p.key);
           if (previous) await abandonAttachment(previous.attachmentId, csrf).catch(() => undefined);
@@ -322,7 +337,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
     </PortalShell>;
   }
 
-  return <PortalShell role={portalRole} currentPath={`/${rolePath}/create`} title={draftId ?'Edit Disclosure Draft' : `${portalRole} Disclosure Form`} subtitle="Complete each section to prepare your invention disclosure" actions={<button type="button" onClick={() => router.push(`/${rolePath}/disclosures`)} className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700"><ArrowLeft className="h-4 w-4" />Cancel</button>}>
+  return <PortalShell role={portalRole} currentPath={`/${rolePath}/create`} title={draftId ? 'Edit Disclosure Draft' : `${portalRole} Disclosure Form`} subtitle="Complete each section to prepare your invention disclosure" actions={<button type="button" onClick={() => router.push(`/${rolePath}/disclosures`)} className="inline-flex items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700"><ArrowLeft className="h-4 w-4" />Cancel</button>}>
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">{labels.map((label, index) => { const n = index + 1; return <button type="button" key={label} onClick={() => n < step && setStep(n)} className={`rounded-xl border px-3 py-3 text-left text-xs transition ${n === step ? 'border-brand bg-primary-50 text-primary-800' : n < step ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-canvas-line bg-white text-gray-500'}`}><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-gray-100 font-bold">{n < step ? <Check className="h-3.5 w-3.5" /> : n}</span>{label}</button>; })}</div>
       {status && <div role="status" className={`flex items-start gap-2 rounded-xl border p-3 text-sm ${statusClass}`}><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{status.text}</div>}
@@ -343,7 +358,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
                 <Field label="Enrollment Number">
                   <input
                     className={inputClass}
-                    placeholder="e.g. 2303051057021"
+                    placeholder="e.g. 2606051059099"
                     readOnly={Boolean(emailPrefix)}
                     value={enrollmentVal}
                     onChange={(e) => updateInventor(i, 'enrollmentNumber', e.target.value)}
@@ -404,18 +419,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
             <Field label="Address" required error={errors[`inventor-${i}-address`]}><textarea className={inputClass} rows={2} maxLength={500} placeholder="House/Flat No., Street, Area / Landmark" value={inv.address} onChange={(e) => updateInventor(i, 'address', e.target.value)} /></Field>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-5">
-            <Field label="City" required error={errors[`inventor-${i}-city`]}><input className={inputClass} placeholder="e.g. Vadodara" value={inv.city} onChange={(e) => updateInventor(i, 'city', e.target.value)} /></Field>
-            <Field label="State" required error={errors[`inventor-${i}-state`]}>
-              {!inv.country || inv.country === 'India' ? (
-                <select className={inputClass} value={inv.state} onChange={(e) => updateInventor(i, 'state', e.target.value)}>
-                  <option value="">Select State / UT</option>
-                  {INDIAN_STATES_AND_UTS.map((s) => <option key={s} value={s}>{s}</option>)}
-                </select>
-              ) : (
-                <input className={inputClass} placeholder="Enter state / province" value={inv.state} onChange={(e) => updateInventor(i, 'state', e.target.value)} />
-              )}
-            </Field>
-            <Field label="Pincode" required error={errors[`inventor-${i}-pincode`]}><input className={inputClass} inputMode="numeric" maxLength={6} placeholder="e.g. 391760" value={inv.pincode} onChange={(e) => updateInventor(i, 'pincode', e.target.value.replace(/\D/g, ''))} /></Field>
+            <Field label="Pincode" required error={errors[`inventor-${i}-pincode`]}><input className={inputClass} maxLength={12} placeholder="e.g. 390001" value={inv.pincode} onChange={(e) => updateInventor(i, 'pincode', e.target.value)} /></Field>
             <Field label="Country of Residence" required error={errors[`inventor-${i}-country`]}>
               <select
                 className={inputClass}
@@ -432,6 +436,17 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
                 {COUNTRY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </Field>
+            <Field label="State" required error={errors[`inventor-${i}-state`]}>
+              {!inv.country || inv.country === 'India' ? (
+                <select className={inputClass} value={inv.state} onChange={(e) => updateInventor(i, 'state', e.target.value)}>
+                  <option value="">Select State / UT</option>
+                  {INDIAN_STATES_AND_UTS.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              ) : (
+                <input className={inputClass} placeholder="Enter state / province" value={inv.state} onChange={(e) => updateInventor(i, 'state', e.target.value)} />
+              )}
+            </Field>
+            <Field label="City" required error={errors[`inventor-${i}-city`]}><input className={inputClass} placeholder="e.g. Vadodara" value={inv.city} onChange={(e) => updateInventor(i, 'city', e.target.value)} /></Field>
             <Field label="Nationality" required error={errors[`inventor-${i}-nationality`]}><input className={inputClass} placeholder="e.g. Indian" value={inv.nationality} onChange={(e) => updateInventor(i, 'nationality', e.target.value)} /></Field>
           </div>
           <div className="mt-4 grid gap-4 md:grid-cols-2">

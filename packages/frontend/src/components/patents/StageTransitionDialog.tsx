@@ -101,6 +101,45 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.detail || data.message || 'Could not change the stage.'); return; }
 
+      if (needsFilingDetails) {
+        try {
+          await fetch(`/api/bff/patents/${patent.id}/filing-details`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            credentials: 'include',
+            body: JSON.stringify({
+              applicationNumber: applicationNumber.trim(),
+              filingDate: filingDate.trim()
+            })
+          });
+        } catch {
+          // Non-fatal: stage transition already succeeded
+        }
+      } else if (needsPubDetails || needsGrantDetails) {
+        try {
+          const pubPayload: Record<string, string> = {};
+          if (needsPubDetails) {
+            pubPayload.publicationNumber = publicationNumber.trim();
+            pubPayload.publicationDate = publicationDate.trim();
+          }
+          if (needsGrantDetails) {
+            pubPayload.grantNumber = grantNumber.trim();
+            pubPayload.grantDate = grantDate.trim();
+            if (applicantName.trim()) pubPayload.applicantName = applicantName.trim();
+            if (assigneeName.trim()) pubPayload.assigneeName = assigneeName.trim();
+            if (sourceProofUrl.trim()) pubPayload.sourceProofUrl = sourceProofUrl.trim();
+          }
+          await fetch(`/api/bff/patents/${patent.id}/publication-details`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            credentials: 'include',
+            body: JSON.stringify(pubPayload)
+          });
+        } catch {
+          // Non-fatal: stage transition already succeeded
+        }
+      }
+
       const uploads: Array<{ file: File | null; docType: string }> = needsFilingDetails
         ? [{ file: paymentDoc, docType: 'PAYMENT_RECEIPT' }]
         : needsPubDetails

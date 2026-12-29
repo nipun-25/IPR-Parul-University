@@ -14,7 +14,13 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 /** Header values must be a single line. */
 const oneLine = (v: string): string => v.replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
 
-const SIGNATURE = ['', 'Regards,', 'IPR Cell, Parul University'].join('\n');
+const SIGNATURE = [
+  '',
+  'Regards,',
+  'IPR Cell, Parul University',
+  '',
+  'Note: This is a system-generated email. Please do not reply to this message.'
+].join('\n');
 
 /**
  * Plain-text emails queued by the database (public.outbox_tasks, task_type SEND_EMAIL).
@@ -49,8 +55,8 @@ export function renderEmailTemplate(template: string, data: Record<string, unkno
         : `Your project has reached the ${stageLabel} stage.`;
       return {
         subject: oneLine(closed
-          ? `Patent case ${trackingNumber || title} closed as ${stageLabel}`
-          : `Your project has reached ${stageLabel}${trackingNumber ? ` (${trackingNumber})` : ''}`),
+          ? `Information: Patent ${trackingNumber || title} closed as ${stageLabel}`
+          : `Information: Your patent ${trackingNumber || title} moved to ${stageLabel}`),
         text: [
           'Dear Researcher,',
           '',
@@ -69,7 +75,7 @@ export function renderEmailTemplate(template: string, data: Record<string, unkno
     case 'REVISION_REQUESTED': {
       const remark = str(data.remark);
       return {
-        subject: oneLine(`Revision requested: ${trackingNumber || title}`),
+        subject: oneLine(`Action Required: Revision requested for ${trackingNumber || title}`),
         text: [
           'Dear Researcher,',
           '',
@@ -135,20 +141,28 @@ export function renderEmailTemplate(template: string, data: Record<string, unkno
       const ref = trackingNumber || disclosureId || title;
       const facts: Record<string, { subject: string; line: string }> = {
         CELL_REVIEW: {
-          subject: `Reminder: disclosure ${ref} has not been reviewed yet`,
-          line: str(data.milestone) === 'D12' || str(data.milestone) === 'D6'
-            ? `The disclosure has not been reviewed yet. It has been waiting in Cell Review since ${dayText}.`
-            : `The disclosure has still not been reviewed. It has been waiting in Cell Review since ${dayText}.`
+          subject: `Reminder: ${ref} pending Cell Review (${dayText})`,
+          line: `The disclosure has not been reviewed yet. It has been waiting in Cell Review for ${dayText}.`
         },
-        DRAFTING: { subject: `Reminder: drafting not completed for ${ref}`, line: `Drafting has not been completed yet. The case has been in Drafting for ${dayText}.` },
-        FILING: { subject: `Reminder: filing not done for ${ref}`, line: `Filing has not been done yet. The case has been in Filing for ${dayText}.` }
+        DRAFTING: {
+          subject: `Reminder: ${ref} pending in Drafting (${dayText})`,
+          line: `Drafting has not been completed yet. The case has been in Drafting for ${dayText}.`
+        },
+        FILING: {
+          subject: `Reminder: ${ref} pending in Filing (${dayText})`,
+          line: `Filing has not been completed yet. The case has been in Filing for ${dayText}.`
+        },
+        FER: {
+          subject: `Reminder: FER Reply pending for ${ref} (${dayText} since FER Report)`,
+          line: `The FER Reply has not been submitted yet. It has been ${dayText} since the FER Report was uploaded.`
+        }
       };
       const fact = facts[stage];
       if (!fact) throw new UnknownEmailTemplateError(`${template}:${stage}`);
       return {
         subject: oneLine(fact.subject),
         text: [
-          'Dear Administrator,',
+          'Dear Team,',
           '',
           fact.line,
           '',

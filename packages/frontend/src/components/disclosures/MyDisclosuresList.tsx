@@ -187,15 +187,18 @@ export function MyDisclosuresList({ role, title, subtitle, createLabel }: MyDisc
     },
     {
       key: 'status',
-      header: 'Status',
-      className: 'w-32',
-      render: (disc: DisclosureListItemDto) => <StatusBadge status={disc.status} size="sm" />
+      header: 'Status (Submitted / Draft)',
+      className: 'w-44 text-center whitespace-nowrap',
+      render: (disc: DisclosureListItemDto) => <div className="flex justify-center"><StatusBadge status={disc.status} size="sm" /></div>
     },
     {
-      key: 'legalClearanceStatus',
-      header: 'Legal Clearance',
-      className: 'w-36',
-      render: (disc: DisclosureListItemDto) => <StatusBadge status={disc.legalClearanceStatus} size="sm" />
+      key: 'currentStage',
+      header: 'Current Stage',
+      className: 'w-36 text-center whitespace-nowrap',
+      render: (disc: DisclosureListItemDto) => {
+        const st = stages && disc.id in stages ? stages[disc.id] : null;
+        return <div className="flex justify-center">{st ? <StatusBadge status={st} size="sm" /> : <span className="text-xs text-gray-400">—</span>}</div>;
+      }
     },
     {
       key: 'createdAt',
