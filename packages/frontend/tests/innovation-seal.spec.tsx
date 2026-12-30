@@ -31,7 +31,7 @@ describe('Footer innovation seal', () => {
 
     // The rest of the footer is unchanged.
     expect(container.textContent).toContain('© 2026 Parul University IPR Cell');
-    expect(container.querySelectorAll('a').length).toBe(5);
+    expect(container.querySelectorAll('a').length).toBe(6);
   });
 
   it('credits both developers, each link opening in a new tab', async () => {
@@ -42,8 +42,8 @@ describe('Footer innovation seal', () => {
     const credits = container.querySelector('[data-testid="footer-credits"]')!;
     expect(credits.textContent).toContain('Developed & designed by');
     const links = Array.from(credits.querySelectorAll('a'));
-    expect(links.map((a) => a.textContent)).toEqual(['Nipun Kulshrestha', 'Mahek Darji']);
-    expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://portfolio-nipun.vercel.app/', 'https://github.com/Mahekdarji2005']);
+    expect(links.map((a) => a.textContent)).toEqual(['Vilas Kachare', 'Nipun Kulshrestha', 'Mahek Darji']);
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(['https://github.com/vilashkachare', 'https://portfolio-nipun.vercel.app/', 'https://github.com/Mahekdarji2005']);
     for (const a of links) {
       expect(a.getAttribute('target')).toBe('_blank');
       expect(a.getAttribute('rel')).toBe('noopener noreferrer');
