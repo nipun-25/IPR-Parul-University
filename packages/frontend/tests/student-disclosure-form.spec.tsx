@@ -7,6 +7,9 @@ import StudentDisclosureForm from '../src/components/student/StudentDisclosureFo
 
 const mockRouter = { push: vi.fn(), replace: vi.fn(), prefetch: vi.fn(), back: vi.fn() };
 vi.mock('next/navigation', () => ({ useRouter: () => mockRouter, usePathname: () => '/student/create' }));
+vi.mock('../src/components/ui/signature-validator', () => ({
+  validateSignatureImage: vi.fn(async () => null)
+}));
 
 const USER = { id: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11', email: 'rahul@paruluniversity.ac.in', fullName: 'Rahul Kumar Patel', activeRoles: ['Student'] };
 const DRAFT_ID = 'd1111111-2222-4333-8444-555555555555';
