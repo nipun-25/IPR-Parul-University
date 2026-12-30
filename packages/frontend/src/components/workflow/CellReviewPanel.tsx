@@ -16,7 +16,7 @@ const LABEL: Record<CellReviewDecision, string> = {
 const fmt = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 interface StageDocItem {
-  docType: 'PAYMENT_RECEIPT' | 'PUBLISHED_PATENT' | 'FER_REPLY';
+  docType: 'PAYMENT_RECEIPT' | 'PUBLISHED_PATENT' | 'FER_REPORT' | 'FER_REPLY';
   fileName: string;
   mimeType: string;
   uploadedAt: string;
@@ -25,11 +25,13 @@ interface StageDocItem {
 const STAGE_DOC_SLOTS: Array<{ docType: StageDocItem['docType']; label: string }> = [
   { docType: 'PAYMENT_RECEIPT', label: 'Payment Receipt / Filing Document' },
   { docType: 'PUBLISHED_PATENT', label: 'Published Patent Document' },
+  { docType: 'FER_REPORT', label: 'FER Report (Controller)' },
   { docType: 'FER_REPLY', label: 'FER Reply Document' }
 ];
 
 interface Props {
   patentId: string;
+  trackingNumber?: string | null;
   workflow: PatentWorkflowDto;
   csrfToken: string;
   canManageDocs?: boolean;
@@ -37,7 +39,7 @@ interface Props {
 }
 
 /** Cell Review: accept, request a revision, or reject — with stage documents & decision notes. */
-export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs = true, onDecided }: Props) {
+export function CellReviewPanel({ patentId, trackingNumber, workflow, csrfToken, canManageDocs = true, onDecided }: Props) {
   const [choice, setChoice] = useState<CellReviewDecision | null>(null);
   const [remark, setRemark] = useState('');
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,10 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs =
 
   const loadDocs = useCallback(async () => {
     try {
-      const res = await fetch(`/api/bff/patents/${encodeURIComponent(patentId)}/stage-documents`, { credentials: 'include' });
+      const res = await fetch(`/api/bff/patents/${encodeURIComponent(patentId)}/stage-documents`, {
+        credentials: 'include',
+        cache: 'no-store'
+      });
       const body = await res.json().catch(() => ({}));
       if (res.ok && Array.isArray(body.documents)) {
         setStageDocs(body.documents);
@@ -61,7 +66,7 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs =
 
   useEffect(() => {
     void loadDocs();
-  }, [loadDocs, workflow.currentStage]);
+  }, [loadDocs, workflow.currentStage, workflow.stageHistory?.length]);
 
   const uploadStageDoc = async (docType: StageDocItem['docType'], file: File) => {
     setUploadingDoc(docType);
@@ -109,7 +114,7 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs =
   const hasNotes = stageHistory.length > 0;
   const atCellReview = workflow.currentStage === 'CELL_REVIEW';
   const withInventor = atCellReview && workflow.disclosureStatus !== 'SUBMITTED';
-  const canDecide = atCellReview && !withInventor;
+  const canDecide = canManageDocs && atCellReview && !withInventor;
   if (!atCellReview && workflow.decisions.length === 0 && !hasNotes) return null;
 
   const needsRemark = choice !== null && choice !== 'ACCEPTED';
@@ -229,7 +234,7 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs =
           <span>Stage Documents</span>
         </p>
         {docError && <p className="text-rose-700 text-xs">{docError}</p>}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
           {STAGE_DOC_SLOTS.map((slot) => {
             const doc = stageDocs.find((d) => d.docType === slot.docType);
             return (
@@ -240,18 +245,22 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs =
                     <p className="text-[11px] text-emerald-700 font-medium truncate" title={doc.fileName}>{doc.fileName}</p>
                     <div className="flex items-center gap-2">
                       <a
-                        href={`/api/bff/patents/${encodeURIComponent(patentId)}/stage-documents/${slot.docType}/download`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg text-[11px]"
+                        href={`/api/bff/patents/${encodeURIComponent(patentId)}/stage-documents/${slot.docType}/download${trackingNumber ? `?trackingNumber=${encodeURIComponent(trackingNumber)}` : ''}`}
+                        title="Download"
+                        aria-label={`Download ${slot.label}`}
+                        className="inline-flex items-center justify-center p-1.5 bg-brand hover:bg-brand-hover text-white rounded-lg transition"
                       >
-                        <Download className="w-3 h-3" /> Download
+                        <Download className="w-3.5 h-3.5" />
                       </a>
                       {canManageDocs && (
                         <button
                           type="button"
                           onClick={() => void deleteStageDoc(slot.docType)}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 font-semibold rounded-lg text-[11px]"
+                          title="Remove"
+                          aria-label={`Remove ${slot.label}`}
+                          className="inline-flex items-center justify-center p-1.5 text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 rounded-lg transition"
                         >
-                          <Trash2 className="w-3 h-3" /> Remove
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
@@ -262,7 +271,7 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs =
                     <span>{uploadingDoc === slot.docType ? 'Uploading...' : 'Upload'}</span>
                     <input
                       type="file"
-                      accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
+                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                       className="hidden"
                       disabled={uploadingDoc !== null}
                       onChange={(e) => {
@@ -288,6 +297,7 @@ export function CellReviewPanel({ patentId, workflow, csrfToken, canManageDocs =
           aria-modal="true"
           aria-labelledby="stage-notes-title"
           data-testid="stage-notes-modal"
+          onClick={(e) => { if (e.target === e.currentTarget) setNotesOpen(false); }}
         >
           <div className="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl border border-gray-100 space-y-4 max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">

@@ -50,20 +50,19 @@ describe('Forms foundation APIs (migration 022): institutes, agent profile, fili
 
   describe('institutes', () => {
     it('lists the active institutes for any signed-in role', async () => {
-      mockPool.query.mockResolvedValueOnce({ rows: [{ result: [{ id: instituteId, name: 'Test Institute (TI)' }] }] });
+      mockPool.query.mockResolvedValueOnce({ rows: [{ id: instituteId, name: 'Test Institute (TI)', isActive: true }, { id: 'c2222222-2222-4222-8222-222222222222', name: 'Inactive', isActive: false }] });
       const res = await call('get', '/api/v1/institutes', 'OP_VIEW_INSTITUTES', student, ['Student']);
       expect(res.status).toBe(200);
-      expect(res.body.institutes).toEqual([{ id: instituteId, name: 'Test Institute (TI)' }]);
-      const [sql, params] = mockPool.query.mock.calls[0];
-      expect(String(sql)).toContain('list_institutes_v1');
-      expect(params[1]).toBe(false);
+      expect(res.body.institutes).toEqual([{ id: instituteId, name: 'Test Institute (TI)', isActive: true }]);
+      const [sql] = mockPool.query.mock.calls[0];
+      expect(String(sql)).toContain('list_institutes_ordered_v1');
     });
 
     it('passes includeInactive through for the Administrator', async () => {
-      mockPool.query.mockResolvedValueOnce({ rows: [{ result: [] }] });
+      mockPool.query.mockResolvedValueOnce({ rows: [{ id: instituteId, name: 'Active', isActive: true }, { id: 'c2222222-2222-4222-8222-222222222222', name: 'Inactive', isActive: false }] });
       const res = await call('get', '/api/v1/institutes', 'OP_VIEW_INSTITUTES', admin, ['Administrator'], undefined, 'includeInactive=true');
       expect(res.status).toBe(200);
-      expect(mockPool.query.mock.calls[0][1][1]).toBe(true);
+      expect(res.body.institutes).toHaveLength(2);
     });
 
     it('creates an institute', async () => {

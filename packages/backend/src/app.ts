@@ -227,7 +227,7 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     '/api/v1/patents/:id/stage-documents'
   ], express.raw({
     type: () => true,
-    limit: '6mb',
+    limit: '20mb',
     verify: (req: Request, _res: Response, buf: Buffer) => {
       req.rawBody = buf;
     }

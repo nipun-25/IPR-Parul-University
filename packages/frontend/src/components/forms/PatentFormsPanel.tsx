@@ -37,6 +37,30 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
   const [form2Open, setForm2Open] = useState(false);
   const [form26Open, setForm26Open] = useState(false);
   const [partiesOpen, setPartiesOpen] = useState(false);
+  const [downloadingAll, setDownloadingAll] = useState(false);
+
+  const downloadAllForms = async () => {
+    if (state.kind !== 'ready' || downloadingAll) return;
+    const targets = state.forms.filter((f) => f.form !== 2 && f.form !== 26);
+    if (targets.length === 0) return;
+    setDownloadingAll(true);
+    try {
+      for (let i = 0; i < targets.length; i++) {
+        const f = targets[i];
+        const a = document.createElement('a');
+        a.href = `/api/bff/patents/${encodeURIComponent(patentId)}/forms/${f.form}/download`;
+        a.download = '';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        if (i < targets.length - 1) {
+          await new Promise((r) => setTimeout(r, 400));
+        }
+      }
+    } finally {
+      setDownloadingAll(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -140,6 +164,21 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
               {state.modeOfFiling === 'SSIP' || state.modeOfFiling === 'Personal'
                 ? 'Edit Applicants & Inventors'
                 : 'Edit Inventors & Signatures'}
+            </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-gray-500">Download individual forms below or all standard forms (excluding Form 2 &amp; Form 26) at once.</p>
+            <button
+              type="button"
+              onClick={() => { void downloadAllForms(); }}
+              disabled={downloadingAll}
+              data-testid="download-all-forms"
+              title="Download Forms 1, 3, 5, 9, and 18 one by one (excludes Form 2 and Form 26)"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl shrink-0"
+            >
+              <Download className="w-3.5 h-3.5" />
+              {downloadingAll ? 'Downloading…' : 'Download All Forms'}
             </button>
           </div>
 

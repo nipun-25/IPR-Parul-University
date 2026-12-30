@@ -16,7 +16,6 @@ import { AttachmentsCard, DetailCard as Card, DetailRow as Row, InventionDetails
 import { hydrateForm, type FormState } from '../../../../components/student/disclosure-form-model';
 import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
 import { HearingCard } from '../../../../components/workflow/HearingCard';
-import { FerReplyCard } from '../../../../components/workflow/FerReplyCard';
 import { StageChat } from '../../../../components/workflow/StageChat';
 import { PatentFormsPanel } from '../../../../components/forms/PatentFormsPanel';
 import { useWorkflow } from '../../../../components/workflow/useWorkflow';
@@ -174,10 +173,7 @@ export default function AdminDisclosureDetailPage() {
 
             {data.patent && workflow && (
               <>
-                <CellReviewPanel patentId={data.patent.id} workflow={workflow} csrfToken={csrf} onDecided={done} />
-                {data.patent.currentStage === 'FER' && (
-                  <FerReplyCard patentId={data.patent.id} csrfToken={csrf} canEdit onChanged={() => done('FER Reply updated.')} />
-                )}
+                <CellReviewPanel patentId={data.patent.id} trackingNumber={data.disclosure.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={done} />
                 {(data.patent.currentStage === 'HEARING' || data.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
                   <HearingCard patentId={data.patent.id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => done('Hearing date saved.')} />
                 )}

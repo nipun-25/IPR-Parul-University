@@ -59,14 +59,15 @@ export function HearingCard({ patentId, workflow, csrfToken, canSet, onChanged }
     }
   };
 
-  const tone = countdown?.state === 'past' ? 'text-gray-500' : countdown?.state === 'today' ? 'text-rose-600' : 'text-brand';
+  const isClosed = ['GRANTED', 'REJECTED', 'ABANDONED'].includes(workflow.currentStage);
+  const tone = isClosed ? 'text-emerald-700' : countdown?.state === 'past' ? 'text-gray-500' : countdown?.state === 'today' ? 'text-rose-600' : 'text-brand';
 
   return (
     <DetailCard
       title="Hearing"
       icon={<CalendarClock className="w-4 h-4 text-brand" />}
       testId="hearing-card"
-      actions={settable && !editing && (
+      actions={!isClosed && settable && !editing && (
         <button type="button" onClick={open} data-testid="hearing-edit" className="px-2.5 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200">
           {workflow.hearingAt ? 'Change date' : 'Set hearing date'}
         </button>
@@ -75,7 +76,9 @@ export function HearingCard({ patentId, workflow, csrfToken, canSet, onChanged }
       {workflow.hearingAt && countdown ? (
         <div className="space-y-1" data-testid="hearing-info">
           <p className="font-semibold text-gray-900" data-testid="hearing-date">{formatHearing(workflow.hearingAt)}</p>
-          <p className={`text-lg font-bold ${tone}`} data-testid="hearing-countdown" data-state={countdown.state}>{countdown.label}</p>
+          <p className={`text-lg font-bold ${tone}`} data-testid="hearing-countdown" data-state={isClosed ? 'closed' : countdown.state}>
+            {isClosed ? 'Hearing closed' : countdown.label}
+          </p>
           {workflow.hearingNotes && <p className="text-gray-600" data-testid="hearing-notes">{workflow.hearingNotes}</p>}
         </div>
       ) : (

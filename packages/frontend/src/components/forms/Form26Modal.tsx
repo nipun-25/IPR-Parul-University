@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Trash2, Upload, X } from 'lucide-react';
+import { validateSignatureImage } from '../ui/signature-validator';
 
 interface AssetInfo {
   fileName: string;
@@ -65,6 +66,13 @@ export function Form26Modal({ patentId, csrfToken, modeOfFiling, onClose, onSave
       setError(kind === 'stampPaper' ? 'Please upload a PNG, JPG, or PDF file.' : 'Please upload a PNG or JPG image.');
       return;
     }
+    if (kind === 'puSignature') {
+      const sigErr = await validateSignatureImage(file);
+      if (sigErr) {
+        setError(sigErr);
+        return;
+      }
+    }
     setUploading(kind);
     setError('');
     try {
@@ -113,8 +121,9 @@ export function Form26Modal({ patentId, csrfToken, modeOfFiling, onClose, onSave
   };
 
   const uploadApplicantSignature = async (applicantName: string, file: File) => {
-    if (!['image/png', 'image/jpeg'].includes(file.type)) {
-      setError('Please upload a PNG or JPG image.');
+    const sigErr = await validateSignatureImage(file);
+    if (sigErr) {
+      setError(sigErr);
       return;
     }
     setUploading(`app:${applicantName}`);
@@ -191,7 +200,12 @@ export function Form26Modal({ patentId, csrfToken, modeOfFiling, onClose, onSave
   const isPuMode = true;
 
   return (
-    <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => { if (e.target === e.currentTarget && !saving && !uploading) onClose(); }}
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-gray-100 pb-3">
           <div>

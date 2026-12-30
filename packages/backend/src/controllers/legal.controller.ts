@@ -217,7 +217,7 @@ export function recordPatentStageTransitionHandler(dbPool?: Pool) {
       if (data.toStage === 'PUBLISHING' || data.toStage === 'FER' || data.toStage === 'HEARING' || data.toStage === 'GRANTED') {
         try {
           await pool.query(
-            `SELECT public.save_stage_transition_details_v1($1::uuid, $2::varchar, $3::text, $4::date, $5::text, $6::date, $7::timestamptz)`,
+            `SELECT public.save_stage_transition_details_v1($1::uuid, $2::varchar, $3::text, $4::date, $5::text, $6::date, $7::timestamptz, $8::text, $9::date, $10::text, $11::text, $12::text)`,
             [
               applicationId,
               data.toStage,
@@ -225,7 +225,12 @@ export function recordPatentStageTransitionHandler(dbPool?: Pool) {
               data.filingDate?.trim() || null,
               data.publicationNumber?.trim() || null,
               data.publicationDate?.trim() || null,
-              data.hearingAt?.trim() || null
+              data.hearingAt?.trim() || null,
+              data.grantNumber?.trim() || null,
+              data.grantDate?.trim() || null,
+              data.applicantName?.trim() || null,
+              data.assigneeName?.trim() || null,
+              data.sourceProofUrl?.trim() || null
             ]
           );
         } catch (dbErr: unknown) {

@@ -25,7 +25,7 @@ const task = (over: Record<string, unknown> = {}) => ({
 describe('email templates', () => {
   it('renders the stage-change email with the stage name and a link', () => {
     const mail = renderEmailTemplate('STAGE_CHANGED', task().out_payload.data, BASE);
-    expect(mail.subject).toBe('Your project has reached Drafting (IPR-202612001-AAA)');
+    expect(mail.subject).toBe('Information: Your patent IPR-202612001-AAA moved to Drafting');
     expect(mail.text).toContain('Your project has reached the Drafting stage.');
     expect(mail.text).toContain('Smart Irrigation');
     expect(mail.text).toContain(`${BASE}/student/tracking?tracking=IPR-202612001-AAA`);
@@ -34,7 +34,7 @@ describe('email templates', () => {
 
   it('says so when the case was closed', () => {
     const mail = renderEmailTemplate('STAGE_CHANGED', { title: 'X', trackingNumber: 'IPR-1', stage: 'REJECTED', stageLabel: 'Rejected', closed: true }, BASE);
-    expect(mail.subject).toBe('Patent case IPR-1 closed as Rejected');
+    expect(mail.subject).toBe('Information: Patent IPR-1 closed as Rejected');
     expect(mail.text).toContain('Your patent case was closed as Rejected.');
   });
 
@@ -74,7 +74,7 @@ describe('OutboxWorker', () => {
     const result = await make().runOnce();
 
     expect(result).toEqual({ claimed: 1, completed: 1, failed: 0 });
-    expect(sendEmail).toHaveBeenCalledWith('student@paruluniversity.ac.in', 'Your project has reached Drafting (IPR-202612001-AAA)', expect.stringContaining('reached the Drafting stage'));
+    expect(sendEmail).toHaveBeenCalledWith('student@paruluniversity.ac.in', 'Information: Your patent IPR-202612001-AAA moved to Drafting', expect.stringContaining('reached the Drafting stage'));
     const [claim, complete] = calls();
     expect(claim.sql).toContain('claim_outbox_tasks_v1');
     expect(claim.params).toEqual(['test-worker', 10, 120]);
@@ -137,16 +137,16 @@ describe('OutboxWorker', () => {
     it('renders each reminder with the disclosure id and the real number of days', () => {
       const base = { title: 'Smart Irrigation', trackingNumber: 'IPR-1', disclosureId: 'd-123', link: '/admin/disclosures/d-123' };
       const six = renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'CELL_REVIEW', days: 6, milestone: 'D6' }, BASE);
-      expect(six.subject).toBe('Reminder: disclosure IPR-1 has not been reviewed yet');
+      expect(six.subject).toBe('Reminder: IPR-1 pending Cell Review (6 days)');
       expect(six.text).toContain('has not been reviewed yet');
-      expect(six.text).toContain('since 6 days');
+      expect(six.text).toContain('for 6 days');
       expect(six.text).toContain('Disclosure id: d-123');
       expect(six.text).toContain(`${BASE}/admin/disclosures/d-123`);
-      expect(renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'CELL_REVIEW', days: 12, milestone: 'D12' }, BASE).text).toContain('since 12 days');
-      expect(renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'CELL_REVIEW', days: 15, milestone: 'DAILY' }, BASE).text).toContain('still not been reviewed');
+      expect(renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'CELL_REVIEW', days: 12, milestone: 'D12' }, BASE).text).toContain('for 12 days');
+      expect(renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'CELL_REVIEW', days: 15, milestone: 'DAILY' }, BASE).text).toContain('for 15 days');
       expect(renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'DRAFTING', days: 20, milestone: 'DAILY' }, BASE).text).toContain('Drafting has not been completed yet');
       const filing = renderEmailTemplate('STAGE_REMINDER', { ...base, stage: 'FILING', days: 1, milestone: 'DAILY' }, BASE);
-      expect(filing.subject).toBe('Reminder: filing not done for IPR-1');
+      expect(filing.subject).toBe('Reminder: IPR-1 pending in Filing (1 day)');
       expect(filing.text).toContain('for 1 day.');
     });
 

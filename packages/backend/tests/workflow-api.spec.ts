@@ -225,7 +225,7 @@ describe('Workflow APIs (migration 020): Cell Review, hearing, revisions, stage 
   describe('email templates', () => {
     it('renders the revision request with the remark and a link', () => {
       const mail = renderEmailTemplate('REVISION_REQUESTED', { title: 'Drone', trackingNumber: 'IPR-1', remark: 'Add figures', link: '/student/tracking?tracking=IPR-1' }, 'https://ipr.example');
-      expect(mail.subject).toBe('Revision requested: IPR-1');
+      expect(mail.subject).toBe('Action Required: Revision requested for IPR-1');
       expect(mail.text).toContain('Remark from the IPR Cell: Add figures');
       expect(mail.text).toContain('https://ipr.example/student/tracking?tracking=IPR-1');
     });

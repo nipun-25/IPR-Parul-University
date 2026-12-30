@@ -27,8 +27,14 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
   const [publicationNumber, setPublicationNumber] = useState('');
   const [publicationDate, setPublicationDate] = useState('');
   const [hearingAt, setHearingAt] = useState('');
+  const [grantNumber, setGrantNumber] = useState('');
+  const [grantDate, setGrantDate] = useState('');
+  const [applicantName, setApplicantName] = useState('');
+  const [assigneeName, setAssigneeName] = useState('');
+  const [sourceProofUrl, setSourceProofUrl] = useState('');
   const [paymentDoc, setPaymentDoc] = useState<File | null>(null);
   const [publishedDoc, setPublishedDoc] = useState<File | null>(null);
+  const [ferReportDoc, setFerReportDoc] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const closing = toStage === 'REJECTED' || toStage === 'ABANDONED';
@@ -36,6 +42,7 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
   const needsFilingDetails = patent.currentStage === 'FILING' && toStage === 'PUBLISHING';
   const needsPubDetails = patent.currentStage === 'PUBLISHING' && toStage === 'FER';
   const needsHearingDate = toStage === 'HEARING';
+  const needsGrantDetails = toStage === 'GRANTED';
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,12 +57,20 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
       setError('Publication Number and Publication Date are required after completing the Publishing stage.');
       return;
     }
+    if (needsPubDetails && !publishedDoc) {
+      setError('Published Patent Document (PDF or Word) is required after completing the Publishing stage.');
+      return;
+    }
     if (needsHearingDate && !hearingAt.trim()) {
       setError('Hearing Date & Time is required when moving to Hearing stage.');
       return;
     }
     if (needsHearingDate && new Date(hearingAt).getTime() < Date.now()) {
       setError('Hearing Date & Time cannot be in the past.');
+      return;
+    }
+    if (needsGrantDetails && (!grantNumber.trim() || !grantDate.trim())) {
+      setError('Grant Number and Grant Date are required when moving to Granted stage.');
       return;
     }
     setSubmitting(true);
@@ -70,6 +85,12 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
         payload.publicationDate = publicationDate.trim();
       } else if (needsHearingDate) {
         payload.hearingAt = new Date(hearingAt).toISOString();
+      } else if (needsGrantDetails) {
+        payload.grantNumber = grantNumber.trim();
+        payload.grantDate = grantDate.trim();
+        if (applicantName.trim()) payload.applicantName = applicantName.trim();
+        if (assigneeName.trim()) payload.assigneeName = assigneeName.trim();
+        if (sourceProofUrl.trim()) payload.sourceProofUrl = sourceProofUrl.trim();
       }
       const res = await fetch(`/api/bff/patents/${patent.id}/stage-transition`, {
         method: 'POST',
@@ -80,16 +101,63 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setError(data.detail || data.message || 'Could not change the stage.'); return; }
 
-      const docToUpload = needsFilingDetails ? paymentDoc : needsPubDetails ? publishedDoc : null;
-      const docType = needsFilingDetails ? 'PAYMENT_RECEIPT' : needsPubDetails ? 'PUBLISHED_PATENT' : null;
-      if (docToUpload && docType) {
+      if (needsFilingDetails) {
         try {
-          const bytes = await docToUpload.arrayBuffer();
-          const docRes = await fetch(`/api/bff/patents/${patent.id}/stage-documents?docType=${docType}`, {
+          await fetch(`/api/bff/patents/${patent.id}/filing-details`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            credentials: 'include',
+            body: JSON.stringify({
+              applicationNumber: applicationNumber.trim(),
+              filingDate: filingDate.trim()
+            })
+          });
+        } catch {
+          // Non-fatal: stage transition already succeeded
+        }
+      } else if (needsPubDetails || needsGrantDetails) {
+        try {
+          const pubPayload: Record<string, string> = {};
+          if (needsPubDetails) {
+            pubPayload.publicationNumber = publicationNumber.trim();
+            pubPayload.publicationDate = publicationDate.trim();
+          }
+          if (needsGrantDetails) {
+            pubPayload.grantNumber = grantNumber.trim();
+            pubPayload.grantDate = grantDate.trim();
+            if (applicantName.trim()) pubPayload.applicantName = applicantName.trim();
+            if (assigneeName.trim()) pubPayload.assigneeName = assigneeName.trim();
+            if (sourceProofUrl.trim()) pubPayload.sourceProofUrl = sourceProofUrl.trim();
+          }
+          await fetch(`/api/bff/patents/${patent.id}/publication-details`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+            credentials: 'include',
+            body: JSON.stringify(pubPayload)
+          });
+        } catch {
+          // Non-fatal: stage transition already succeeded
+        }
+      }
+
+      const uploads: Array<{ file: File | null; docType: string }> = needsFilingDetails
+        ? [{ file: paymentDoc, docType: 'PAYMENT_RECEIPT' }]
+        : needsPubDetails
+          ? [
+              { file: publishedDoc, docType: 'PUBLISHED_PATENT' },
+              { file: ferReportDoc, docType: 'FER_REPORT' }
+            ]
+          : [];
+
+      for (const item of uploads) {
+        if (!item.file) continue;
+        try {
+          const bytes = await item.file.arrayBuffer();
+          const docRes = await fetch(`/api/bff/patents/${patent.id}/stage-documents?docType=${item.docType}`, {
             method: 'POST',
             headers: {
-              'Content-Type': docToUpload.type || 'application/octet-stream',
-              'X-File-Name': docToUpload.name,
+              'Content-Type': item.file.type || 'application/octet-stream',
+              'X-File-Name': item.file.name,
               'X-CSRF-Token': csrfToken
             },
             credentials: 'include',
@@ -115,7 +183,14 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="stage-dialog-title" data-testid="stage-transition-dialog" className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="stage-dialog-title"
+      data-testid="stage-transition-dialog"
+      onClick={(e) => { if (e.target === e.currentTarget && !note.trim() && !submitting) onClose(); }}
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+    >
       <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-100 space-y-4 text-xs max-h-[calc(100dvh-2rem)] overflow-y-auto">
         <div className="flex items-center justify-between border-b border-gray-100 pb-3">
           <h2 id="stage-dialog-title" className="text-base font-bold text-gray-900">Change stage</h2>
@@ -129,7 +204,17 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
           <div>
             <label htmlFor="stage-select" className="block font-semibold text-gray-700 mb-1">Move to</label>
             <select id="stage-select" data-testid="stage-select" value={toStage} onChange={(e) => setToStage(e.target.value as PatentStage)} className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white">
-              {allowed.map((s) => <option key={s} value={s}>{s === forward ? `${PATENT_STAGE_LABELS[s]} (next stage)` : `Close as ${PATENT_STAGE_LABELS[s]}`}</option>)}
+              {allowed.map((s) => (
+                <option key={s} value={s}>
+                  {patent.currentStage === 'FER' && s === 'HEARING'
+                    ? 'Hearing (if required)'
+                    : patent.currentStage === 'FER' && s === 'GRANTED'
+                      ? 'Granted (direct grant, skip Hearing)'
+                      : s === forward
+                        ? `${PATENT_STAGE_LABELS[s]} (next stage)`
+                        : `Close as ${PATENT_STAGE_LABELS[s]}`}
+                </option>
+              ))}
             </select>
           </div>
           {needsFilingDetails && (
@@ -145,8 +230,8 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
                 </div>
               </div>
               <div>
-                <label htmlFor="stage-payment-doc" className="block font-semibold text-gray-700 mb-1">Payment Receipt / Filing Document (PDF / Word / Image)</label>
-                <input id="stage-payment-doc" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={(e) => setPaymentDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
+                <label htmlFor="stage-payment-doc" className="block font-semibold text-gray-700 mb-1">Payment Receipt / Filing Document (PDF / Word)</label>
+                <input id="stage-payment-doc" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setPaymentDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
               </div>
             </div>
           )}
@@ -163,8 +248,12 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
                 </div>
               </div>
               <div>
-                <label htmlFor="stage-published-doc" className="block font-semibold text-gray-700 mb-1">Published Patent Document (PDF / Word / Image)</label>
-                <input id="stage-published-doc" type="file" accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" onChange={(e) => setPublishedDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
+                <label htmlFor="stage-published-doc" className="block font-semibold text-gray-700 mb-1">Published Patent Document (PDF / Word) *</label>
+                <input id="stage-published-doc" type="file" required accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setPublishedDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
+              </div>
+              <div>
+                <label htmlFor="stage-fer-report-doc" className="block font-semibold text-gray-700 mb-1">FER Report (PDF / Word)</label>
+                <input id="stage-fer-report-doc" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setFerReportDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
               </div>
             </div>
           )}
@@ -172,6 +261,34 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
             <div className="p-3 rounded-xl bg-gray-50 border border-gray-200">
               <label htmlFor="stage-hearing-at" className="block font-semibold text-gray-700 mb-1">Hearing Date &amp; Time *</label>
               <DateTimePicker id="stage-hearing-at" value={hearingAt} onChange={setHearingAt} disablePast />
+            </div>
+          )}
+          {needsGrantDetails && (
+            <div className="space-y-3 p-3 rounded-xl bg-gray-50 border border-gray-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="stage-grant-number" className="block font-semibold text-gray-700 mb-1">Grant Number *</label>
+                  <input id="stage-grant-number" type="text" required value={grantNumber} onChange={(e) => setGrantNumber(e.target.value)} placeholder="e.g. 512345" className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white" />
+                </div>
+                <div>
+                  <label htmlFor="stage-grant-date" className="block font-semibold text-gray-700 mb-1">Grant Date *</label>
+                  <input id="stage-grant-date" type="date" required value={grantDate} onChange={(e) => setGrantDate(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="stage-applicant-name" className="block font-semibold text-gray-700 mb-1">Applicant Name(s)</label>
+                  <input id="stage-applicant-name" type="text" value={applicantName} onChange={(e) => setApplicantName(e.target.value)} placeholder="Optional" className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white" />
+                </div>
+                <div>
+                  <label htmlFor="stage-assignee-name" className="block font-semibold text-gray-700 mb-1">Assignee Name(s)</label>
+                  <input id="stage-assignee-name" type="text" value={assigneeName} onChange={(e) => setAssigneeName(e.target.value)} placeholder="Optional" className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white" />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="stage-source-proof" className="block font-semibold text-gray-700 mb-1">Source Proof Link (https://...)</label>
+                <input id="stage-source-proof" type="url" value={sourceProofUrl} onChange={(e) => setSourceProofUrl(e.target.value)} placeholder="Optional" className="w-full px-3 py-2 border border-gray-300 rounded-xl bg-white" />
+              </div>
             </div>
           )}
           <div>
