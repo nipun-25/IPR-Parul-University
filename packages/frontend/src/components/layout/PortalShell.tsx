@@ -30,6 +30,8 @@ import {
   LogOut
 } from 'lucide-react';
 import { NotificationBell } from '../notifications/NotificationBell';
+import { PortalTutorial, TutorialTriggerButton } from '../tutorial/PortalTutorial';
+import { TUTORIAL_STORAGE_KEY } from '../tutorial/tutorialSteps';
 import { AppFooter } from './AppFooter';
 
 export type PortalRoleType = 'Student' | 'Faculty' | 'Legal' | 'Administrator';
@@ -73,6 +75,7 @@ export function PortalShell({
 }: PortalShellProps) {
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [logoutError, setLogoutError] = useState<string>('');
   const [loggingOut, setLoggingOut] = useState(false);
   const drawerCloseRef = useRef<HTMLButtonElement>(null);
@@ -132,6 +135,17 @@ export function PortalShell({
 
   const logoutRef = useRef<() => Promise<void>>(async () => {});
   logoutRef.current = handleLogout;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || process.env.NODE_ENV === 'test') return;
+    try {
+      if (!window.localStorage.getItem(TUTORIAL_STORAGE_KEY)) {
+        setTutorialOpen(true);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined' || process.env.NODE_ENV === 'test') return;
@@ -284,6 +298,7 @@ export function PortalShell({
             <Link
               href={item.href}
               onClick={onNavigate}
+              data-tutorial={`nav-${item.href.split('/').pop() || 'item'}`}
               aria-current={isActive ? 'page' : undefined}
               className={`flex items-center justify-between rounded-xl px-4 py-3 text-xs font-bold tracking-wide transition focus:outline-none focus:ring-2 focus:ring-brand/40 ${
                 isActive
@@ -327,7 +342,7 @@ export function PortalShell({
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
 
-            <Link href="/" className="flex items-center gap-3" aria-label="Parul University IPR Cell home">
+            <Link href="/" className="flex items-center gap-3" data-tutorial="brand-header" aria-label="Parul University IPR Cell home">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/images/parul-logo.png" alt="Parul University" className="h-8 w-auto sm:h-10" />
               <span className="hidden border-l border-canvas-lineStrong pl-3 sm:block">
@@ -354,20 +369,25 @@ export function PortalShell({
               </span>
             )}
 
+            <TutorialTriggerButton onClick={() => setTutorialOpen(true)} />
+
             {supportHref && (
               <Link
                 href={supportHref}
                 title="Help & Support"
                 aria-label="Help and support"
+                data-tutorial="support-link"
                 className="hidden rounded-full p-2 text-gray-500 hover:bg-canvas-sand hover:text-brand sm:inline-flex"
               >
                 <HelpCircle className="h-5 w-5" />
               </Link>
             )}
 
-            <NotificationBell role={role} enabled={Boolean(isBackendConnected)} />
+            <div data-tutorial="notifications-bell">
+              <NotificationBell role={role} enabled={Boolean(isBackendConnected)} />
+            </div>
 
-            <div className="flex items-center gap-2.5 border-l border-canvas-line pl-2 sm:pl-3">
+            <div data-tutorial="user-profile" className="flex items-center gap-2.5 border-l border-canvas-line pl-2 sm:pl-3">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-900 text-xs font-bold text-white shadow-sm lg:h-10 lg:w-10">
                 {avatarInitials}
               </div>
@@ -396,7 +416,7 @@ export function PortalShell({
         <aside className="hidden w-64 shrink-0 border-r border-canvas-line bg-white lg:block">
           <div className="sticky top-20 max-h-[calc(100vh-5rem)] overflow-y-auto p-4">
             <p className="eyebrow mb-3 px-4">{role.toUpperCase()} WORKSPACE</p>
-            <nav aria-label={`${role} navigation`} className="space-y-1">
+            <nav aria-label={`${role} navigation`} data-tutorial="sidebar-nav" className="space-y-1">
               {renderNavItems()}
             </nav>
           </div>
@@ -435,7 +455,7 @@ export function PortalShell({
         {/* Content column */}
         <div className="flex min-w-0 flex-1 flex-col">
           <main className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div data-tutorial="page-header" className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div className="min-w-0">
                 <p className="eyebrow mb-1">{portalLabel}</p>
                 <div className="flex flex-wrap items-center gap-2">
@@ -446,11 +466,13 @@ export function PortalShell({
               {actions && <div className="flex shrink-0 flex-wrap items-center gap-3">{actions}</div>}
             </div>
 
-            <div className="min-w-0 space-y-6">{children}</div>
+            <div data-tutorial="page-content" className="min-w-0 space-y-6">{children}</div>
           </main>
           <AppFooter />
         </div>
       </div>
+
+      <PortalTutorial isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </div>
   );
 }

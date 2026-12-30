@@ -90,7 +90,8 @@ export function globalErrorHandler(
     status,
     route: routeTemplate,
     method: req.method,
-    durationMs: req.headers['x-request-start'] ? Date.now() - Number(req.headers['x-request-start']) : undefined
+    durationMs: req.headers['x-request-start'] ? Date.now() - Number(req.headers['x-request-start']) : undefined,
+    errMessage: process.env.NODE_ENV === 'development' && err instanceof Error ? err.message : undefined
   });
 
   const zodIssues = Array.isArray(errRecord.issues) ? (errRecord.issues as Array<{ path: (string | number)[]; message: string }>) : undefined;
