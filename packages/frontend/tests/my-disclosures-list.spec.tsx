@@ -102,7 +102,7 @@ describe.each(PAGES)('$role My disclosures list', ({ role, Page }) => {
     expect(text).toContain('Real Submitted Invention');
     expect(text).toContain('IPR-2026-0042');
     expect(text).toContain('Draft');
-    expect(text).toContain('CLEARED');
+    expect(text).toContain('Current Stage');
     expect(text).toContain('05 Oct 2026');
 
     const calls = fetchMock.mock.calls;
