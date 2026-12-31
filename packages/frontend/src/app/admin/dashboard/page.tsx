@@ -192,17 +192,16 @@ export default function AdminDashboardPage() {
 
   const recentActivity = metrics?.summary.recentActivity ?? [];
 
-  const subtitleText = user
-    ? `Administrator Portal / Overview / Dashboard • Welcome, ${user.fullName || user.email}`
-    : loading
-      ? 'Administrator Portal / Overview / Dashboard • Loading session...'
-      : 'Administrator Portal / Overview / Dashboard';
+  const subtitleText = loading
+    ? 'Administrator Portal / Overview / Dashboard • Loading session...'
+    : 'Administrator Portal / Overview / Dashboard';
 
   return (
     <PortalShell
       role="Administrator"
       currentPath="/admin"
-      title="Administrator Dashboard"
+      eyebrow="Administrator Dashboard"
+      title={user ? `Welcome, ${user.fullName || user.email}` : 'Administrator Dashboard'}
       subtitle={subtitleText}
       isBackendConnected={isBackendConnected}
       user={user}

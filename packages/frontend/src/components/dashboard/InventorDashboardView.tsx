@@ -214,8 +214,9 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
     <PortalShell
       role={role}
       currentPath={`/${slug}/dashboard`}
-      title={cfg.title}
-      subtitle={subtitleText}
+      eyebrow={role === 'Student' ? 'Student Dashboard' : 'Faculty Dashboard'}
+      title={user ? `Welcome, ${user.fullName || user.email}` : cfg.title}
+      subtitle={user ? user.email : loading ? cfg.loadingText : 'Parul University IPR Portal'}
       isBackendConnected={isBackendConnected}
       user={user}
       actions={

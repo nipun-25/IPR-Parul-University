@@ -12,7 +12,7 @@ import type { IQuarantineStorageAdapter } from '@ipr/shared';
 import type { AntivirusScannerService } from '../services/scanner.service.js';
 import { AppError } from '../middleware/error-handler.middleware.js';
 import { mapGatewayError } from '../utils/gateway-errors.util.js';
-import { buildFormDocx, buildForm26Pdf, formFileName, readinessForAll } from '../services/forms/builders.js';
+import { buildFormDocx, buildForm26Pdf, buildForm2DrawingsDocument, formFileName, readinessForAll } from '../services/forms/builders.js';
 import { FORM_NUMBERS, isFormNumber, applicantParties, type CaseFormData } from '../services/forms/model.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -136,6 +136,18 @@ export function downloadCaseFormHandler(dbPool?: Pool, storage?: IQuarantineStor
         res.setHeader('Content-Disposition', `attachment; filename="${pdfName}"`);
         res.setHeader('Cache-Control', 'no-store');
         res.send(pdf);
+        return;
+      }
+      if (n === 2 && req.query.part === 'drawings') {
+        const { Packer } = await import('docx');
+        const doc = buildForm2DrawingsDocument(data, new Date());
+        const file = await Packer.toBuffer(doc);
+        const drawingsName = formFileName(2, data).replace(/Form-02/i, 'Drawings');
+        res.status(200);
+        res.setHeader('Content-Type', DOCX_MIME);
+        res.setHeader('Content-Disposition', `attachment; filename="${drawingsName}"`);
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(file);
         return;
       }
       const file = await buildFormDocx(n, data);

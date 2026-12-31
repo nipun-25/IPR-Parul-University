@@ -127,22 +127,22 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
         ) : state.kind === 'ready' ? (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full text-left" data-testid="case-table">
+              <table className="w-full text-left text-[11px]" data-testid="case-table">
                 <thead>
-                  <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
+                  <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[10px]">
                     {isAdmin && onToggle && (
-                      <th className="px-4 py-3 w-8">
+                      <th className="px-2.5 py-2.5 w-7">
                         <input type="checkbox" aria-label="Select all awaiting cases on this page" data-testid="case-select-page" disabled={selectable.length === 0} checked={allSelected} onChange={(e) => onTogglePage?.(selectable, e.target.checked)} />
                       </th>
                     )}
-                    <th className="px-4 py-3 font-semibold">Tracking No.</th>
-                    <th className="px-4 py-3 font-semibold">Title</th>
-                    <th className="px-4 py-3 font-semibold">Inventor</th>
-                    <th className="px-4 py-3 font-semibold">Submitted</th>
-                    <th className="px-4 py-3 font-semibold">Handled by</th>
-                    <th className="px-4 py-3 font-semibold">Stage</th>
-                    <th className="px-4 py-3 font-semibold">Last changed</th>
-                    <th className="px-4 py-3 font-semibold text-right">Open</th>
+                    <th className="px-2.5 py-2.5 font-semibold">Tracking No.</th>
+                    <th className="px-2.5 py-2.5 font-semibold">Title</th>
+                    <th className="px-2.5 py-2.5 font-semibold">Inventor</th>
+                    <th className="px-2.5 py-2.5 font-semibold">Submitted</th>
+                    <th className="px-2.5 py-2.5 font-semibold">Handled by</th>
+                    <th className="px-2.5 py-2.5 font-semibold">Stage</th>
+                    <th className="px-2.5 py-2.5 font-semibold">Last changed</th>
+                    <th className="px-2.5 py-2.5 font-semibold text-right">Open</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -152,16 +152,16 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
                     return (
                       <tr key={c.disclosureId} className="hover:bg-gray-50/60" data-testid={`case-row-${c.disclosureId}`}>
                         {isAdmin && onToggle && (
-                          <td className="px-4 py-3">
+                          <td className="px-2.5 py-2.5">
                             {canSelect && <input type="checkbox" aria-label={`Select ${c.title}`} data-testid={`case-select-${c.disclosureId}`} checked={selected?.has(c.disclosureId) ?? false} onChange={() => onToggle(c.disclosureId)} />}
                           </td>
                         )}
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] font-semibold text-brand">{c.trackingNumber || (c as { applicationNumber?: string | null }).applicationNumber || '—'}</td>
-                        <td className="min-w-[14rem] px-4 py-3 font-semibold text-gray-900 uppercase">{c.title}</td>
-                        <td className="px-4 py-3 text-gray-700">{c.inventorName}</td>
-                        <td className="px-4 py-3 text-gray-600">{fmtDate(c.submittedAt)}</td>
-                        <td className="px-4 py-3 text-gray-700" data-testid={`case-handler-${c.disclosureId}`}>{c.handlerName ? `${c.handlerName}${c.handlerClassification ? ` · ${c.handlerClassification === 'EXTERNAL' ? 'External' : c.handlerClassification === 'INTERN' ? 'Staff / Intern' : 'Internal'}` : ''}` : '—'}</td>
-                        <td className="px-4 py-3">
+                        <td className="whitespace-nowrap px-2.5 py-2.5 font-mono text-[10px] font-semibold text-brand">{c.trackingNumber || (c as { applicationNumber?: string | null }).applicationNumber || '—'}</td>
+                        <td className="min-w-[10rem] px-2.5 py-2.5 font-semibold text-gray-900 uppercase">{c.title}</td>
+                        <td className="px-2.5 py-2.5 text-gray-700">{c.inventorName}</td>
+                        <td className="px-2.5 py-2.5 text-gray-600 whitespace-nowrap">{fmtDate(c.submittedAt)}</td>
+                        <td className="px-2.5 py-2.5 text-gray-700" data-testid={`case-handler-${c.disclosureId}`}>{c.handlerName ? `${c.handlerName}${c.handlerClassification ? ` · ${c.handlerClassification === 'EXTERNAL' ? 'External' : c.handlerClassification === 'INTERN' ? 'Staff / Intern' : 'Internal'}` : ''}` : '—'}</td>
+                        <td className="px-2.5 py-2.5">
                           <div className="flex flex-wrap items-center gap-1">
                             {c.currentStage ? <StatusBadge status={c.currentStage} size="sm" /> : <span className="text-gray-500">Awaiting Legal</span>}
                             {c.disclosureStatus === 'DRAFT' && c.currentStage && <span data-testid={`case-revision-${c.disclosureId}`} className="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-semibold">With inventor</span>}
@@ -172,9 +172,9 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-gray-600">{fmtDate(c.updatedAt)}</td>
-                        <td className="px-4 py-3 text-right">
-                          {href && <Link href={href} data-testid={`case-open-${c.disclosureId}`} className="inline-flex items-center gap-1 px-2.5 py-1.5 font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200">Open <ArrowRight className="w-3.5 h-3.5" /></Link>}
+                        <td className="px-2.5 py-2.5 text-gray-600 whitespace-nowrap">{fmtDate(c.updatedAt)}</td>
+                        <td className="px-2.5 py-2.5 text-right whitespace-nowrap">
+                          {href && <Link href={href} data-testid={`case-open-${c.disclosureId}`} className="inline-flex items-center gap-1 px-2 py-1 font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200">Open <ArrowRight className="w-3 h-3" /></Link>}
                         </td>
                       </tr>
                     );

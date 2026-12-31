@@ -229,12 +229,13 @@ export interface DocumentSectionInput {
   lineNumbers?: boolean;
 }
 
-export function makeSectionedDocument(title: string, sectionInputs: DocumentSectionInput[], options: { pageNumbers?: boolean } = {}): Document {
+export function makeSectionedDocument(title: string, sectionInputs: DocumentSectionInput[], options: { pageNumbers?: boolean; marginTwips?: number } = {}): Document {
+  const m = options.marginTwips ?? 1134;
   const sections: ISectionOptions[] = sectionInputs.map((sec) => ({
     properties: {
       page: {
         size: { width: 11906, height: 16838 },
-        margin: { top: 1134, bottom: 1134, left: 1134, right: 1134 }
+        margin: { top: m, bottom: m, left: m, right: m }
       },
       ...(sec.lineNumbers
         ? {

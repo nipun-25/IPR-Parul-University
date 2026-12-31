@@ -57,6 +57,7 @@ export default function LegalDashboardPage() {
     <PortalShell
       role="Legal"
       currentPath="/legal/dashboard"
+      eyebrow="Legal Dashboard"
       title={name ? `Welcome, ${name}` : 'Legal Dashboard'}
       subtitle={`${legalTypeLabel(session)} · your assigned patent cases`}
       isBackendConnected={session.status === 'ready'}

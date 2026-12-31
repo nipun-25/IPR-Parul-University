@@ -150,6 +150,7 @@ export function Form2EditorModal({ patentId, csrfToken, onClose, onSaved }: Prop
       );
       setNotice('Form 2 details saved.');
       onSaved();
+      onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save Form 2 details.');
     } finally {

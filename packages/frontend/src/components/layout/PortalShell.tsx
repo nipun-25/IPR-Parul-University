@@ -53,6 +53,7 @@ interface PortalShellUser {
 interface PortalShellProps {
   role: PortalRoleType;
   currentPath: string;
+  eyebrow?: string;
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
@@ -66,6 +67,7 @@ const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes of inactivity
 export function PortalShell({
   role,
   currentPath,
+  eyebrow,
   title,
   subtitle,
   actions,
@@ -457,9 +459,9 @@ export function PortalShell({
           <main className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
             <div data-tutorial="page-header" className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div className="min-w-0">
-                <p className="eyebrow mb-1">{portalLabel}</p>
+                <p className="eyebrow mb-1">{eyebrow ?? portalLabel}</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">{title}</h1>
+                  <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">{title}</h1>
                 </div>
                 {subtitle && <p className="mt-1 text-sm text-gray-600">{subtitle}</p>}
               </div>
