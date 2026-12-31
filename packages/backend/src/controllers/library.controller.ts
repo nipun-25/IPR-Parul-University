@@ -64,9 +64,8 @@ export function getLibraryFileHandler(dbPool?: Pool) {
       const row = result.rows[0];
       if (!row?.out_data) throw new AppError({ statusCode: 404, code: 'RESOURCE_NOT_FOUND', title: 'Resource Not Found', detail: 'File does not exist.' });
       const asciiName = row.out_name.replace(/[^\x20-\x7e]/g, '_').replace(/"/g, '_');
-      const inline = row.out_mime === LIBRARY_FILE_TYPES.pdf;
       res.setHeader('Content-Type', row.out_mime);
-      res.setHeader('Content-Disposition', `${inline ? 'inline' : 'attachment'}; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(row.out_name)}`);
+      res.setHeader('Content-Disposition', `inline; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(row.out_name)}`);
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Cache-Control', 'private, no-store');
       res.status(200).send(Buffer.from(row.out_data));

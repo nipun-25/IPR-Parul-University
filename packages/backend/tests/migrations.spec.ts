@@ -54,7 +54,12 @@ describe('Gate B1 SQL Migrations Static Verification', () => {
     '044_institute_display_order.sql',
     '045_stage_documents.sql',
     '046_fer_direct_grant_transition.sql',
-    '047_stage_reminders_update.sql'
+    '047_stage_reminders_update.sql',
+    '048_stage_documents_expand.sql',
+    '049_workflow_stage_notes_all_roles.sql',
+    '050_legal_intern_classification.sql',
+    '051_legal_intern_all_cases.sql',
+    '052_past_patent_legal_assignment.sql'
   ];
 
   it('should contain all 23 required migration files in the expected order', () => {

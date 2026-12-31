@@ -123,10 +123,10 @@ export function ReportsView({ role }: { role: ReportRole }) {
     }
   };
 
-  const totalInventions = summary ? summary.totalDisclosures : 0;
+  const draftCount = summary ? (summary.byStatus['DRAFT'] || 0) : 0;
+  const totalInventions = summary ? Math.max(0, summary.totalDisclosures - draftCount) : 0;
   const approvedCount = summary ? (summary.byStatus['APPROVED'] || 0) : 0;
   const submittedCount = summary ? (summary.byStatus['SUBMITTED'] || 0) : 0;
-  const draftCount = summary ? (summary.byStatus['DRAFT'] || 0) : 0;
   const clearedCount = summary ? (summary.byLegalClearanceStatus['CLEARED'] || 0) : 0;
   const pendingClearanceCount = summary ? (summary.byLegalClearanceStatus['PENDING'] || 0) : 0;
   const rejectedClearanceCount = summary ? (summary.byLegalClearanceStatus['REJECTED'] || 0) : 0;
@@ -207,8 +207,7 @@ export function ReportsView({ role }: { role: ReportRole }) {
               {(role === 'Administrator'
                 ? [
                     { label: 'Approved Disclosures', count: approvedCount, color: 'bg-emerald-600' },
-                    { label: 'Submitted (Under Evaluation)', count: submittedCount, color: 'bg-blue-600' },
-                    { label: 'In-Progress Drafts', count: draftCount, color: 'bg-amber-600' }
+                    { label: 'Submitted (Under Evaluation)', count: submittedCount, color: 'bg-blue-600' }
                   ]
                 : [
                     { label: 'Cleared for Indian Patent Office Docketing', count: clearedCount, color: 'bg-emerald-600' },

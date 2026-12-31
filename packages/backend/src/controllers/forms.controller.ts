@@ -12,7 +12,7 @@ import type { IQuarantineStorageAdapter } from '@ipr/shared';
 import type { AntivirusScannerService } from '../services/scanner.service.js';
 import { AppError } from '../middleware/error-handler.middleware.js';
 import { mapGatewayError } from '../utils/gateway-errors.util.js';
-import { buildFormDocx, buildForm26Pdf, formFileName, readinessForAll } from '../services/forms/builders.js';
+import { buildFormDocx, buildForm26Pdf, buildForm2DrawingsDocument, formFileName, readinessForAll } from '../services/forms/builders.js';
 import { FORM_NUMBERS, isFormNumber, applicantParties, type CaseFormData } from '../services/forms/model.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -136,6 +136,18 @@ export function downloadCaseFormHandler(dbPool?: Pool, storage?: IQuarantineStor
         res.setHeader('Content-Disposition', `attachment; filename="${pdfName}"`);
         res.setHeader('Cache-Control', 'no-store');
         res.send(pdf);
+        return;
+      }
+      if (n === 2 && req.query.part === 'drawings') {
+        const { Packer } = await import('docx');
+        const doc = buildForm2DrawingsDocument(data, new Date());
+        const file = await Packer.toBuffer(doc);
+        const drawingsName = formFileName(2, data).replace(/Form-02/i, 'Drawings');
+        res.status(200);
+        res.setHeader('Content-Type', DOCX_MIME);
+        res.setHeader('Content-Disposition', `attachment; filename="${drawingsName}"`);
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(file);
         return;
       }
       const file = await buildFormDocx(n, data);
@@ -516,7 +528,16 @@ export function deleteFerReplyHandler(dbPool?: Pool) {
   };
 }
 
-const STAGE_DOC_TYPES = new Set(['PAYMENT_RECEIPT', 'PUBLISHED_PATENT', 'FER_REPORT', 'FER_REPLY']);
+const STAGE_DOC_TYPES = new Set([
+  'PATSEER_REPORT',
+  'DRAFTED_FORM2',
+  'PAYMENT_RECEIPT',
+  'PUBLISHED_PATENT',
+  'FER_REPORT',
+  'FER_REPLY',
+  'HEARING_DOCUMENT',
+  'GRANTED_DOCUMENT'
+]);
 
 /** GET /api/v1/patents/:id/stage-documents */
 export function listStageDocumentsHandler(dbPool?: Pool) {
@@ -639,11 +660,15 @@ export function downloadStageDocumentHandler(dbPool?: Pool) {
         throw new AppError({ statusCode: 404, code: 'RESOURCE_NOT_FOUND', title: 'Not Found', detail: 'Document not found.' });
       }
       const docTypeLabels: Record<string, string> = {
+        PATSEER_REPORT: 'PatSeer-Report',
+        DRAFTED_FORM2: 'Drafted-Form2',
         PAYMENT_RECEIPT: 'Payment-Receipt',
         FILING_RECEIPT: 'Payment-Receipt',
         PUBLISHED_PATENT: 'Published-Patent',
         FER_REPORT: 'FER-Report',
         FER_REPLY: 'FER-Reply',
+        HEARING_DOCUMENT: 'Hearing-Document',
+        GRANTED_DOCUMENT: 'Granted-Document',
       };
       const extMatch = /\.([a-zA-Z0-9]+)$/.exec(row.file_name || '');
       const ext = extMatch ? `.${extMatch[1]}` : '.pdf';

@@ -186,7 +186,8 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
             {state.forms.map((f) => {
               const ready = f.missing.length === 0;
               return (
-                <li key={f.form} data-testid={`form-row-${f.form}`} className="rounded-xl border border-canvas-line p-3">
+                <React.Fragment key={f.form}>
+                <li data-testid={`form-row-${f.form}`} className="rounded-xl border border-canvas-line p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="font-semibold text-gray-900">Form {f.form} <span className="font-normal text-gray-600">· {f.title}</span></p>
@@ -230,6 +231,20 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                     </details>
                   )}
                 </li>
+                {f.form === 2 && (
+                  <li data-testid="form-row-drawings" className="rounded-xl border border-canvas-line p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-gray-900">Drawings <span className="font-normal text-gray-600">· Drawing sheets from Form 2</span></p>
+                        <p className="flex items-center gap-1 text-emerald-700" data-testid="form-status-drawings"><CheckCircle2 className="w-3.5 h-3.5" /> Fetched from Form 2</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a href={`/api/bff/patents/${encodeURIComponent(patentId)}/forms/2/download?part=drawings`} data-testid="form-download-drawings" title="Download Drawings sheets as a separate Word (.docx) document" className="inline-flex items-center gap-1.5 px-3 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl"><Download className="w-3.5 h-3.5" /> Word</a>
+                      </div>
+                    </div>
+                  </li>
+                )}
+                </React.Fragment>
               );
             })}
           </ul>

@@ -8,7 +8,7 @@ export interface PortalSessionUser {
   email: string;
   fullName: string;
   activeRoles: string[];
-  legalClassification?: 'INTERNAL' | 'EXTERNAL' | null;
+  legalClassification?: 'INTERNAL' | 'EXTERNAL' | 'INTERN' | null;
 }
 
 export type PortalSessionState =

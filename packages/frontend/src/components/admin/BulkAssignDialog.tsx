@@ -14,7 +14,7 @@ interface Props {
   onCompleted: (message: string) => void;
 }
 
-const TYPE_LABEL: Record<LegalClassification, string> = { INTERNAL: 'Internal Legal', EXTERNAL: 'External Legal' };
+const TYPE_LABEL: Record<LegalClassification, string> = { INTERNAL: 'Internal Legal', EXTERNAL: 'External Legal', INTERN: 'Staff / Intern' };
 
 /** Assign one Legal officer to every selected disclosure. Each one succeeds or fails on its own and the result lists both. */
 export function BulkAssignDialog({ disclosures, legalOfficers, csrfToken, onClose, onCompleted }: Props) {

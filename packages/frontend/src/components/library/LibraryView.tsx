@@ -35,9 +35,12 @@ export function LibraryCard({ doc }: { doc: LibraryDocumentDto }) {
       <h3 className="text-sm font-bold text-gray-900">{doc.title}{doc.versionLabel && <span className="ml-2 text-gray-500 font-normal">{doc.versionLabel}</span>}</h3>
       {doc.description && <p className="text-gray-600 whitespace-pre-line">{doc.description}</p>}
       {doc.kind === 'FILE' && (
-        <a href={`/api/bff/library/${encodeURIComponent(doc.id)}/file`} target="_blank" rel="noopener noreferrer" data-testid={`library-open-${doc.id}`} className={link}>
-          <FileText className="w-3.5 h-3.5" />{doc.fileMime === 'application/pdf' ? 'Open PDF' : 'Download Word file'}
-        </a>
+        <>
+          {doc.fileName && <p className="text-[11px] text-gray-500 truncate" title={doc.fileName}>{doc.fileName}</p>}
+          <a href={`/api/bff/library/${encodeURIComponent(doc.id)}/file`} target="_blank" rel="noopener noreferrer" data-testid={`library-open-${doc.id}`} className={link}>
+            <FileText className="w-3.5 h-3.5" />{doc.fileMime === 'application/pdf' ? 'Open PDF' : 'Open Document'}
+          </a>
+        </>
       )}
       {doc.kind === 'LINK' && doc.linkUrl && (
         <a href={doc.linkUrl} target="_blank" rel="noopener noreferrer" data-testid={`library-open-${doc.id}`} className={link}>
@@ -82,7 +85,7 @@ export function LibraryView({ role }: { role: LibraryRole }) {
         <h2 className="text-base font-bold text-gray-900">{title}</h2>
         {items.length === 0
           ? <p className="text-xs text-gray-500" data-testid={`library-${category.toLowerCase()}-empty`}>{empty}</p>
-          : <div className="grid gap-3 md:grid-cols-2">{items.map((d) => <LibraryCard key={d.id} doc={d} />)}</div>}
+          : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{items.map((d) => <LibraryCard key={d.id} doc={d} />)}</div>}
       </section>
     );
   };

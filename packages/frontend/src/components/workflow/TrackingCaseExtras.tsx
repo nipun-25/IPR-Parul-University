@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import { MessageSquare } from 'lucide-react';
 import { HearingCard } from './HearingCard';
-import { CellReviewPanel } from './CellReviewPanel';
 import { StageChat } from './StageChat';
 import { useWorkflow } from './useWorkflow';
 
@@ -20,7 +19,6 @@ export function TrackingCaseExtras({ patentApplicationId, disclosureId, csrfToke
 
   return (
     <div className="space-y-3" data-testid={`tracking-extras-${disclosureId}`}>
-      {workflow && <CellReviewPanel patentId={patentApplicationId} workflow={workflow} csrfToken={csrfToken} canManageDocs={false} onDecided={reload} />}
       {workflow && <HearingCard patentId={patentApplicationId} workflow={workflow} csrfToken={csrfToken} canSet={false} onChanged={reload} />}
       <button
         type="button"

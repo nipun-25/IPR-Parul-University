@@ -21,7 +21,7 @@ export default function AdminLibraryPage() {
   const [loadError, setLoadError] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
-  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
 
   const csrf = session.status === 'ready' ? session.csrfToken : '';
@@ -66,8 +66,25 @@ export default function AdminLibraryPage() {
 
   /** A file chosen in the form is uploaded right after the entry is saved; a published entry is published once its file is in. */
   const save = (d: Draft) => act(async () => {
-    const file = d.kind === 'FILE' ? pendingFile : null;
-    if (file && file.size > MAX_BYTES) throw new Error('The file must be 15 MB or smaller.');
+    const files = d.kind === 'FILE' ? pendingFiles : [];
+    for (const file of files) {
+      if (file.size > MAX_BYTES) throw new Error(`"${file.name}" must be 15 MB or smaller.`);
+    }
+    if (!d.id && d.kind === 'FILE' && files.length > 1) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const baseName = file.name.replace(/\.[^.]+$/, '');
+        const itemDraft: Draft = { ...d, title: files.length > 1 ? baseName : d.title, sortOrder: d.sortOrder + i };
+        const saved = await postJson('/library', payload({ ...itemDraft, isPublished: false }), csrf, `Could not save "${file.name}".`);
+        const id = saved.id as string | undefined;
+        if (!id) throw new Error(`"${file.name}" was saved but its id was not returned.`);
+        await sendFile(id, file);
+        if (d.isPublished) await postJson('/library', payload(itemDraft), csrf, `Uploaded "${file.name}" but could not publish.`);
+      }
+      setDraft(null); setPendingFiles([]);
+      return;
+    }
+    const file = files[0] ?? null;
     const saved = await postJson('/library', payload(file ? { ...d, isPublished: false } : d), csrf, 'The document could not be saved.');
     const id = d.id ?? (saved.id as string | undefined);
     if (file) {
@@ -75,12 +92,12 @@ export default function AdminLibraryPage() {
       try {
         await sendFile(id, file);
       } catch (err) {
-        setDraft(null); setPendingFile(null);
+        setDraft(null); setPendingFiles([]);
         throw new Error(`The document was saved, but its file was not uploaded: ${err instanceof Error ? err.message : 'upload failed'} Use “Upload file” on the document to try again.`);
       }
       if (d.isPublished) await postJson('/library', payload(d), csrf, 'The file was uploaded but the document could not be published.');
     }
-    setDraft(null); setPendingFile(null);
+    setDraft(null); setPendingFiles([]);
   }, 'Document saved.');
 
   /** The list carries no text, so a TEXT entry's body is fetched before it is edited or re-saved (never overwritten blank). */
@@ -94,7 +111,7 @@ export default function AdminLibraryPage() {
 
   async function edit(d: LibraryDocumentDto) {
     setNotice(null);
-    setPendingFile(null);
+    setPendingFiles([]);
     try { setDraft(await fullDraft(d)); } catch (err) { setNotice({ kind: 'error', text: err instanceof Error ? err.message : 'The document could not be loaded.' }); }
   }
 
@@ -122,7 +139,7 @@ export default function AdminLibraryPage() {
 
   return (
     <PortalShell role="Administrator" currentPath="/admin/library" title="Resources & Policies" subtitle="Publish the IPR Cell's official guides and policy documents" isBackendConnected={session.status === 'ready'} user={user}
-      actions={<button type="button" onClick={() => { setNotice(null); setPendingFile(null); setDraft({ ...EMPTY }); }} data-testid="library-add" className="px-3.5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl">Add document</button>}>
+      actions={<button type="button" onClick={() => { setNotice(null); setPendingFiles([]); setDraft({ ...EMPTY }); }} data-testid="library-add" className="px-3.5 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl">Add document</button>}>
       {(session.status === 'error' || loadError) && (
         <div role="alert" data-testid="library-admin-error" className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-700 flex items-center gap-2"><AlertCircle className="w-4 h-4 shrink-0" />{session.status === 'error' ? session.message : loadError}</div>
       )}
@@ -148,9 +165,9 @@ export default function AdminLibraryPage() {
           {draft.kind === 'TEXT' && <label className="md:col-span-2 block"><span className="block font-semibold text-gray-700 mb-1">Text *</span>
             <textarea className={input} rows={8} required maxLength={100000} value={draft.bodyText} onChange={(e) => set({ bodyText: e.target.value })} data-testid="library-body" /></label>}
           {draft.kind === 'FILE' && (
-            <label className="md:col-span-2 block"><span className="block font-semibold text-gray-700 mb-1">PDF or Word file (up to 15 MB){draft.id ? ' — leave empty to keep the current file' : ' *'}</span>
-              <input type="file" className={input} required={!draft.id} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setPendingFile(e.target.files?.[0] ?? null)} data-testid="library-file" />
-              {pendingFile && <span className="block mt-1 text-gray-500">{pendingFile.name}</span>}</label>
+            <label className="md:col-span-2 block"><span className="block font-semibold text-gray-700 mb-1">PDF or Word file{!draft.id ? 's' : ''} (up to 15 MB each){draft.id ? ' — leave empty to keep the current file' : ' *'}</span>
+              <input type="file" multiple={!draft.id} className={input} required={!draft.id} accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setPendingFiles(Array.from(e.target.files ?? []))} data-testid="library-file" />
+              {pendingFiles.length > 0 && <span className="block mt-1 text-gray-500">{pendingFiles.map((f) => f.name).join(', ')}</span>}</label>
           )}
           <label className="block"><span className="block font-semibold text-gray-700 mb-1">Version (as stated on the document)</span>
             <input className={input} maxLength={64} value={draft.versionLabel} onChange={(e) => set({ versionLabel: e.target.value })} data-testid="library-version" /></label>
@@ -159,7 +176,7 @@ export default function AdminLibraryPage() {
           <label className="md:col-span-2 flex items-center gap-2"><input type="checkbox" checked={draft.isPublished} onChange={(e) => set({ isPublished: e.target.checked })} data-testid="library-published" />Published (visible to every signed-in user)</label>
           <div className="md:col-span-2 flex gap-2">
             <button type="submit" disabled={busy} data-testid="library-save" className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-xl">{busy ? 'Saving…' : 'Save'}</button>
-            <button type="button" onClick={() => { setDraft(null); setPendingFile(null); }} className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl font-semibold">Cancel</button>
+            <button type="button" onClick={() => { setDraft(null); setPendingFiles([]); }} className="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-xl font-semibold">Cancel</button>
           </div>
         </form>
       )}

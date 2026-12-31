@@ -206,8 +206,8 @@ export default function AdminUsersPage() {
     const normalizedClassification: LegalClassification | null =
       editRole === 'Legal' ? (editClassification as LegalClassification) : null;
 
-    if (editRole === 'Legal' && normalizedClassification !== 'INTERNAL' && normalizedClassification !== 'EXTERNAL') {
-      setEditError('Legal accounts require INTERNAL or EXTERNAL classification.');
+    if (editRole === 'Legal' && normalizedClassification !== 'INTERNAL' && normalizedClassification !== 'EXTERNAL' && normalizedClassification !== 'INTERN') {
+      setEditError('Legal accounts require INTERNAL, EXTERNAL, or INTERN classification.');
       return;
     }
 
@@ -459,6 +459,7 @@ export default function AdminUsersPage() {
                 <option value="">All Legal</option>
                 <option value="INTERNAL">Internal Legal</option>
                 <option value="EXTERNAL">External Legal</option>
+                <option value="INTERN">Staff / Intern</option>
               </select>
             )}
           </div>
@@ -523,13 +524,13 @@ export default function AdminUsersPage() {
                       <td className="px-4 py-3 font-mono text-gray-600">{u.email}</td>
                       <td className="px-4 py-3">
                         <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-800 font-semibold border border-slate-200">
-                          {u.roles.join(', ')}
+                          {u.legalClassification === 'INTERN' ? 'Legal (Staff / Intern)' : u.roles.join(', ')}
                         </span>
                       </td>
                       <td className="px-4 py-3">
                         {u.legalClassification ? (
                           <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold border border-amber-200">
-                            {u.legalClassification}
+                            {u.legalClassification === 'INTERN' ? 'Staff / Intern' : u.legalClassification}
                           </span>
                         ) : (
                           <span className="text-gray-400">—</span>
@@ -809,6 +810,7 @@ export default function AdminUsersPage() {
                 >
                   <option value="INTERNAL">INTERNAL (Parul University IPR Cell)</option>
                   <option value="EXTERNAL">EXTERNAL (External Patent Counsel)</option>
+                  <option value="INTERN">INTERN (Staff / Intern)</option>
                 </select>
               </div>
 
@@ -955,6 +957,7 @@ export default function AdminUsersPage() {
                   >
                     <option value="INTERNAL">INTERNAL (University Legal Cell)</option>
                     <option value="EXTERNAL">EXTERNAL (Outside IP Counsel)</option>
+                    <option value="INTERN">INTERN (Staff / Intern)</option>
                   </select>
                   <p className="mt-1 text-[11px] text-gray-500">
                     Both Internal and External Legal accounts remain restricted to explicitly assigned disclosures.

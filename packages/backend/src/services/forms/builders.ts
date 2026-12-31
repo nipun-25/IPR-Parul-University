@@ -249,7 +249,7 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
     .split(/[\r\n,;]+/)
     .map((s) => s.trim())
     .filter((mail) => mail && mail.toLowerCase() !== 'iprcell@paruluniversity.ac.in');
-  const rightEmails = extraEmails.length > 0 ? extraEmails.join(', ') : 'ipr.cr4d@paruluniversity.ac.in';
+  const rightEmails = extraEmails.length > 0 ? extraEmails.join(', ') : 'ipr.cr4d@paruluniversity.ac.in, iprcell@paruluniversity.ac.in';
   const emailValue = `iprcell@paruluniversity.ac.in          ${rightEmails}`;
 
   out.push(section('7. ADDRESS FOR SERVICE OF APPLICATION IN INDIA'));
@@ -317,12 +317,65 @@ function buildForm1(data: CaseFormData, now: Date): FileChild[] {
 
   out.push(section('13. FOLLOWING ARE THE ATTACHMENTS WITH THE APPLICATION'));
   const iw = [2400, 3600, 1500, PAGE_WIDTH - 7500];
+  const f2 = data.form2;
+  const descLines = [f2?.technicalField, f2?.background, f2?.summary, f2?.briefDescriptionOfDrawings, f2?.detailedDescription]
+    .filter(Boolean)
+    .join('\n')
+    .split(/\n+/)
+    .reduce((acc, p) => acc + Math.max(1, Math.ceil(p.length / 80)), 0);
+  const descPages = f2 ? Math.max(1, Math.ceil(descLines / 28)) : 0;
+  const claimsList = (f2?.claims || '').split(/\n(?=\d+\.\s)/).map((s) => s.trim()).filter(Boolean);
+  const claimsCount = claimsList.length;
+  const claimsLines = claimsList.reduce((acc, c) => acc + Math.max(1, Math.ceil(c.length / 80)), 0);
+  const claimsPages = claimsCount > 0 ? Math.max(1, Math.ceil(claimsLines / 28)) : 0;
+  const specPages = f2 ? 1 + descPages : 0;
+  const abstractPages = f2?.abstract?.trim() ? Math.max(1, Math.ceil(f2.abstract.trim().length / 1800)) : 0;
+  const drawingsCount = data.form2?.drawings?.length ?? 0;
+  const drawingPages = drawingsCount;
+
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const detailCell = (runs: any[]) =>
+    new TableCell({
+      width: { size: iw[1], type: WidthType.DXA },
+      children: [new Paragraph({ children: runs })],
+    });
+
   out.push(table([
     row([cell('Item', { width: iw[0], bold: true, shade: true }), cell('Details', { width: iw[1], bold: true, shade: true }), cell('Fee', { width: iw[2], bold: true, shade: true }), cell('Remarks', { width: iw[3], bold: true, shade: true })]),
-    row([cell('Complete Specification', { width: iw[0] }), cell('No. of pages.', { width: iw[1] }), cell(' ', { width: iw[2] }), cell(' ', { width: iw[3] })]),
-    row([cell('No. of Claim(s)', { width: iw[0] }), cell('No. of claims.        No. of pages.', { width: iw[1] }), cell(' ', { width: iw[2] }), cell(' ', { width: iw[3] })]),
-    row([cell('Abstract', { width: iw[0] }), cell('No. of pages.', { width: iw[1] }), cell(' ', { width: iw[2] }), cell(' ', { width: iw[3] })]),
-    row([cell('No. of Drawing(s)', { width: iw[0] }), cell('No. of drawings.        No. of pages.', { width: iw[1] }), cell(' ', { width: iw[2] }), cell(' ', { width: iw[3] })])
+    row([
+      cell('Complete Specification', { width: iw[0] }),
+      detailCell([run('No. of pages. '), ...(specPages > 0 ? [run(pad2(specPages), { bold: true })] : [])]),
+      cell(' ', { width: iw[2] }),
+      cell(' ', { width: iw[3] }),
+    ]),
+    row([
+      cell('No. of Claim(s)', { width: iw[0] }),
+      detailCell([
+        run('No. of claims. '),
+        ...(claimsCount > 0 ? [run(pad2(claimsCount), { bold: true })] : []),
+        run('    No. of pages. '),
+        ...(claimsPages > 0 ? [run(pad2(claimsPages), { bold: true })] : []),
+      ]),
+      cell(' ', { width: iw[2] }),
+      cell(' ', { width: iw[3] }),
+    ]),
+    row([
+      cell('Abstract', { width: iw[0] }),
+      detailCell([run('No. of pages. '), ...(abstractPages > 0 ? [run(pad2(abstractPages), { bold: true })] : [])]),
+      cell(' ', { width: iw[2] }),
+      cell(' ', { width: iw[3] }),
+    ]),
+    row([
+      cell('No. of Drawing(s)', { width: iw[0] }),
+      detailCell([
+        run('No. of drawings. '),
+        ...(drawingsCount > 0 ? [run(pad2(drawingsCount), { bold: true })] : []),
+        run('    No. of pages. '),
+        ...(drawingPages > 0 ? [run(pad2(drawingPages), { bold: true })] : []),
+      ]),
+      cell(' ', { width: iw[2] }),
+      cell(' ', { width: iw[3] }),
+    ]),
   ], iw));
   out.push(blank(60));
   for (const [on, line] of [
@@ -699,6 +752,7 @@ function buildForm2Sections(data: CaseFormData, now: Date): DocumentSectionInput
   // Section 3: Claims, Abstract, and Drawings (no line numbers)
   const tailChildren: FileChild[] = [
     section('CLAIMS:', { before: 0 }),
+    para('We Claim,', { bold: true, after: 120 }),
     ...formatForm2Claims(f2?.claims),
     blank(160),
     ...form2DateAndSignatures(data, now),
@@ -708,42 +762,7 @@ function buildForm2Sections(data: CaseFormData, now: Date): DocumentSectionInput
     ...textParagraphs(f2?.abstract)
   ];
 
-  // Drawing sheets (1 figure per page)
-  const drawings = f2?.drawings ?? [];
-  const totalSheets = String(drawings.length).padStart(2, '0');
-  const halfW = Math.floor(PAGE_WIDTH / 2);
-  drawings.forEach((drawing, idx) => {
-    const sheetNo = String(idx + 1).padStart(2, '0');
-    tailChildren.push(pageBreak());
-    tailChildren.push(
-      table([
-        row([
-          cell('', {
-            width: halfW,
-            borders: false,
-            children: [para('PARUL UNIVERSITY', { bold: true, after: 20 })]
-          }),
-          cell('', {
-            width: PAGE_WIDTH - halfW,
-            borders: false,
-            children: [
-              para(`SHEET NO.      : ${sheetNo}`, { bold: true, align: AlignmentType.RIGHT, after: 20 }),
-              para(`NO. OF SHEETS  : ${totalSheets}`, { bold: true, align: AlignmentType.RIGHT, after: 20 })
-            ]
-          })
-        ])
-      ], [halfW, PAGE_WIDTH - halfW])
-    );
-
-    const imgPara = signatureParagraph({ dataBase64: drawing.dataBase64 }, 540, 560, AlignmentType.CENTER);
-    if (imgPara) {
-      tailChildren.push(blank(120), imgPara, blank(80));
-    } else {
-      tailChildren.push(blank(400));
-    }
-    tailChildren.push(center(t(drawing.figureLabel) || `Figure ${idx + 1}`, { bold: true, after: 200 }));
-    tailChildren.push(...form2DateAndSignatures(data, now));
-  });
+  tailChildren.push(...buildForm2DrawingsChildren(data, now, true));
 
   return [
     { children: coverChildren, lineNumbers: false },
@@ -855,9 +874,66 @@ const BUILDERS: Record<Exclude<FormNumber, 2>, (data: CaseFormData, now: Date) =
 
 export async function buildFormDocx(form: FormNumber, data: CaseFormData, now: Date = new Date()): Promise<Buffer> {
   const doc = form === 2
-    ? makeSectionedDocument('Form 2', buildForm2Sections(data, now), { pageNumbers: true })
+    ? makeSectionedDocument('Form 2', buildForm2Sections(data, now), { pageNumbers: true, marginTwips: 1361 })
     : makeDocument(`Form ${form}`, BUILDERS[form](data, now));
   return Packer.toBuffer(doc);
+}
+
+function buildForm2DrawingsChildren(data: CaseFormData, now: Date, leadingPageBreak: boolean): FileChild[] {
+  const f2 = data.form2;
+  const drawings = f2?.drawings ?? [];
+  if (drawings.length === 0) {
+    return leadingPageBreak ? [] : [para('No drawings uploaded in Form 2.')];
+  }
+  const out: FileChild[] = [];
+  const totalSheets = String(drawings.length).padStart(2, '0');
+  const halfW = Math.floor(PAGE_WIDTH / 2);
+  const applicants = applicantParties(data);
+  const applicantParas =
+    applicants.length > 0
+      ? applicants.map((a) => para(a.name.toUpperCase(), { bold: true, after: 20 }))
+      : [para('PARUL UNIVERSITY', { bold: true, after: 20 })];
+
+  drawings.forEach((drawing, idx) => {
+    const sheetNo = String(idx + 1).padStart(2, '0');
+    if (leadingPageBreak || idx > 0) {
+      out.push(pageBreak());
+    }
+    out.push(
+      table([
+        row([
+          cell('', {
+            width: halfW,
+            borders: false,
+            children: applicantParas
+          }),
+          cell('', {
+            width: PAGE_WIDTH - halfW,
+            borders: false,
+            children: [
+              para(`SHEET NO.      : ${sheetNo}`, { bold: true, align: AlignmentType.RIGHT, after: 20 }),
+              para(`NO. OF SHEETS  : ${totalSheets}`, { bold: true, align: AlignmentType.RIGHT, after: 20 })
+            ]
+          })
+        ])
+      ], [halfW, PAGE_WIDTH - halfW])
+    );
+
+    const imgPara = signatureParagraph({ dataBase64: drawing.dataBase64 }, 540, 560, AlignmentType.CENTER);
+    if (imgPara) {
+      out.push(blank(120), imgPara, blank(80));
+    } else {
+      out.push(blank(400));
+    }
+    out.push(center(t(drawing.figureLabel) || `Figure ${idx + 1}`, { bold: true, after: 200 }));
+    out.push(...form2DateAndSignatures(data, now));
+  });
+  return out;
+}
+
+export function buildForm2DrawingsDocument(data: CaseFormData, now: Date = new Date()) {
+  const drawingsChildren = buildForm2DrawingsChildren(data, now, false);
+  return makeSectionedDocument('Drawings', [{ children: drawingsChildren, lineNumbers: false }], { pageNumbers: true, marginTwips: 1361 });
 }
 
 export async function buildForm26Pdf(data: CaseFormData, now: Date = new Date()): Promise<Buffer> {

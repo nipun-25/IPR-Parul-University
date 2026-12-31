@@ -53,6 +53,21 @@ export function decideCellReviewHandler(dbPool?: Pool) {
       const patentId = requireId(req, 'Patent');
       const body = CellReviewDecisionSchema.safeParse(req.body);
       if (!body.success) throw body.error;
+      const actorId = req.assertion?.actor_id;
+      if (actorId) {
+        const clsRes = await pool.query<{ legal_classification: string | null }>(
+          'SELECT legal_classification FROM public.portal_users WHERE id = $1::uuid',
+          [actorId]
+        );
+        if (clsRes.rows[0]?.legal_classification === 'INTERN') {
+          throw new AppError({
+            statusCode: 403,
+            code: 'ACCESS_DENIED',
+            title: 'Permission Denied',
+            detail: 'Staff / Intern accounts cannot Accept, Request Revision, or Reject in Cell Review.'
+          });
+        }
+      }
       const result = await pool.query<{ decide_cell_review_v1: string }>(
         'SELECT public.decide_cell_review_v1($1::jsonb, $2::uuid, $3::varchar, $4::text)',
         [JSON.stringify(req.assertion), patentId, body.data.decision, body.data.remark ?? null]

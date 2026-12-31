@@ -124,7 +124,7 @@ describe('Administrator disclosures (real data only)', () => {
 
     await click('detail-change-stage');
     const options = Array.from((container.querySelector('[data-testid="stage-select"]') as HTMLSelectElement).options).map((o) => o.value);
-    expect(options).toEqual(['HEARING', 'REJECTED', 'ABANDONED']);
+    expect(options).toEqual(['HEARING', 'GRANTED', 'REJECTED', 'ABANDONED']);
 
     await click('stage-submit');
     expect(container.querySelector('[data-testid="stage-dialog-error"]')?.textContent).toContain('note');
