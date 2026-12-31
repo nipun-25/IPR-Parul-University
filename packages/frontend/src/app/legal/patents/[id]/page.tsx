@@ -145,6 +145,10 @@ export default function LegalPatentCasePage() {
       {ready && (
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 text-xs">
           <div className="xl:col-span-2 space-y-6">
+            {workflow && ready.patent.currentStage === 'CELL_REVIEW' && session.status === 'ready' && session.user.legalClassification !== 'INTERN' && (
+              <CellReviewPanel patentId={id} trackingNumber={ready.disclosure?.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setBanner(m); refreshAll(); }} />
+            )}
+
             <DetailCard
               title="Patent case"
               icon={<ArrowRightLeft className="w-4 h-4 text-brand" />}
@@ -185,15 +189,8 @@ export default function LegalPatentCasePage() {
               {!caseOpen && <p className="mt-3 text-gray-500" data-testid="legal-case-closed">This case is closed and can no longer change stage.</p>}
             </DetailCard>
 
-            {workflow && (
-              <>
-                {ready.patent.currentStage === 'CELL_REVIEW' && session.status === 'ready' && session.user.legalClassification !== 'INTERN' && (
-                  <CellReviewPanel patentId={id} trackingNumber={ready.disclosure?.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setBanner(m); refreshAll(); }} />
-                )}
-                {(ready.patent.currentStage === 'HEARING' || ready.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
-                  <HearingCard patentId={id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => { setBanner('Hearing date saved.'); refreshAll(); }} />
-                )}
-              </>
+            {workflow && (ready.patent.currentStage === 'HEARING' || ready.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
+              <HearingCard patentId={id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => { setBanner('Hearing date saved.'); refreshAll(); }} />
             )}
             {ready.disclosure?.trackingNumber && <PatentFormsPanel patentId={id} csrfToken={csrf} />}
             <StageChat disclosureId={ready.patent.disclosureId} csrfToken={csrf} allowView />

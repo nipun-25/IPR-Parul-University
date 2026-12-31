@@ -11,8 +11,7 @@ DECLARE
     v_actor_id UUID;
     v_app RECORD;
     v_d RECORD;
-    v_is_admin BOOLEAN := FALSE;
-    v_is_legal BOOLEAN := FALSE;
+    v_roles TEXT[];
     v_legal_class TEXT;
     v_taken_over BOOLEAN := FALSE;
     v_remark TEXT;
@@ -37,19 +36,7 @@ BEGIN
         RAISE EXCEPTION 'NOT_FOUND: Patent application "%" does not exist', p_patent_application_id;
     END IF;
 
-    SELECT EXISTS (
-        SELECT 1 FROM auth_internal.user_roles ur
-        JOIN auth_internal.roles r ON r.id = ur.role_id
-        WHERE ur.user_id = v_actor_id AND r.name = 'Administrator'
-    ) INTO v_is_admin;
-
-    SELECT EXISTS (
-        SELECT 1 FROM auth_internal.user_roles ur
-        JOIN auth_internal.roles r ON r.id = ur.role_id
-        WHERE ur.user_id = v_actor_id AND r.name = 'Legal'
-    ) INTO v_is_legal;
-
-    SELECT legal_classification INTO v_legal_class FROM public.portal_users WHERE id = v_actor_id;
+    SELECT roles, legal_classification INTO v_roles, v_legal_class FROM public.portal_users WHERE id = v_actor_id;
 
     SELECT EXISTS (
         SELECT 1 FROM public.disclosure_legal_assignments dla
@@ -58,8 +45,8 @@ BEGIN
           AND dla.assignment_type = 'ADMIN_TAKEOVER'
     ) INTO v_taken_over;
 
-    IF NOT v_is_admin THEN
-        IF NOT v_is_legal OR v_legal_class = 'INTERN' OR v_taken_over THEN
+    IF NOT ('Administrator' = ANY(COALESCE(v_roles, ARRAY[]::TEXT[]))) THEN
+        IF NOT ('Legal' = ANY(COALESCE(v_roles, ARRAY[]::TEXT[]))) OR v_legal_class = 'INTERN' OR v_taken_over THEN
             RAISE EXCEPTION 'FORBIDDEN: Not permitted to decide this case' USING ERRCODE = 'insufficient_privilege';
         END IF;
     END IF;

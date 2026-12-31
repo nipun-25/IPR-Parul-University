@@ -138,6 +138,10 @@ export default function AdminDisclosureDetailPage() {
       {data && (
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 text-xs">
           <div className="xl:col-span-2 space-y-6">
+            {data.patent && workflow && data.patent.currentStage === 'CELL_REVIEW' && (
+              <CellReviewPanel patentId={data.patent.id} trackingNumber={data.disclosure.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={done} />
+            )}
+
             <Card
               title="Patent case"
               icon={<ArrowRightLeft className="w-4 h-4 text-rose-600" />}
@@ -187,15 +191,8 @@ export default function AdminDisclosureDetailPage() {
               )}
             </Card>
 
-            {data.patent && workflow && (
-              <>
-                {data.patent.currentStage === 'CELL_REVIEW' && (
-                  <CellReviewPanel patentId={data.patent.id} trackingNumber={data.disclosure.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={done} />
-                )}
-                {(data.patent.currentStage === 'HEARING' || data.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
-                  <HearingCard patentId={data.patent.id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => done('Hearing date saved.')} />
-                )}
-              </>
+            {data.patent && workflow && (data.patent.currentStage === 'HEARING' || data.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
+              <HearingCard patentId={data.patent.id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => done('Hearing date saved.')} />
             )}
             {data.patent && data.disclosure.trackingNumber && <PatentFormsPanel patentId={data.patent.id} csrfToken={csrf} />}
             {data.patent && <StageChat disclosureId={data.disclosure.id} csrfToken={csrf} allowView />}

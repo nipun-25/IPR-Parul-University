@@ -227,69 +227,6 @@ export function CellReviewPanel({ patentId, trackingNumber, workflow, csrfToken,
           ))}
         </ol>
       )}
-      {/* Stage Documents (Payment, Published Patent, FER Reply) */}
-      <div className="pt-3 border-t border-gray-100 space-y-2.5">
-        <p className="font-bold text-gray-900 flex items-center gap-1.5">
-          <FileText className="w-3.5 h-3.5 text-brand" />
-          <span>Stage Documents</span>
-        </p>
-        {docError && <p className="text-rose-700 text-xs">{docError}</p>}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5">
-          {STAGE_DOC_SLOTS.map((slot) => {
-            const doc = stageDocs.find((d) => d.docType === slot.docType);
-            return (
-              <div key={slot.docType} className="rounded-xl border border-gray-200 bg-gray-50/70 p-3 flex flex-col justify-between gap-2">
-                <p className="font-semibold text-gray-800">{slot.label}</p>
-                {doc ? (
-                  <div className="space-y-2">
-                    <p className="text-[11px] text-emerald-700 font-medium truncate" title={doc.fileName}>{doc.fileName}</p>
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={`/api/bff/patents/${encodeURIComponent(patentId)}/stage-documents/${slot.docType}/download${trackingNumber ? `?trackingNumber=${encodeURIComponent(trackingNumber)}` : ''}`}
-                        title="Download"
-                        aria-label={`Download ${slot.label}`}
-                        className="inline-flex items-center justify-center p-1.5 bg-brand hover:bg-brand-hover text-white rounded-lg transition"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                      </a>
-                      {canManageDocs && (
-                        <button
-                          type="button"
-                          onClick={() => void deleteStageDoc(slot.docType)}
-                          title="Remove"
-                          aria-label={`Remove ${slot.label}`}
-                          className="inline-flex items-center justify-center p-1.5 text-rose-700 bg-white border border-rose-200 hover:bg-rose-50 rounded-lg transition"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ) : canManageDocs ? (
-                  <label className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 border border-dashed border-gray-300 rounded-lg bg-white hover:border-brand cursor-pointer text-[11px] font-semibold text-gray-700">
-                    <Upload className="w-3 h-3" />
-                    <span>{uploadingDoc === slot.docType ? 'Uploading...' : 'Upload'}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                      className="hidden"
-                      disabled={uploadingDoc !== null}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) void uploadStageDoc(slot.docType, f);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                ) : (
-                  <p className="text-[11px] text-gray-400">Not uploaded yet</p>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
       {notesOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
