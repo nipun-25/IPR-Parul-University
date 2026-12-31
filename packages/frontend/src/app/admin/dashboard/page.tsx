@@ -31,6 +31,8 @@ import {
   CheckCircle2
 } from 'lucide-react';
 
+import { CriticalDeadlinesCard, type DeadlineCaseItem } from '../../../components/dashboard/CriticalDeadlinesCard';
+
 interface AdminSessionUser {
   id: string;
   email: string;
@@ -56,6 +58,8 @@ interface AdminDashboardMetrics {
   publishedPatents: number;
   grantedPatents: number;
   stageCounts: Record<string, number>;
+  stageByDisclosureId: Record<string, string>;
+  patentCases: DeadlineCaseItem[];
   hearings: UpcomingHearingItem[];
   summary: ReportingSummaryDto;
 }
@@ -128,14 +132,29 @@ export default function AdminDashboardPage() {
 
       const patentsBody = await patentsRes.json().catch(() => ({}));
       const rawPatents = patentsBody.applications ?? patentsBody.patents;
-      const patentsList: Array<{ currentStage?: string }> = Array.isArray(rawPatents) ? rawPatents : [];
+      const patentsList: Array<{ id?: string; disclosureId?: string; trackingNumber?: string | null; title?: string; currentStage?: string; updatedAt?: string; hearingAt?: string | null }> = Array.isArray(rawPatents) ? rawPatents : [];
+      const patentCases: DeadlineCaseItem[] = patentsList
+        .filter((p) => p.id && p.currentStage && p.updatedAt)
+        .map((p) => ({
+          id: p.id as string,
+          disclosureId: p.disclosureId,
+          trackingNumber: p.trackingNumber,
+          title: p.title,
+          currentStage: p.currentStage as string,
+          updatedAt: p.updatedAt as string,
+          hearingAt: p.hearingAt ?? null
+        }));
       const totalPatents = patentsList.length;
       const publishedPatents = patentsList.filter((p) => p.currentStage === 'PUBLISHING').length;
       const grantedPatents = patentsList.filter((p) => p.currentStage === 'GRANTED').length;
       const stageCounts: Record<string, number> = {};
+      const stageByDisclosureId: Record<string, string> = {};
       for (const p of patentsList) {
         if (p.currentStage) {
           stageCounts[p.currentStage] = (stageCounts[p.currentStage] ?? 0) + 1;
+          if (p.disclosureId) {
+            stageByDisclosureId[p.disclosureId] = p.currentStage;
+          }
         }
       }
 
@@ -153,6 +172,8 @@ export default function AdminDashboardPage() {
         publishedPatents,
         grantedPatents,
         stageCounts,
+        stageByDisclosureId,
+        patentCases,
         hearings,
         summary: summaryBody.summary as ReportingSummaryDto
       });
@@ -251,70 +272,70 @@ export default function AdminDashboardPage() {
 
       {/* Upcoming Hearings */}
       {(metrics?.hearings.length ?? 0) > 0 && (
-      <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-          <div className="flex items-center gap-2">
-            <CalendarClock className="w-5 h-5 text-brand" />
-            <div>
-              <h2 className="text-base font-bold text-gray-900 flex items-center gap-1.5">
-                <span>Upcoming Hearings</span>
-                <InfoTip text="Shows all scheduled patent hearings with application numbers and assigned Legal counsel. Automatic 7-day and 1-day email & portal reminders are enabled." />
-              </h2>
-              <p className="text-xs text-gray-500">Scheduled patent hearings with assigned Legal counsel (7-day &amp; 1-day reminders enabled)</p>
-            </div>
-          </div>
-          <span className="text-xs font-semibold text-gray-500">{metrics?.hearings.length ?? 0} scheduled</span>
-        </div>
-
-        {loading ? (
-          <div className="py-6 text-center text-xs text-gray-500">Loading upcoming hearings...</div>
-        ) : !metrics?.hearings.length ? (
-          <div className="py-6 text-center text-xs text-gray-500">No upcoming hearings scheduled.</div>
-        ) : (
-          <div className="divide-y divide-gray-100">
-            {metrics.hearings.map((h) => (
-              <div key={h.patentId} className="py-3 flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-mono font-bold text-rose-700">
-                      {h.applicationNumber || h.trackingNumber || 'DOCKET PENDING'}
-                    </span>
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
-                      {new Date(h.hearingAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
-                    </span>
-                  </div>
-                  <p className="text-sm font-bold text-gray-900 truncate uppercase mt-0.5">{h.title}</p>
-                  <p className="text-xs text-gray-600 mt-0.5">
-                    Legal Counsel: <span className="font-semibold text-gray-800">{h.assignedLegalOfficerName || 'Unassigned / Admin Oversight'}</span>
-                  </p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingHearing(h);
-                      const dt = new Date(h.hearingAt);
-                      const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-                      setEditHearingAt(localIso);
-                    }}
-                    title="Edit hearing date and time"
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition"
-                  >
-                    <Pencil className="w-3.5 h-3.5" />
-                    <span>Edit</span>
-                  </button>
-                  <Link
-                    href={`/admin/disclosures/${h.disclosureId}`}
-                    className="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition"
-                  >
-                    Open
-                  </Link>
-                </div>
+        <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+            <div className="flex items-center gap-2">
+              <CalendarClock className="w-5 h-5 text-brand" />
+              <div>
+                <h2 className="text-base font-bold text-gray-900 flex items-center gap-1.5">
+                  <span>Upcoming Hearings</span>
+                  <InfoTip text="Shows all scheduled patent hearings with application numbers and assigned Legal counsel. Automatic 7-day and 1-day email & portal reminders are enabled." />
+                </h2>
+                <p className="text-xs text-gray-500">Scheduled patent hearings with assigned Legal counsel (7-day &amp; 1-day reminders enabled)</p>
               </div>
-            ))}
+            </div>
+            <span className="text-xs font-semibold text-gray-500">{metrics?.hearings.length ?? 0} scheduled</span>
           </div>
-        )}
-      </section>
+
+          {loading ? (
+            <div className="py-6 text-center text-xs text-gray-500">Loading upcoming hearings...</div>
+          ) : !metrics?.hearings.length ? (
+            <div className="py-6 text-center text-xs text-gray-500">No upcoming hearings scheduled.</div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {metrics.hearings.map((h) => (
+                <div key={h.patentId} className="py-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-mono font-bold text-rose-700">
+                        {h.applicationNumber || h.trackingNumber || 'DOCKET PENDING'}
+                      </span>
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                        {new Date(h.hearingAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                      </span>
+                    </div>
+                    <p className="text-sm font-bold text-gray-900 truncate uppercase mt-0.5">{h.title}</p>
+                    <p className="text-xs text-gray-600 mt-0.5">
+                      Legal Counsel: <span className="font-semibold text-gray-800">{h.assignedLegalOfficerName || 'Unassigned / Admin Oversight'}</span>
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingHearing(h);
+                        const dt = new Date(h.hearingAt);
+                        const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+                        setEditHearingAt(localIso);
+                      }}
+                      title="Edit hearing date and time"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      <span>Edit</span>
+                    </button>
+                    <Link
+                      href={`/admin/disclosures/${h.disclosureId}`}
+                      className="px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition"
+                    >
+                      Open
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {editingHearing && (
@@ -366,8 +387,10 @@ export default function AdminDashboardPage() {
 
       {/* Operational Overview */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Recent Disclosure Activity */}
-        <section className="xl:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
+        <div className="xl:col-span-2 space-y-6">
+          <CriticalDeadlinesCard role="Administrator" cases={metrics?.patentCases ?? []} />
+          {/* Recent Disclosure Activity */}
+          <section className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
               <h2 className="text-base font-bold text-gray-900">Recent Disclosure Activity</h2>
@@ -390,39 +413,52 @@ export default function AdminDashboardPage() {
             <div className="py-8 text-center text-xs text-rose-700">
               Unable to load recent disclosures.
             </div>
-          ) : recentActivity.length === 0 ? (
+          ) : recentActivity.filter((disc) => disc.status !== 'DRAFT').length === 0 ? (
             <div className="py-8 text-center text-xs text-gray-400" data-testid="admin-disclosures-empty">
               No institutional disclosures have been created yet.
             </div>
           ) : (
-            <div className="divide-y divide-gray-100">
-              {recentActivity.slice(0, 5).map((disc) => (
-                <div
-                  key={disc.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                >
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-gray-400 font-semibold">
-                        {disc.trackingNumber || 'DRAFT-PENDING'}
-                      </span>
-                      <StatusBadge status={disc.status} size="sm" />
-                    </div>
-                    <p className="font-bold text-gray-900 text-sm truncate uppercase">{disc.title}</p>
-                  </div>
-                  <div className="shrink-0">
-                    <Link
-                      href={`/admin/disclosures/${encodeURIComponent(disc.id)}`}
-                      className="inline-block px-3 py-1.5 font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition"
-                    >
-                      Open
-                    </Link>
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-center text-xs">
+                <thead>
+                  <tr className="border-b border-gray-200 text-[11px] uppercase tracking-wider text-gray-500">
+                    <th className="py-2.5 pr-3 text-center font-semibold">Tracking ID</th>
+                    <th className="py-2.5 px-3 text-center font-semibold">Submitted Date</th>
+                    <th className="py-2.5 px-3 text-center font-semibold">Stage</th>
+                    <th className="py-2.5 pl-3 text-center font-semibold">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {recentActivity.filter((disc) => disc.status !== 'DRAFT').slice(0, 7).map((disc) => {
+                    const stage = metrics?.stageByDisclosureId?.[disc.id] ?? disc.status;
+                    return (
+                      <tr key={disc.id} className="hover:bg-gray-50/70">
+                        <td className="py-3 pr-3 font-mono font-semibold text-gray-800 whitespace-nowrap">
+                          {disc.trackingNumber || '—'}
+                        </td>
+                        <td className="py-3 px-3 text-gray-600 whitespace-nowrap">
+                          {disc.createdAt ? new Date(disc.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="flex justify-center"><StatusBadge status={stage} size="sm" /></div>
+                        </td>
+                        <td className="py-3 pl-3 text-center">
+                          <Link
+                            href={`/admin/disclosures/${encodeURIComponent(disc.id)}`}
+                            className="inline-block px-3 py-1.5 font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition"
+                          >
+                            View
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
         </section>
+        </div>
 
         {/* Right: leaderboard, with the calendar beneath it */}
         <div className="space-y-6">

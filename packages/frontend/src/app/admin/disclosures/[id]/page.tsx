@@ -15,6 +15,7 @@ import { StageTrack } from '../../../../components/patents/StageTrack';
 import { AttachmentsCard, DetailCard as Card, DetailRow as Row, InventionDetailsCard, InventorsCard } from '../../../../components/disclosures/SubmissionDetails';
 import { hydrateForm, type FormState } from '../../../../components/student/disclosure-form-model';
 import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
+import { PatentLifecycleTable } from '../../../../components/tracking/PatentLifecycleTable';
 import { HearingCard } from '../../../../components/workflow/HearingCard';
 import { StageChat } from '../../../../components/workflow/StageChat';
 import { PatentFormsPanel } from '../../../../components/forms/PatentFormsPanel';
@@ -159,13 +160,28 @@ export default function AdminDisclosureDetailPage() {
                 <Row label="Handled by" value={<span data-testid="detail-handler">{handlerLabel}</span>} />
                 <Row label="Current stage" value={data.patent ? <StatusBadge status={data.patent.currentStage} size="sm" /> : <span data-testid="detail-no-case" className="text-gray-500">Starts at Cell Review when you assign Legal</span>} />
                 {data.patent && <Row label="Stage last changed" value={fmtDate(data.patent.updatedAt)} />}
+                {workflow?.decisions && workflow.decisions.length > 0 && (
+                  <Row
+                    label="Cell Review"
+                    value={(() => {
+                      const d = workflow.decisions[workflow.decisions.length - 1];
+                      const lbl = d.decision === 'ACCEPTED' ? 'Accepted' : d.decision === 'REVISION_REQUESTED' ? 'Revision requested' : 'Rejected';
+                      return `${lbl} · ${d.decidedBy} · ${fmtDate(d.decidedAt)}`;
+                    })()}
+                  />
+                )}
               </dl>
               {data.patent && (
-                <div className="mt-3">
-                  <StageTrack
-                    stage={data.patent.currentStage}
-                    testId="admin-stage-track"
-                    onSelectStage={caseOpen ? (s) => { setStageTarget(s); setShowStageDialog(true); } : undefined}
+                <div className="mt-4">
+                  <PatentLifecycleTable
+                    patentApplicationId={data.patent.id}
+                    trackingNumber={data.disclosure.trackingNumber}
+                    currentStage={data.patent.currentStage}
+                    timeline={(workflow?.stageHistory ?? []).map((h) => ({ stage: h.toStage, at: h.transitionedAt }))}
+                    canManageDocs={true}
+                    csrfToken={csrf}
+                    onChangeStage={caseOpen ? () => { setStageTarget(undefined); setShowStageDialog(true); } : undefined}
+                    notesCount={workflow?.stageHistory?.length ?? 0}
                   />
                 </div>
               )}
@@ -173,7 +189,9 @@ export default function AdminDisclosureDetailPage() {
 
             {data.patent && workflow && (
               <>
-                <CellReviewPanel patentId={data.patent.id} trackingNumber={data.disclosure.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={done} />
+                {data.patent.currentStage === 'CELL_REVIEW' && (
+                  <CellReviewPanel patentId={data.patent.id} trackingNumber={data.disclosure.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={done} />
+                )}
                 {(data.patent.currentStage === 'HEARING' || data.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
                   <HearingCard patentId={data.patent.id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => done('Hearing date saved.')} />
                 )}

@@ -8,6 +8,7 @@ import { PortalShell } from '../../../components/layout/PortalShell';
 import { StatCard } from '../../../components/ui/StatCard';
 import { InfoTip } from '../../../components/ui/InfoTip';
 import { CalendarWidget } from '../../../components/insights/CalendarWidget';
+import { CriticalDeadlinesCard } from '../../../components/dashboard/CriticalDeadlinesCard';
 import { LeaderboardWidget } from '../../../components/insights/LeaderboardWidget';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { legalTypeLabel, useLegalCases } from '../../../components/legal/useLegalCases';
@@ -153,7 +154,9 @@ export default function LegalDashboardPage() {
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <section className="xl:col-span-2 bg-white border border-canvas-line rounded-2xl shadow-sm text-xs flex flex-col">
+        <div className="xl:col-span-2 space-y-6">
+          <CriticalDeadlinesCard role="Legal" cases={cases.kind === 'ready' ? cases.cases : []} />
+          <section className="bg-white border border-canvas-line rounded-2xl shadow-sm text-xs flex flex-col">
           <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-gray-900 flex items-center gap-1.5">
@@ -172,31 +175,67 @@ export default function LegalDashboardPage() {
           ) : summary.open.length === 0 ? (
             <p className="px-5 py-10 text-center text-gray-500" data-testid="legal-dashboard-empty">You have no open cases. The Administrator assigns cases to you.</p>
           ) : (
-            <ul className="divide-y divide-gray-100 flex-1">
-              {summary.open.slice(0, 8).map((c) => (
-                <li key={c.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-gray-50/60" data-testid={`legal-dashboard-case-${c.id}`}>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <span className="block font-mono text-[11px] font-semibold text-rose-700">
-                      {c.disclosureTrackingNumber || c.applicationNumber || '—'}
-                    </span>
-                    <p className="font-bold text-sm text-gray-900 uppercase leading-snug text-justify break-words">
-                      {c.disclosureTitle}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
-                    <StatusBadge status={c.currentStage} size="sm" />
-                    <Link href={`/legal/patents/${encodeURIComponent(c.id)}`} className="inline-flex items-center gap-1 px-3 py-1.5 font-semibold text-brand bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition">
-                      Open <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <div className="overflow-x-auto flex-1">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-gray-200 text-[11px] uppercase tracking-wider text-gray-500">
+                    <th className="py-2.5 px-4 font-semibold">Tracking ID</th>
+                    <th className="py-2.5 px-3 font-semibold">Title</th>
+                    <th className="py-2.5 px-3 text-center font-semibold">Current Stage</th>
+                    <th className="py-2.5 px-3 text-center font-semibold whitespace-nowrap">Last Updated</th>
+                    <th className="py-2.5 px-4 text-right font-semibold">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {summary.open.slice(0, 3).map((c) => (
+                    <tr key={c.id} className="hover:bg-gray-50/60" data-testid={`legal-dashboard-case-${c.id}`}>
+                      <td className="py-3 px-4 font-mono font-semibold text-rose-700 whitespace-nowrap">
+                        {c.disclosureTrackingNumber || c.applicationNumber || '—'}
+                      </td>
+                      <td className="py-3 px-3 text-[11px] font-semibold text-gray-800 uppercase">
+                        {c.disclosureTitle}
+                      </td>
+                      <td className="py-3 px-3 text-center whitespace-nowrap">
+                        <div className="flex justify-center"><StatusBadge status={c.currentStage} size="sm" /></div>
+                      </td>
+                      <td className="py-3 px-3 text-center text-gray-600 whitespace-nowrap">
+                        {c.updatedAt ? new Date(c.updatedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                      </td>
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <Link href={`/legal/patents/${encodeURIComponent(c.id)}`} className="inline-flex items-center gap-1 px-3 py-1.5 font-semibold text-brand bg-rose-50 hover:bg-rose-100 rounded-lg border border-rose-200 transition">
+                          Open <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-          {cases.kind === 'ready' && (summary.byStage.GRANTED > 0 || summary.closed > 0) && (
-            <p className="px-5 py-3 border-t border-gray-100 text-gray-500">{summary.byStage.GRANTED} granted · {summary.closed} closed as Rejected or Abandoned</p>
+          {cases.kind === 'ready' && (
+            <div className="px-5 py-3 border-t border-gray-100 bg-gray-50/50 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Total Granted: {summary.byStage.GRANTED ?? 0}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
+                Total Published: {summary.byStage.PUBLISHING ?? 0}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
+                Drafting &amp; Filing: {(summary.byStage.DRAFTING ?? 0) + (summary.byStage.FILING ?? 0)}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                Total Rejected: {summary.byStage.REJECTED ?? 0}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-300">
+                Total Abandoned: {summary.byStage.ABANDONED ?? 0}
+              </span>
+              <span className="px-2.5 py-1 rounded-full bg-slate-800 text-white border border-slate-800">
+                Overall Total: {cases.cases.length}
+              </span>
+            </div>
           )}
-        </section>
+          </section>
+        </div>
 
         <div className="space-y-6">
           <LeaderboardWidget role="Legal" />

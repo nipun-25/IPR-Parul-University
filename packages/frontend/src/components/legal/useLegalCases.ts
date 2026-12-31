@@ -43,5 +43,11 @@ export function useLegalCases(): { session: PortalSessionState; cases: LegalCase
 
 export function legalTypeLabel(session: PortalSessionState): string {
   if (session.status !== 'ready') return 'Legal';
-  return session.user.legalClassification === 'EXTERNAL' ? 'External Legal' : session.user.legalClassification === 'INTERNAL' ? 'Internal Legal' : 'Legal';
+  return session.user.legalClassification === 'EXTERNAL'
+    ? 'External Legal'
+    : session.user.legalClassification === 'INTERN'
+      ? 'Staff / Intern'
+      : session.user.legalClassification === 'INTERNAL'
+        ? 'Internal Legal'
+        : 'Legal';
 }

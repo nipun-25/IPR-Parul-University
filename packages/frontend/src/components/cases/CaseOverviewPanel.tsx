@@ -16,6 +16,15 @@ const fmtDate = (iso: string | null | undefined) => {
   return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 };
 
+const NEXT_ACTION_LABEL: Record<string, string> = {
+  CELL_REVIEW: 'Needs Cell Review',
+  DRAFTING: 'Prepare Form 2',
+  FILING: 'Upload Receipt',
+  PUBLISHING: 'Upload Published Doc',
+  FER: 'FER Reply Due',
+  HEARING: 'Hearing Pending'
+};
+
 export const stageTabLabel = (key: string) => (key === '' ? 'All' : key === AWAITING ? 'Awaiting Legal' : isPatentStage(key) ? PATENT_STAGE_LABELS[key] : key);
 
 interface Props {
@@ -130,7 +139,7 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
                     <th className="px-4 py-3 font-semibold">Title</th>
                     <th className="px-4 py-3 font-semibold">Inventor</th>
                     <th className="px-4 py-3 font-semibold">Submitted</th>
-                    {isAdmin && <th className="px-4 py-3 font-semibold">Handled by</th>}
+                    <th className="px-4 py-3 font-semibold">Handled by</th>
                     <th className="px-4 py-3 font-semibold">Stage</th>
                     <th className="px-4 py-3 font-semibold">Last changed</th>
                     <th className="px-4 py-3 font-semibold text-right">Open</th>
@@ -147,14 +156,21 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
                             {canSelect && <input type="checkbox" aria-label={`Select ${c.title}`} data-testid={`case-select-${c.disclosureId}`} checked={selected?.has(c.disclosureId) ?? false} onChange={() => onToggle(c.disclosureId)} />}
                           </td>
                         )}
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] font-semibold text-brand">{c.trackingNumber ?? '—'}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] font-semibold text-brand">{c.trackingNumber || (c as { applicationNumber?: string | null }).applicationNumber || '—'}</td>
                         <td className="min-w-[14rem] px-4 py-3 font-semibold text-gray-900 uppercase">{c.title}</td>
                         <td className="px-4 py-3 text-gray-700">{c.inventorName}</td>
                         <td className="px-4 py-3 text-gray-600">{fmtDate(c.submittedAt)}</td>
-                        {isAdmin && <td className="px-4 py-3 text-gray-700" data-testid={`case-handler-${c.disclosureId}`}>{c.handlerName ? `${c.handlerName}${c.handlerClassification ? ` · ${c.handlerClassification === 'EXTERNAL' ? 'External' : 'Internal'}` : ''}` : '—'}</td>}
+                        <td className="px-4 py-3 text-gray-700" data-testid={`case-handler-${c.disclosureId}`}>{c.handlerName ? `${c.handlerName}${c.handlerClassification ? ` · ${c.handlerClassification === 'EXTERNAL' ? 'External' : c.handlerClassification === 'INTERN' ? 'Staff / Intern' : 'Internal'}` : ''}` : '—'}</td>
                         <td className="px-4 py-3">
-                          {c.currentStage ? <StatusBadge status={c.currentStage} size="sm" /> : <span className="text-gray-500">Awaiting Legal</span>}
-                          {c.disclosureStatus === 'DRAFT' && c.currentStage && <span data-testid={`case-revision-${c.disclosureId}`} className="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-semibold">With inventor</span>}
+                          <div className="flex flex-wrap items-center gap-1">
+                            {c.currentStage ? <StatusBadge status={c.currentStage} size="sm" /> : <span className="text-gray-500">Awaiting Legal</span>}
+                            {c.disclosureStatus === 'DRAFT' && c.currentStage && <span data-testid={`case-revision-${c.disclosureId}`} className="px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-semibold">With inventor</span>}
+                          </div>
+                          {c.currentStage && NEXT_ACTION_LABEL[c.currentStage] && (
+                            <span className="mt-1 inline-block text-[10px] font-semibold text-gray-500">
+                              Next: {NEXT_ACTION_LABEL[c.currentStage]}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-gray-600">{fmtDate(c.updatedAt)}</td>
                         <td className="px-4 py-3 text-right">

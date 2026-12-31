@@ -12,6 +12,7 @@ import { StatusBadge } from '../ui/StatusBadge';
 import { usePortalSession } from '../session/usePortalSession';
 import { RevisionBanner } from '../workflow/RevisionBanner';
 import { TrackingCaseExtras } from '../workflow/TrackingCaseExtras';
+import { PatentLifecycleTable } from './PatentLifecycleTable';
 
 type TrackingRole = 'Student' | 'Faculty';
 
@@ -230,25 +231,12 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
                       </p>
                     )}
 
-                    <StageTrack stage={item.currentStage} testId={`tracking-stage-track-${item.disclosureId}`} />
-
-                    {timeline.length > 0 && (
-                      <ol
-                        data-testid={`tracking-timeline-${item.disclosureId}`}
-                        className="flex flex-wrap gap-2 pt-1"
-                      >
-                        {timeline.map((entry, idx) => (
-                          <li
-                            key={`${entry.stage}-${entry.at}-${idx}`}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-gray-50 border border-canvas-line px-2.5 py-1 text-[11px] text-gray-700"
-                          >
-                            <span className="font-semibold">{PATENT_STAGE_LABELS[entry.stage]}</span>
-                            <span className="text-gray-400">·</span>
-                            <span className="font-mono text-gray-500">{fmtDate(entry.at)}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
+                    <PatentLifecycleTable
+                      patentApplicationId={item.patentApplicationId}
+                      trackingNumber={item.trackingNumber}
+                      currentStage={item.currentStage}
+                      timeline={timeline}
+                    />
 
                     {item.patentApplicationId && (
                       <TrackingCaseExtras patentApplicationId={item.patentApplicationId} disclosureId={item.disclosureId} csrfToken={session.csrfToken} />

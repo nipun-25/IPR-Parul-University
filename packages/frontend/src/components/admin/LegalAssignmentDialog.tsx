@@ -17,7 +17,7 @@ interface Props {
   onCompleted: (message: string) => void;
 }
 
-const TYPE_LABEL: Record<LegalClassification, string> = { INTERNAL: 'Internal Legal', EXTERNAL: 'External Legal' };
+const TYPE_LABEL: Record<LegalClassification, string> = { INTERNAL: 'Internal Legal', EXTERNAL: 'External Legal', INTERN: 'Staff / Intern' };
 
 /**
  * Administrator assigns a submitted disclosure to Legal: choose Internal or External

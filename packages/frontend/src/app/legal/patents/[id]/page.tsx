@@ -15,6 +15,7 @@ import { StageTransitionDialog } from '../../../../components/patents/StageTrans
 import { AttachmentsCard, DetailCard, DetailRow, InventionDetailsCard, InventorsCard } from '../../../../components/disclosures/SubmissionDetails';
 import { hydrateForm, type FormState } from '../../../../components/student/disclosure-form-model';
 import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
+import { PatentLifecycleTable } from '../../../../components/tracking/PatentLifecycleTable';
 import { HearingCard } from '../../../../components/workflow/HearingCard';
 import { StageChat } from '../../../../components/workflow/StageChat';
 import { PatentFormsPanel } from '../../../../components/forms/PatentFormsPanel';
@@ -115,7 +116,7 @@ export default function LegalPatentCasePage() {
       role="Legal"
       currentPath="/legal/patents"
       title={title}
-      subtitle={ready ? `Tracking No. ${ready.disclosure?.trackingNumber ?? '—'} · ${legalTypeLabel(session)}` : legalTypeLabel(session)}
+      subtitle={ready ? `Tracking / App No. ${ready.disclosure?.trackingNumber || ready.patent.applicationNumber || '—'} · ${legalTypeLabel(session)}` : legalTypeLabel(session)}
       isBackendConnected={session.status === 'ready'}
       user={user}
       actions={<Link href="/legal/patents" className="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-semibold rounded-xl"><ArrowLeft className="w-3.5 h-3.5" /> My cases</Link>}
@@ -157,13 +158,28 @@ export default function LegalPatentCasePage() {
               <dl>
                 <DetailRow label="Current stage" value={<StatusBadge status={ready.patent.currentStage} size="sm" />} />
                 <DetailRow label="Stage last changed" value={fmt(ready.patent.updatedAt)} />
+                {workflow?.decisions && workflow.decisions.length > 0 && (
+                  <DetailRow
+                    label="Cell Review"
+                    value={(() => {
+                      const d = workflow.decisions[workflow.decisions.length - 1];
+                      const lbl = d.decision === 'ACCEPTED' ? 'Accepted' : d.decision === 'REVISION_REQUESTED' ? 'Revision requested' : 'Rejected';
+                      return `${lbl} · ${d.decidedBy} · ${fmt(d.decidedAt)}`;
+                    })()}
+                  />
+                )}
                 <DetailRow label="Case opened" value={fmt(ready.patent.createdAt)} />
               </dl>
-              <div className="mt-3">
-                <StageTrack
-                  stage={ready.patent.currentStage}
-                  testId="legal-stage-track"
-                  onSelectStage={caseOpen ? (s) => { setStageTarget(s); setShowStageDialog(true); } : undefined}
+              <div className="mt-4">
+                <PatentLifecycleTable
+                  patentApplicationId={id}
+                  trackingNumber={ready.disclosure?.trackingNumber}
+                  currentStage={ready.patent.currentStage}
+                  timeline={(workflow?.stageHistory ?? []).map((h) => ({ stage: h.toStage, at: h.transitionedAt }))}
+                  canManageDocs={true}
+                  csrfToken={csrf}
+                  onChangeStage={caseOpen ? () => { setStageTarget(undefined); setShowStageDialog(true); } : undefined}
+                  notesCount={workflow?.stageHistory?.length ?? 0}
                 />
               </div>
               {!caseOpen && <p className="mt-3 text-gray-500" data-testid="legal-case-closed">This case is closed and can no longer change stage.</p>}
@@ -171,7 +187,9 @@ export default function LegalPatentCasePage() {
 
             {workflow && (
               <>
-                <CellReviewPanel patentId={id} trackingNumber={ready.disclosure?.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setBanner(m); refreshAll(); }} />
+                {ready.patent.currentStage === 'CELL_REVIEW' && session.status === 'ready' && session.user.legalClassification !== 'INTERN' && (
+                  <CellReviewPanel patentId={id} trackingNumber={ready.disclosure?.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setBanner(m); refreshAll(); }} />
+                )}
                 {(ready.patent.currentStage === 'HEARING' || ready.patent.currentStage === 'GRANTED' || Boolean(workflow.hearingAt)) && (
                   <HearingCard patentId={id} workflow={workflow} csrfToken={csrf} canSet onChanged={() => { setBanner('Hearing date saved.'); refreshAll(); }} />
                 )}
@@ -193,7 +211,7 @@ export default function LegalPatentCasePage() {
             <div className="space-y-6">
               <DetailCard title="Submission" icon={<FileText className="w-4 h-4 text-gray-500" />}>
                 <dl>
-                  <DetailRow label="Tracking No." value={<span className="font-mono">{ready.disclosure.trackingNumber ?? '—'}</span>} />
+                  <DetailRow label="Tracking / App No." value={<span className="font-mono">{ready.disclosure.trackingNumber || ready.patent.applicationNumber || '—'}</span>} />
                   <DetailRow label="Submitted" value={fmt(ready.disclosure.submissionTimestamp)} />
                 </dl>
               </DetailCard>

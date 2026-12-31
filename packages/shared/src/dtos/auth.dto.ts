@@ -74,7 +74,7 @@ export const LoginSchema = z.object({
 
 export type LoginDto = z.infer<typeof LoginSchema>;
 
-export const LEGAL_CLASSIFICATIONS = ['INTERNAL', 'EXTERNAL'] as const;
+export const LEGAL_CLASSIFICATIONS = ['INTERNAL', 'EXTERNAL', 'INTERN'] as const;
 export type LegalClassification = (typeof LEGAL_CLASSIFICATIONS)[number];
 
 export const ADMIN_PROVISIONABLE_ROLES = ['Student', 'Faculty', 'Legal', 'Administrator'] as const;
@@ -206,7 +206,7 @@ export const AdminProvisionUserSchema = z.object({
     if (!data.legalClassification) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Legal accounts require legalClassification (INTERNAL or EXTERNAL)',
+        message: 'Legal accounts require legalClassification (INTERNAL, EXTERNAL, or INTERN)',
         path: ['legalClassification']
       });
     }
@@ -251,7 +251,7 @@ export const AdminUpdateUserSchema = z.object({
     if (isLegal && data.legalClassification === null) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: 'Legal accounts require INTERNAL or EXTERNAL legalClassification',
+        message: 'Legal accounts require INTERNAL, EXTERNAL, or INTERN legalClassification',
         path: ['legalClassification']
       });
     }

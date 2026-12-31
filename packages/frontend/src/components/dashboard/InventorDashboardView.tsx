@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { PortalShell } from '../layout/PortalShell';
 import { JourneyTracker } from '../insights/InsightsRow';
 import { CalendarWidget } from '../insights/CalendarWidget';
+import { CriticalDeadlinesCard } from './CriticalDeadlinesCard';
 import { LeaderboardWidget } from '../insights/LeaderboardWidget';
 import { StatCard } from '../ui/StatCard';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -270,7 +271,19 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
       </section>
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2 bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
+        <div className="xl:col-span-2 space-y-6">
+          <CriticalDeadlinesCard
+            role={role}
+            cases={disclosures.map((d) => ({
+              id: d.id,
+              disclosureId: d.id,
+              trackingNumber: d.trackingNumber,
+              title: d.title,
+              currentStage: d.reviewStatus === 'REVISION_REQUESTED' ? 'REVISION_REQUESTED' : (stageByDisclosure[d.id]?.stage || d.reviewStatus || ''),
+              updatedAt: stageByDisclosure[d.id]?.updatedAt || d.updatedAt
+            }))}
+          />
+          <div className="bg-white rounded-2xl border border-canvas-line shadow-sm p-6 space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-gray-100">
             <div>
               <h2 className="text-base font-bold text-gray-900">{cfg.sectionTitle}</h2>
@@ -311,39 +324,49 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
                 {cfg.emptyPrompt}
               </div>
             ) : (
-              [...disclosures]
-                .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())
-                .slice(0, 5)
-                .map((disc) => (
-                <div key={disc.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-semibold text-gray-400">
-                        {disc.trackingNumber || 'DRAFT-PENDING'}
-                      </span>
-                      <StatusBadge status={disc.status} size="sm" />
-                    </div>
-                    <h3 className="text-sm font-bold text-gray-900 hover:text-brand transition">
-                      <Link href={disclosureHref(role, disc)} className="uppercase">{disc.title}</Link>
-                    </h3>
-                    <p className="text-gray-500">
-                      Stage: {stageByDisclosure[disc.id]?.stage ? stageByDisclosure[disc.id].stage.replace(/_/g, ' ') : disc.reviewStatus}
-                      {' • '}Legal: {stageByDisclosure[disc.id]?.legal || 'Pending'}
-                      {' • '}Updated {new Date(stageByDisclosure[disc.id]?.updatedAt || disc.updatedAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <Link
-                      href={disclosureHref(role, disc)}
-                      className="px-3 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200 transition"
-                    >
-                      {disc.status === 'DRAFT' ? 'Edit draft' : 'Track'}
-                    </Link>
-                  </div>
-                </div>
-              ))
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-gray-200 text-[11px] uppercase tracking-wider text-gray-500">
+                      <th className="py-2.5 pr-3 font-semibold">Tracking No.</th>
+                      <th className="py-2.5 px-3 font-semibold">Title</th>
+                      <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Last Updated</th>
+                      <th className="py-2.5 pl-3 text-right font-semibold">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {[...disclosures]
+                      .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())
+                      .slice(0, 4)
+                      .map((disc) => (
+                        <tr key={disc.id} className="hover:bg-gray-50/70">
+                          <td className="py-3 pr-3 font-mono font-semibold text-gray-700 whitespace-nowrap">
+                            {disc.trackingNumber || 'DRAFT'}
+                          </td>
+                          <td className="py-3 px-3 font-bold text-gray-900">
+                            <Link href={disclosureHref(role, disc)} className="hover:text-brand transition uppercase">
+                              {disc.title}
+                            </Link>
+                          </td>
+                          <td className="py-3 px-3 text-gray-600 whitespace-nowrap">
+                            {new Date(stageByDisclosure[disc.id]?.updatedAt || disc.updatedAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          </td>
+                          <td className="py-3 pl-3 text-right whitespace-nowrap">
+                            <Link
+                              href={disclosureHref(role, disc)}
+                              className="inline-block px-3 py-1.5 font-semibold text-primary-700 bg-primary-50 hover:bg-primary-100 rounded-lg border border-primary-200 transition"
+                            >
+                              View
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
+        </div>
         </div>
 
         <div className="space-y-6">
@@ -351,8 +374,6 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
           <CalendarWidget role={role} />
         </div>
       </div>
-
-      <JourneyTracker role={role} />
 
       {showCreateModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">

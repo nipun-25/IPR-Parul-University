@@ -122,12 +122,12 @@ export function listPortalUsersHandler(dbPool?: Pool) {
       const limit = req.query.limit !== undefined ? Number(req.query.limit) : 50;
       const offset = req.query.offset !== undefined ? Number(req.query.offset) : 0;
 
-      if (rawClassification !== null && rawClassification !== 'INTERNAL' && rawClassification !== 'EXTERNAL') {
+      if (rawClassification !== null && rawClassification !== 'INTERNAL' && rawClassification !== 'EXTERNAL' && rawClassification !== 'INTERN') {
         throw new AppError({
           statusCode: 400,
           code: 'VALIDATION_FAILED',
           title: 'Validation Failed',
-          detail: 'legalClassification filter must be INTERNAL or EXTERNAL.'
+          detail: 'legalClassification filter must be INTERNAL, EXTERNAL, or INTERN.'
         });
       }
 
@@ -177,7 +177,11 @@ export function listPortalUsersHandler(dbPool?: Pool) {
 /** Plain-text welcome email carrying the one-time password. Never logged. */
 export function buildWelcomeEmail(params: { fullName: string; email: string; temporaryPassword: string; roles: string[]; legalClassification?: string | null; loginUrl: string }): { subject: string; text: string } {
   const roleLabel = params.roles.includes('Legal')
-    ? `${params.legalClassification === 'EXTERNAL' ? 'External' : 'Internal'} Legal officer`
+    ? params.legalClassification === 'EXTERNAL'
+      ? 'External Legal officer'
+      : params.legalClassification === 'INTERN'
+        ? 'Staff / Intern (Legal)'
+        : 'Internal Legal officer'
     : params.roles.join(', ');
   return {
     subject: 'Your Parul University IPR Portal account',

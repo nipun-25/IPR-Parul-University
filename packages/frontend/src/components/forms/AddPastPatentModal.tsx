@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, Plus, Trash2, X } from 'lucide-react';
 import { COUNTRY_OPTIONS, INDIAN_STATES_AND_UTS } from '../ui/geo-options';
+import { lookupPincode } from '../../lib/pincode';
 import type { CasePartyDto } from '@ipr/shared';
 import { postJson } from '../workflow/api';
 
@@ -48,13 +49,25 @@ export function AddPastPatentModal({ csrfToken, legalOfficers, onClose, onImport
   const [applicantName, setApplicantName] = useState('');
   const [assigneeName, setAssigneeName] = useState('');
   const [sourceProofUrl, setSourceProofUrl] = useState('');
-  const [assignedLegalOfficerId, setAssignedLegalOfficerId] = useState('');
+  const [assignedLegalOfficerId, setAssignedLegalOfficerId] = useState(legalOfficers.length === 1 ? legalOfficers[0].id : '');
   const [inventors, setInventors] = useState<CasePartyDto[]>([emptyInventor()]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const updateInventor = (index: number, key: keyof CasePartyDto, value: string) => {
     setInventors((prev) => prev.map((item, i) => (i === index ? { ...item, [key]: value } : item)));
+    if (key === 'pincode' && /^\d{6}$/.test(value.trim())) {
+      void lookupPincode(value).then((res) => {
+        if (!res) return;
+        setInventors((prev) =>
+          prev.map((item, i) =>
+            i === index
+              ? { ...item, city: res.city || item.city, state: res.state || item.state, country: res.country || item.country }
+              : item
+          )
+        );
+      });
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -206,8 +219,9 @@ export function AddPastPatentModal({ csrfToken, legalOfficers, onClose, onImport
               <input type="date" className={inputClass} value={grantDate} onChange={(e) => setGrantDate(e.target.value)} />
             </div>
             <div>
-              <label className={labelClass}>Assign Legal Officer (optional)</label>
+              <label className={labelClass}>Assign Legal Officer</label>
               <select
+                required
                 className={inputClass}
                 value={assignedLegalOfficerId}
                 onChange={(e) => setAssignedLegalOfficerId(e.target.value)}
@@ -272,8 +286,19 @@ export function AddPastPatentModal({ csrfToken, legalOfficers, onClose, onImport
                 </div>
                 <div className="grid gap-3 md:grid-cols-4">
                   <div>
-                    <label className={labelClass}>City</label>
-                    <input className={inputClass} maxLength={120} value={inv.city} onChange={(e) => updateInventor(idx, 'city', e.target.value)} />
+                    <label className={labelClass}>Pincode</label>
+                    <input className={inputClass} maxLength={32} placeholder="e.g. 391760" value={inv.pincode} onChange={(e) => updateInventor(idx, 'pincode', e.target.value)} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>Country</label>
+                    <select
+                      className={inputClass}
+                      value={(COUNTRY_OPTIONS as readonly string[]).includes(inv.country) ? inv.country : (inv.country ? 'Other' : '')}
+                      onChange={(e) => updateInventor(idx, 'country', e.target.value)}
+                    >
+                      <option value="">Select Country</option>
+                      {COUNTRY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
                   </div>
                   <div>
                     <label className={labelClass}>State</label>
@@ -287,19 +312,8 @@ export function AddPastPatentModal({ csrfToken, legalOfficers, onClose, onImport
                     )}
                   </div>
                   <div>
-                    <label className={labelClass}>Pincode</label>
-                    <input className={inputClass} maxLength={32} value={inv.pincode} onChange={(e) => updateInventor(idx, 'pincode', e.target.value)} />
-                  </div>
-                  <div>
-                    <label className={labelClass}>Country</label>
-                    <select
-                      className={inputClass}
-                      value={(COUNTRY_OPTIONS as readonly string[]).includes(inv.country) ? inv.country : (inv.country ? 'Other' : '')}
-                      onChange={(e) => updateInventor(idx, 'country', e.target.value)}
-                    >
-                      <option value="">Select Country</option>
-                      {COUNTRY_OPTIONS.map((c) => <option key={c} value={c}>{c}</option>)}
-                    </select>
+                    <label className={labelClass}>City</label>
+                    <input className={inputClass} maxLength={120} value={inv.city} onChange={(e) => updateInventor(idx, 'city', e.target.value)} />
                   </div>
                 </div>
               </div>
