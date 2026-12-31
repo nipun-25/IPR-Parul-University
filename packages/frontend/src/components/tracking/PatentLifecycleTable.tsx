@@ -132,8 +132,9 @@ export function PatentLifecycleTable({
       .then((body) => {
         const raw = body?.stageHistory ?? body?.workflow?.stageHistory;
         const list = Array.isArray(raw) ? raw : [];
-        const decisions = Array.isArray(body?.decisions ?? body?.workflow?.decisions)
-          ? (body?.decisions ?? body?.workflow?.decisions).map((d: { id?: string; decision?: string; remark?: string; decidedBy?: string; decidedAt?: string }) => ({
+        const rawDecisions = body?.decisions ?? body?.workflow?.decisions;
+        const decisions = Array.isArray(rawDecisions)
+          ? rawDecisions.map((d: { id?: string; decision?: string; remark?: string; decidedBy?: string; decidedAt?: string }) => ({
               id: d.id,
               toStage: 'CELL_REVIEW',
               note: d.remark ? `${d.decision}: ${d.remark}` : d.decision,
