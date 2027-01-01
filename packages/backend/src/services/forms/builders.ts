@@ -665,9 +665,9 @@ function buildForm2Sections(data: CaseFormData, now: Date): DocumentSectionInput
   applicants.forEach((a, idx) => {
     const nat = a.nationality ? (/^an?\s+/i.test(a.nationality) ? a.nationality : `AN ${a.nationality}`) : ' ';
     applicantInnerRows.push(
-      row([cell('NAME:', { width: labelW, bold: true, borders: false }), cell(a.name || ' ', { width: valW - 200, borders: false })]),
-      row([cell('NATIONALITY:', { width: labelW, bold: true, borders: false }), cell(nat, { width: valW - 200, borders: false })]),
-      row([cell('ADDRESS:', { width: labelW, bold: true, borders: false }), cell(a.address || ' ', { width: valW - 200, borders: false })])
+      row([cell('NAME:', { width: labelW, bold: true, borders: false }), cell(a.name || ' ', { width: valW - 200, borders: false, align: AlignmentType.BOTH })]),
+      row([cell('NATIONALITY:', { width: labelW, bold: true, borders: false }), cell(nat, { width: valW - 200, borders: false, align: AlignmentType.BOTH })]),
+      row([cell('ADDRESS:', { width: labelW, bold: true, borders: false }), cell(a.address || ' ', { width: valW - 200, borders: false, align: AlignmentType.BOTH })])
     );
     if (idx < applicants.length - 1) {
       applicantInnerRows.push(row([cell(' ', { width: labelW, borders: false }), cell(' ', { width: valW - 200, borders: false })]));
@@ -699,6 +699,7 @@ function buildForm2Sections(data: CaseFormData, now: Date): DocumentSectionInput
         width: PAGE_WIDTH,
         children: [
           new Paragraph({
+            alignment: AlignmentType.BOTH,
             spacing: { before: 40, after: 80, line: 360 },
             children: [
               run('1.  TITLE OF THE INVENTION: ', { bold: true }),
@@ -734,32 +735,32 @@ function buildForm2Sections(data: CaseFormData, now: Date): DocumentSectionInput
 
   // Section 2: Specification body (line numbers starting at 5 on each page)
   const bodyChildren: FileChild[] = [
-    para('TITLE', { bold: true, size: 24, after: 40 }),
-    para(upperTitle || '____________________', { after: 160 }),
-    section('TECHNICAL FIELD'),
-    ...textParagraphs(f2?.technicalField),
-    section('BACKGROUND'),
-    ...textParagraphs(f2?.background),
-    section('SUMMARY'),
-    ...textParagraphs(f2?.summary),
+    para('TITLE', { bold: true, size: 28, after: 40 }),
+    para(upperTitle || '____________________', { size: 24, align: AlignmentType.BOTH, after: 160 }),
+    para('TECHNICAL FIELD', { bold: true, size: 28, before: 120, after: 60 }),
+    ...textParagraphs(f2?.technicalField, { size: 24 }),
+    para('BACKGROUND', { bold: true, size: 28, before: 120, after: 60 }),
+    ...textParagraphs(f2?.background, { size: 24 }),
+    para('SUMMARY', { bold: true, size: 28, before: 120, after: 60 }),
+    ...textParagraphs(f2?.summary, { size: 24 }),
     ...(t(f2?.briefDescriptionOfDrawings) || (f2?.drawings?.length ?? 0) > 0
-      ? [section('BRIEF DESCRIPTION OF THE DRAWINGS'), ...textParagraphs(f2?.briefDescriptionOfDrawings)]
+      ? [para('BRIEF DESCRIPTION OF THE DRAWINGS', { bold: true, size: 28, before: 120, after: 60 }), ...textParagraphs(f2?.briefDescriptionOfDrawings, { size: 24 })]
       : []),
-    section('DETAILED DESCRIPTION'),
-    ...textParagraphs(f2?.detailedDescription)
+    para('DETAILED DESCRIPTION', { bold: true, size: 28, before: 120, after: 60 }),
+    ...textParagraphs(f2?.detailedDescription, { size: 24 })
   ];
 
   // Section 3: Claims, Abstract, and Drawings (no line numbers)
   const tailChildren: FileChild[] = [
-    section('CLAIMS:', { before: 0 }),
-    para('We Claim,', { bold: true, after: 120 }),
+    para('CLAIMS:', { bold: true, size: 28, before: 0, after: 60 }),
+    para('We Claim,', { bold: true, size: 24, after: 120 }),
     ...formatForm2Claims(f2?.claims),
     blank(160),
     ...form2DateAndSignatures(data, now),
     pageBreak(),
-    para('ABSTRACT', { bold: true, size: 24, after: 80 }),
-    ...(upperTitle ? [para(upperTitle, { bold: true, after: 120 })] : []),
-    ...textParagraphs(f2?.abstract)
+    para('ABSTRACT', { bold: true, size: 28, after: 80 }),
+    ...(upperTitle ? [para(upperTitle, { bold: true, size: 24, align: AlignmentType.BOTH, after: 120 })] : []),
+    ...textParagraphs(f2?.abstract, { size: 24 })
   ];
 
   tailChildren.push(...buildForm2DrawingsChildren(data, now, true));
@@ -891,7 +892,11 @@ function buildForm2DrawingsChildren(data: CaseFormData, now: Date, leadingPageBr
   const applicants = applicantParties(data);
   const applicantParas =
     applicants.length > 0
-      ? applicants.map((a) => para(a.name.toUpperCase(), { bold: true, after: 20 }))
+      ? applicants.map((a) => {
+          const upper = a.name.trim().toUpperCase();
+          const display = upper.startsWith('PARUL UNIVERSITY') ? 'PARUL UNIVERSITY' : upper;
+          return para(display, { bold: true, after: 20 });
+        })
       : [para('PARUL UNIVERSITY', { bold: true, after: 20 })];
 
   drawings.forEach((drawing, idx) => {
