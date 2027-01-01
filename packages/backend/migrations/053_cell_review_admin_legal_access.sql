@@ -24,8 +24,8 @@ BEGIN
         RAISE EXCEPTION 'VALIDATION_FAILED: Decision must be ACCEPTED, REVISION_REQUESTED or REJECTED';
     END IF;
     v_remark := NULLIF(btrim(COALESCE(p_remark, '')), '');
-    IF p_decision <> 'ACCEPTED' AND v_remark IS NULL THEN
-        RAISE EXCEPTION 'VALIDATION_FAILED: A remark is required when requesting a revision or rejecting';
+    IF v_remark IS NULL THEN
+        RAISE EXCEPTION 'VALIDATION_FAILED: A remark is required';
     END IF;
     IF v_remark IS NOT NULL AND char_length(v_remark) > 2000 THEN
         RAISE EXCEPTION 'VALIDATION_FAILED: Remark must be at most 2000 characters';

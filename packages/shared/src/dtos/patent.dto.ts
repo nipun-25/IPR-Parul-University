@@ -102,6 +102,7 @@ export interface DisclosureLegalAssignmentDto {
 export interface MyPatentTrackingItemDto {
   disclosureId: string;
   trackingNumber: string | null;
+  applicationNumber?: string | null;
   title: string;
   disclosureStatus: string;
   submittedAt: string | null;

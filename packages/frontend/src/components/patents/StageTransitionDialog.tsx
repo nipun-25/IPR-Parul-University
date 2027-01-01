@@ -293,6 +293,58 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
           )}
           <div>
             <label htmlFor="stage-note" className="block font-semibold text-gray-700 mb-1">Note *</label>
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {(({
+                CELL_REVIEW: [
+                  'PatSeer search completed; novelty confirmed. Moving to Drafting.',
+                  'Prior art reviewed; accepted for Drafting.',
+                ],
+                DRAFTING: [
+                  'Form 2 complete specification drafted and ready for filing.',
+                  'Claims, abstract, and drawings finalized; moving to Filing.',
+                ],
+                FILING: [
+                  'Patent application filed with IPO; application number and receipt recorded.',
+                  'Form 1, Form 2, Form 3, and Form 5 filed; moving to Publishing.',
+                ],
+                PUBLISHING: [
+                  'Application published in the Patent Journal; publication details uploaded.',
+                  'Publication number and date recorded; moving to FER.',
+                ],
+                FER: [
+                  'FER reply drafted and submitted within deadline.',
+                  'First Examination Report (FER) addressed; moving to next stage.',
+                ],
+                HEARING: [
+                  'Hearing attended; written submissions filed.',
+                  'Hearing completed; awaiting final grant.',
+                ],
+                GRANTED: [
+                  'Patent granted by IPO; grant certificate uploaded.',
+                  'All objections overcome; patent granted.',
+                ],
+                REJECTED: [
+                  'Application rejected by Patent Office.',
+                  'Case closed as rejected.',
+                ],
+                ABANDONED: [
+                  'Application abandoned due to non-response / withdrawal.',
+                  'Case closed as abandoned.',
+                ],
+              } as Record<string, string[]>)[(toStage === 'REJECTED' || toStage === 'ABANDONED') ? toStage : patent.currentStage] ?? [
+                'Stage completed and documents verified.',
+                'Progressed to next stage after review.',
+              ]).map((suggestion) => (
+                <button
+                  key={suggestion}
+                  type="button"
+                  onClick={() => setNote(suggestion)}
+                  className="text-[11px] px-2.5 py-1 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 text-left transition"
+                >
+                  + {suggestion}
+                </button>
+              ))}
+            </div>
             <textarea id="stage-note" data-testid="stage-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-xl" />
           </div>
           {closing && <p className="p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-900">This closes the case. A closed case cannot be moved again.</p>}

@@ -648,7 +648,8 @@ export class BffForwarder {
       bodyBytes = Buffer.from(arrayBuf);
       const isUpload =
         ((matchedRule.scope === 'OP_UPLOAD_ATTACHMENT' || matchedRule.scope === 'OP_UPLOAD_CHAT_ATTACHMENT') && normalizedSubpath.endsWith('/upload')) ||
-        (method === 'POST' && normalizedSubpath.startsWith('/library/') && normalizedSubpath.endsWith('/file'));
+        (method === 'POST' && normalizedSubpath.startsWith('/library/') && normalizedSubpath.endsWith('/file')) ||
+        (method === 'POST' && normalizedSubpath.startsWith('/patents/') && normalizedSubpath.endsWith('/stage-documents'));
       const maxPayloadBytes = isUpload ? 26214400 : 1048576;
       if (bodyBytes.length > maxPayloadBytes) {
         return createProblemResponse(

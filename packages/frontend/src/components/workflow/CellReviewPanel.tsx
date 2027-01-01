@@ -117,7 +117,7 @@ export function CellReviewPanel({ patentId, trackingNumber, workflow, csrfToken,
   const canDecide = canManageDocs && atCellReview && !withInventor;
   if (!atCellReview && workflow.decisions.length === 0 && !hasNotes) return null;
 
-  const needsRemark = choice !== null && choice !== 'ACCEPTED';
+  const needsRemark = choice !== null;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -192,8 +192,37 @@ export function CellReviewPanel({ patentId, trackingNumber, workflow, csrfToken,
             <>
               <label className="block">
                 <span className="block font-semibold text-gray-700 mb-1">
-                  {needsRemark ? 'Remark for the inventor (required)' : 'Remark (optional)'}
+                  Remark (required)
                 </span>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {(choice === 'ACCEPTED'
+                    ? [
+                        'PatSeer search completed; novelty confirmed. Proceeding to Drafting.',
+                        'Prior art reviewed; accepted for Drafting.',
+                        'Disclosure verified and approved for patent drafting.',
+                      ]
+                    : choice === 'REVISION_REQUESTED'
+                      ? [
+                          'Please clarify the claims and technical differentiation.',
+                          'Please provide more details in the background and embodiment.',
+                          'Please upload clear drawings/diagrams and resubmit.',
+                        ]
+                      : [
+                          'Prior art found; invention lacks novelty.',
+                          'Insufficient technical disclosure; case closed.',
+                          'Not patentable subject matter.',
+                        ]
+                  ).map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type="button"
+                      onClick={() => setRemark(suggestion)}
+                      className="text-[11px] px-2.5 py-1 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 text-left transition"
+                    >
+                      + {suggestion}
+                    </button>
+                  ))}
+                </div>
                 <textarea
                   value={remark}
                   rows={3}

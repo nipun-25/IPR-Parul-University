@@ -191,11 +191,17 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-gray-100 pb-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono font-semibold text-gray-500">{item.trackingNumber ?? '—'}</span>
+                      <span className="font-mono font-semibold text-brand">Tracking No. {item.trackingNumber ?? '—'}</span>
                       <span className="text-gray-300">•</span>
                       <span className="text-gray-500">Submitted {fmtDate(item.submittedAt)}</span>
                       <span className="text-gray-300">•</span>
                       <span className="text-gray-500">Last updated {fmtDate(item.stageUpdatedAt)}</span>
+                      {item.applicationNumber && (
+                        <>
+                          <span className="text-gray-300">•</span>
+                          <span className="font-mono font-semibold text-brand">Application No. {item.applicationNumber}</span>
+                        </>
+                      )}
                     </div>
                     <h3 className="text-sm font-bold text-gray-900 uppercase">{item.title}</h3>
                   </div>
