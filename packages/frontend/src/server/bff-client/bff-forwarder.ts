@@ -227,6 +227,66 @@ const BFF_ROUTE_WHITELIST: readonly RouteWhitelistRule[] = [
     mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/cell-review`
   },
   {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2-verification$/,
+    method: 'GET',
+    scope: 'OP_VIEW_PATENT_WORKFLOW',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2-verification`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2-verification\/send$/,
+    method: 'POST',
+    scope: 'OP_TRANSITION_PATENT_STAGE',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2-verification/send`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/form2-verification\/respond$/,
+    method: 'POST',
+    scope: 'OP_PATENT_CHAT',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/form2-verification/respond`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/staff-workspace$/,
+    method: 'GET',
+    scope: 'OP_VIEW_PATENT_WORKFLOW',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/staff-workspace`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/staff-workspace\/note$/,
+    method: 'POST',
+    scope: 'OP_TRANSITION_PATENT_STAGE',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/staff-workspace/note`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/staff-workspace\/documents$/,
+    method: 'POST',
+    scope: 'OP_TRANSITION_PATENT_STAGE',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/staff-workspace/documents`
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/staff-workspace\/documents\/([a-zA-Z0-9-]+)\/download$/,
+    method: 'GET',
+    scope: 'OP_VIEW_PATENT_WORKFLOW',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/staff-workspace/documents/${m[2]}/download`
+  },
+  {
+    regex: /^\/profile\/inventor$/,
+    method: 'GET',
+    scope: 'OP_VIEW_DISCLOSURE',
+    mapToBackendPath: () => '/api/v1/profile/inventor'
+  },
+  {
+    regex: /^\/profile\/inventor$/,
+    method: 'POST',
+    scope: 'OP_CREATE_DRAFT',
+    mapToBackendPath: () => '/api/v1/profile/inventor'
+  },
+  {
+    regex: /^\/patents\/([a-zA-Z0-9-]+)\/staff-workspace\/documents\/([a-zA-Z0-9-]+)\/delete$/,
+    method: 'POST',
+    scope: 'OP_TRANSITION_PATENT_STAGE',
+    mapToBackendPath: (m) => `/api/v1/patents/${m[1]}/staff-workspace/documents/${m[2]}/delete`
+  },
+  {
     regex: /^\/patents\/([a-zA-Z0-9-]+)\/hearing$/,
     method: 'POST',
     scope: 'OP_SET_PATENT_HEARING',
@@ -649,7 +709,8 @@ export class BffForwarder {
       const isUpload =
         ((matchedRule.scope === 'OP_UPLOAD_ATTACHMENT' || matchedRule.scope === 'OP_UPLOAD_CHAT_ATTACHMENT') && normalizedSubpath.endsWith('/upload')) ||
         (method === 'POST' && normalizedSubpath.startsWith('/library/') && normalizedSubpath.endsWith('/file')) ||
-        (method === 'POST' && normalizedSubpath.startsWith('/patents/') && normalizedSubpath.endsWith('/stage-documents'));
+        (method === 'POST' && normalizedSubpath.startsWith('/patents/') && normalizedSubpath.endsWith('/stage-documents')) ||
+        (method === 'POST' && normalizedSubpath.startsWith('/patents/') && normalizedSubpath.endsWith('/staff-workspace/documents'));
       const maxPayloadBytes = isUpload ? 26214400 : 1048576;
       if (bodyBytes.length > maxPayloadBytes) {
         return createProblemResponse(

@@ -340,7 +340,14 @@ export function InventorDashboardView({ role }: { role: InventorRole }) {
                       .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())
                       .slice(0, 4)
                       .map((disc) => (
-                        <tr key={disc.id} className="hover:bg-gray-50/70">
+                        <tr
+                          key={disc.id}
+                          className="hover:bg-gray-50/70 cursor-pointer"
+                          onClick={(e) => {
+                            if ((e.target as HTMLElement).closest('a,button,input')) return;
+                            window.location.assign(disclosureHref(role, disc));
+                          }}
+                        >
                           <td className="py-3 pr-3 font-mono font-semibold text-gray-700 whitespace-nowrap">
                             {disc.trackingNumber || 'DRAFT'}
                           </td>

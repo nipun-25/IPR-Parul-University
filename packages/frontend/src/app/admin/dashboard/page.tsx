@@ -431,7 +431,14 @@ export default function AdminDashboardPage() {
                   {recentActivity.filter((disc) => disc.status !== 'DRAFT').slice(0, 7).map((disc) => {
                     const stage = metrics?.stageByDisclosureId?.[disc.id] ?? disc.status;
                     return (
-                      <tr key={disc.id} className="hover:bg-gray-50/70">
+                      <tr
+                        key={disc.id}
+                        className="hover:bg-gray-50/70 cursor-pointer"
+                        onClick={(e) => {
+                          if ((e.target as HTMLElement).closest('a,button,input')) return;
+                          window.location.assign(`/admin/disclosures/${encodeURIComponent(disc.id)}`);
+                        }}
+                      >
                         <td className="py-3 pr-3 font-mono font-semibold text-gray-800 whitespace-nowrap">
                           {disc.trackingNumber || '—'}
                         </td>

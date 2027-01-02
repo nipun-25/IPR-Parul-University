@@ -13,6 +13,7 @@ import { LegalAssignmentDialog, type LegalAssignmentMode } from '../../../../com
 import { StageTransitionDialog } from '../../../../components/patents/StageTransitionDialog';
 import { StageTrack } from '../../../../components/patents/StageTrack';
 import { AttachmentsCard, DetailCard as Card, DetailRow as Row, InventionDetailsCard, InventorsCard } from '../../../../components/disclosures/SubmissionDetails';
+import { StaffWorkspaceCard } from '../../../../components/cases/StaffWorkspaceCard';
 import { hydrateForm, type FormState } from '../../../../components/student/disclosure-form-model';
 import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
 import { PatentLifecycleTable } from '../../../../components/tracking/PatentLifecycleTable';
@@ -138,10 +139,6 @@ export default function AdminDisclosureDetailPage() {
       {data && (
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 text-xs">
           <div className="xl:col-span-2 space-y-6">
-            {data.patent && workflow && data.patent.currentStage === 'CELL_REVIEW' && (
-              <CellReviewPanel patentId={data.patent.id} trackingNumber={data.disclosure.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={done} />
-            )}
-
             <Card
               title="Patent case"
               icon={<ArrowRightLeft className="w-4 h-4 text-rose-600" />}
@@ -201,13 +198,17 @@ export default function AdminDisclosureDetailPage() {
           </div>
 
           <div className="space-y-6">
-            <Card title="Submission" icon={<FileText className="w-4 h-4 text-gray-500" />}>
-              <dl>
-                <Row label="Tracking No." value={<span className="font-mono">{data.disclosure.trackingNumber ?? '—'}</span>} />
-                <Row label="Status" value={<StatusBadge status={data.disclosure.status} size="sm" />} />
-                <Row label="Submitted" value={fmtDate(data.disclosure.submissionTimestamp)} />
-              </dl>
-            </Card>
+            {data.patent ? (
+              <StaffWorkspaceCard patentId={data.patent.id} csrfToken={csrf} canEditNote={true} />
+            ) : (
+              <Card title="Submission" icon={<FileText className="w-4 h-4 text-gray-500" />}>
+                <dl>
+                  <Row label="Tracking No." value={<span className="font-mono">{data.disclosure.trackingNumber ?? '—'}</span>} />
+                  <Row label="Status" value={<StatusBadge status={data.disclosure.status} size="sm" />} />
+                  <Row label="Submitted" value={fmtDate(data.disclosure.submissionTimestamp)} />
+                </dl>
+              </Card>
+            )}
 
             <InventorsCard form={data.form} testIdPrefix="admin-inventor" testId="admin-inventors-card" />
 
@@ -233,7 +234,14 @@ export default function AdminDisclosureDetailPage() {
       {data && assignMode && (
         <LegalAssignmentDialog mode={assignMode} disclosure={{ id: data.disclosure.id, title: data.disclosure.title }} legalOfficers={data.legalOfficers} csrfToken={csrf} onClose={() => setAssignMode(null)} onCompleted={done} />
       )}
-      {data?.patent && showStageDialog && (
+      {data?.patent && showStageDialog && data.patent.currentStage === 'CELL_REVIEW' && workflow && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowStageDialog(false)}>
+          <div className="w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
+            <CellReviewPanel patentId={data.patent.id} trackingNumber={data.disclosure.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={done} />
+          </div>
+        </div>
+      )}
+      {data?.patent && showStageDialog && data.patent.currentStage !== 'CELL_REVIEW' && (
         <StageTransitionDialog
           patent={data.patent}
           title={data.disclosure.title}

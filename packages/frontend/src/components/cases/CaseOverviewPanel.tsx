@@ -150,14 +150,22 @@ export function CaseOverviewPanel({ role, state, filters, setFilters, reset, pag
                     const href = openHref(c);
                     const canSelect = isAdmin && onToggle && c.patentApplicationId === null && c.disclosureStatus !== 'DRAFT';
                     return (
-                      <tr key={c.disclosureId} className="hover:bg-gray-50/60" data-testid={`case-row-${c.disclosureId}`}>
+                      <tr
+                        key={c.disclosureId}
+                        className={href ? 'hover:bg-gray-50/60 cursor-pointer' : 'hover:bg-gray-50/60'}
+                        data-testid={`case-row-${c.disclosureId}`}
+                        onClick={(e) => {
+                          if (!href || (e.target as HTMLElement).closest('a,button,input')) return;
+                          window.location.assign(href);
+                        }}
+                      >
                         {isAdmin && onToggle && (
                           <td className="px-2.5 py-2.5">
                             {canSelect && <input type="checkbox" aria-label={`Select ${c.title}`} data-testid={`case-select-${c.disclosureId}`} checked={selected?.has(c.disclosureId) ?? false} onChange={() => onToggle(c.disclosureId)} />}
                           </td>
                         )}
                         <td className="whitespace-nowrap px-2.5 py-2.5 font-mono text-[10px] font-semibold text-brand">{c.trackingNumber || (c as { applicationNumber?: string | null }).applicationNumber || '—'}</td>
-                        <td className="min-w-[10rem] px-2.5 py-2.5 font-semibold text-gray-900 uppercase">{c.title}</td>
+                        <td className="max-w-xs px-2.5 py-2.5 font-semibold text-gray-900 uppercase break-words">{c.title}</td>
                         <td className="px-2.5 py-2.5 text-gray-700">{c.inventorName}</td>
                         <td className="px-2.5 py-2.5 text-gray-600 whitespace-nowrap">{fmtDate(c.submittedAt)}</td>
                         <td className="px-2.5 py-2.5 text-gray-700" data-testid={`case-handler-${c.disclosureId}`}>{c.handlerName ? `${c.handlerName}${c.handlerClassification ? ` · ${c.handlerClassification === 'EXTERNAL' ? 'External' : c.handlerClassification === 'INTERN' ? 'Staff / Intern' : 'Internal'}` : ''}` : '—'}</td>

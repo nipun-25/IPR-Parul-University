@@ -572,6 +572,7 @@ export function validateStep(form: FormState, step: number, pending: PendingFile
   }
   if (step === 2) {
     if (!form.title.trim()) e.title = 'Title is required';
+    else if (form.title.trim().split(/\s+/).length > 20) e.title = 'Title must be 20 words or fewer';
     else if (form.title.trim().length > 500) e.title = 'Title must be 500 characters or fewer';
     if (!(MODE_OF_FILING_OPTIONS as readonly string[]).includes(form.modeOfFiling)) e.modeOfFiling = 'Mode of filing is required';
     if (!form.sourceOfInvention) e.sourceOfInvention = 'Source is required';
@@ -607,6 +608,7 @@ export function validateStep(form: FormState, step: number, pending: PendingFile
 export function validateForDraft(form: FormState): Errors {
   const e: Errors = {};
   if (!form.title.trim()) e.title = 'A title is required to save a draft';
+  else if (form.title.trim().split(/\s+/).length > 20) e.title = 'Title must be 20 words or fewer';
   form.inventors.forEach((inv, i) => {
     if (i === 0) return;
     if (!fullName(inv)) e[`inventor-${i}-firstName`] = 'Name is required to save a draft';

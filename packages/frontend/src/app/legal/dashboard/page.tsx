@@ -189,7 +189,15 @@ export default function LegalDashboardPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {summary.open.slice(0, 3).map((c) => (
-                    <tr key={c.id} className="hover:bg-gray-50/60" data-testid={`legal-dashboard-case-${c.id}`}>
+                    <tr
+                      key={c.id}
+                      className="hover:bg-gray-50/60 cursor-pointer"
+                      data-testid={`legal-dashboard-case-${c.id}`}
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest('a,button,input')) return;
+                        window.location.assign(`/legal/patents/${encodeURIComponent(c.id)}`);
+                      }}
+                    >
                       <td className="py-3 px-4 font-mono font-semibold text-rose-700 whitespace-nowrap">
                         {c.disclosureTrackingNumber || c.applicationNumber || '—'}
                       </td>

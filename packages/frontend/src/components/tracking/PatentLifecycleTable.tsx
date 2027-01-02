@@ -204,7 +204,12 @@ export function PatentLifecycleTable({
               return (
                 <tr
                   key={row.stage}
-                  className={`${isActive ? 'border-l-4 border-l-brand bg-rose-50/70' : 'hover:bg-gray-50/60'}`}
+                  onClick={(e) => {
+                    if (!isActive || currentStage === 'GRANTED' || !onChangeStage) return;
+                    if ((e.target as HTMLElement).closest('a,button,input,label')) return;
+                    onChangeStage();
+                  }}
+                  className={`${isActive ? `border-l-4 border-l-brand bg-rose-50/70${currentStage !== 'GRANTED' && onChangeStage ? ' cursor-pointer hover:bg-rose-100/70' : ''}` : 'hover:bg-gray-50/60'}`}
                 >
                   <td className={`py-2.5 px-2.5 font-bold text-center ${isActive ? 'text-brand' : 'text-gray-900'}`}>
                     {row.label}
@@ -230,16 +235,12 @@ export function PatentLifecycleTable({
                   </td>
                   <td className="py-2.5 px-2 whitespace-nowrap text-center">
                     {isActive && currentStage !== 'GRANTED' ? (
-                      <div className="flex flex-col items-center justify-center gap-1">
+                      <div className="flex flex-col items-center justify-center gap-0.5">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-brand">In Progress</span>
                         {onChangeStage && (
-                          <button
-                            type="button"
-                            onClick={onChangeStage}
-                            className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-brand hover:bg-brand-hover text-white rounded-md transition"
-                          >
-                            Change stage →
-                          </button>
+                          <span className="text-[10px] font-semibold text-brand">
+                            {row.stage === 'CELL_REVIEW' ? 'Click row to Accept / Revise / Reject' : 'Click row to update'}
+                          </span>
                         )}
                       </div>
                     ) : isCompleted && dateVal ? (

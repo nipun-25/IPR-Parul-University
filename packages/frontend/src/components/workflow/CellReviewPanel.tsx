@@ -42,6 +42,7 @@ interface Props {
 export function CellReviewPanel({ patentId, trackingNumber, workflow, csrfToken, canManageDocs = true, onDecided }: Props) {
   const [choice, setChoice] = useState<CellReviewDecision | null>(null);
   const [remark, setRemark] = useState('');
+  const [patseerFile, setPatseerFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notesOpen, setNotesOpen] = useState(false);
@@ -126,12 +127,27 @@ export function CellReviewPanel({ patentId, trackingNumber, workflow, csrfToken,
     setBusy(true);
     setError('');
     try {
+      if (choice === 'ACCEPTED' && patseerFile) {
+        const upRes = await fetch(`/api/bff/patents/${encodeURIComponent(patentId)}/stage-documents?docType=PATSEER`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': patseerFile.type || 'application/octet-stream',
+            'X-File-Name': patseerFile.name,
+            ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
+          },
+          body: patseerFile
+        });
+        const upData = await upRes.json().catch(() => ({}));
+        if (!upRes.ok) throw new Error(upData.detail || upData.message || 'Could not upload PatSeer document.');
+      }
       await postJson(`/patents/${encodeURIComponent(patentId)}/cell-review`, { decision: choice, ...(remark.trim() ? { remark: remark.trim() } : {}) }, csrfToken, 'Could not record the decision.');
-      const message = choice === 'ACCEPTED' ? 'Cell Review accepted. The case moved to Drafting.'
+      const message = choice === 'ACCEPTED' ? 'Cell Review accepted. PatSeer document uploaded and case moved to Drafting.'
         : choice === 'REJECTED' ? 'The case was rejected and closed.'
         : 'Revision requested. The disclosure is back with the inventor.';
       setChoice(null);
       setRemark('');
+      setPatseerFile(null);
       onDecided(message);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not record the decision.');
@@ -190,6 +206,20 @@ export function CellReviewPanel({ patentId, trackingNumber, workflow, csrfToken,
 
           {choice && (
             <>
+              {choice === 'ACCEPTED' && (
+                <div className="p-3 rounded-xl border border-gray-200 bg-gray-50/70">
+                  <label htmlFor="cell-review-patseer" className="block font-semibold text-gray-700 mb-1">
+                    PatSeer Document (PDF / Word, optional)
+                  </label>
+                  <input
+                    id="cell-review-patseer"
+                    type="file"
+                    accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    onChange={(e) => setPatseerFile(e.target.files?.[0] ?? null)}
+                    className="w-full text-[11px]"
+                  />
+                </div>
+              )}
               <label className="block">
                 <span className="block font-semibold text-gray-700 mb-1">
                   Remark (required)

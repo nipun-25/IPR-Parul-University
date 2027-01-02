@@ -385,34 +385,41 @@ export default function AdminPatentsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+            <table className="w-full table-fixed text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-gray-50 border-b border-canvas-line text-gray-500 uppercase tracking-wider text-[11px]">
-                  <th className="px-4 py-3 font-semibold">Tracking / Application &amp; Title</th>
-                  <th className="px-4 py-3 font-semibold">Current Stage</th>
-                  <th className="px-4 py-3 font-semibold">Assigned Counsel</th>
-                  <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                  <th className="w-[42%] px-3 py-3 font-semibold">Tracking / Application &amp; Title</th>
+                  <th className="w-[14%] px-3 py-3 font-semibold">Current Stage</th>
+                  <th className="w-[18%] px-3 py-3 font-semibold">Assigned Counsel</th>
+                  <th className="w-[26%] px-3 py-3 font-semibold text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {filteredDisclosures.map((d) => {
                   const patent = patentByDisclosure.get(d.id);
                   return (
-                    <tr key={d.id} className="hover:bg-gray-50/60">
-                      <td className="min-w-[14rem] px-4 py-3">
+                    <tr
+                      key={d.id}
+                      onClick={(e) => {
+                        if ((e.target as HTMLElement).closest('a,button,input')) return;
+                        router.push(`/admin/disclosures/${d.id}`);
+                      }}
+                      className="hover:bg-gray-50/60 cursor-pointer"
+                    >
+                      <td className="w-[42%] px-3 py-2.5">
                         <p className="font-mono text-[11px] text-rose-700 font-semibold">
                           {d.trackingNumber || patent?.applicationNumber || 'DRAFT'}
                         </p>
-                        <p className="font-bold text-gray-900 uppercase">{d.title}</p>
+                        <p className="font-bold text-gray-900 uppercase break-words">{d.title}</p>
                       </td>
-                      <td className="px-4 py-3" data-testid={`disclosure-stage-${d.id}`}>
+                      <td className="px-3 py-2.5 whitespace-nowrap" data-testid={`disclosure-stage-${d.id}`}>
                         {patent ? (
                           <StatusBadge status={patent.currentStage} size="sm" />
                         ) : (
                           <span className="text-gray-400">Awaiting Legal assignment</span>
                         )}
                       </td>
-                      <td className="min-w-[10rem] px-4 py-3 text-gray-700">
+                      <td className="px-3 py-2.5 text-gray-700">
                         {patent?.assignedLegalOfficerName ? (
                           <span>
                             {patent.assignedLegalOfficerName}{' '}
@@ -424,7 +431,7 @@ export default function AdminPatentsPage() {
                           <span className="text-gray-400">Unassigned / Admin Oversight</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-3 py-2.5 text-right">
                         <div className="inline-flex flex-wrap justify-end gap-1.5">
                           <button
                             type="button"

@@ -16,11 +16,8 @@ export async function validateSignatureImage(file: File): Promise<string | null>
   }
 
   try {
-    if (bitmap.width < 150 || bitmap.height < 50) {
-      return 'Signature image is too small or low-resolution (minimum 150×50 px).';
-    }
-    if (bitmap.width > 1000 && bitmap.height > 600) {
-      return 'Image looks like a full-page screenshot or document. Please crop closely around your handwritten signature.';
+    if (bitmap.width < 120 || bitmap.height < 40) {
+      return 'Signature image is too small or low-resolution (minimum 120×40 px).';
     }
 
     const maxDim = 400;
@@ -72,7 +69,7 @@ export async function validateSignatureImage(file: File): Promise<string | null>
     if (inkRatio < 0.003) {
       return 'No signature detected. Please upload a clear signature on a plain background.';
     }
-    if (colorfulRatio > 0.02 || lightRatio < 0.55 || inkRatio > 0.35) {
+    if (colorfulRatio > 0.05 || lightRatio < 0.35 || inkRatio > 0.45) {
       return 'This does not look like a handwritten signature. Please upload only a signature on a white/plain background.';
     }
 
@@ -98,12 +95,47 @@ export async function validateSignatureImage(file: File): Promise<string | null>
     if (lapCount > 0) {
       const mean = lapSum / lapCount;
       const variance = lapSqSum / lapCount - mean * mean;
-      if (variance < 15) {
+      if (variance < 8) {
         return 'Signature image is too blurry. Please upload a clear, sharp image.';
       }
     }
 
     return null;
+  } finally {
+    bitmap.close();
+  }
+}
+
+/**
+ * Downscales large phone photos or high-res signature images while preserving exact aspect ratio.
+ */
+export async function normalizeSignatureFile(file: File): Promise<File> {
+  if (!['image/png', 'image/jpeg'].includes(file.type)) return file;
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    return file;
+  }
+  try {
+    const maxW = 800;
+    const maxH = 400;
+    const scale = Math.min(1, maxW / bitmap.width, maxH / bitmap.height);
+    if (scale >= 1 && file.type === 'image/png') return file;
+    const w = Math.max(1, Math.round(bitmap.width * scale));
+    const h = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) return file;
+    const base = file.name.replace(/\.[^.]+$/, '');
+    return new File([blob], `${base}.png`, { type: 'image/png' });
   } finally {
     bitmap.close();
   }

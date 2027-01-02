@@ -74,11 +74,11 @@ export function DataTable<T>({
 
       {/* Table Container */}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm text-gray-600">
-          <thead className="bg-canvas-sand text-gray-700 text-[11px] uppercase font-black tracking-widest border-b border-canvas-line">
+        <table className="w-full lg:table-fixed text-left text-xs text-gray-600">
+          <thead className="bg-canvas-sand text-gray-700 text-[10px] uppercase font-bold tracking-wider border-b border-canvas-line">
             <tr>
               {columns.map((col) => (
-                <th key={col.key} className={`py-3.5 px-4 ${col.className || ''}`}>
+                <th key={col.key} className={`py-2.5 px-2.5 ${col.className || ''}`}>
                   {col.header}
                 </th>
               ))}
@@ -101,7 +101,7 @@ export function DataTable<T>({
                   className="hover:bg-canvas-sand/60 transition duration-150"
                 >
                   {columns.map((col) => (
-                    <td key={col.key} className={`py-3 px-4 align-middle ${col.className || ''}`}>
+                    <td key={col.key} className={`py-2.5 px-2.5 align-middle ${col.className || ''}`}>
                       {col.render ? col.render(row) : (row as Record<string, unknown>)[col.key] as React.ReactNode}
                     </td>
                   ))}

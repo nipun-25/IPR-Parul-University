@@ -6,7 +6,7 @@ import type { DisclosureListItemDto } from '@ipr/shared';
 import { PortalShell } from '../layout/PortalShell';
 import { DataTable } from '../ui/DataTable';
 import { StatusBadge } from '../ui/StatusBadge';
-import { AlertTriangle, Edit3, Eye, Loader2, PlusCircle, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, Clock, Edit3, Eye, Loader2, PlusCircle, Trash2, Undo2 } from 'lucide-react';
 
 type ListRole = 'Student' | 'Faculty';
 
@@ -171,30 +171,30 @@ export function MyDisclosuresList({ role, title, subtitle, createLabel }: MyDisc
     {
       key: 'trackingNumber',
       header: 'Tracking No.',
-      className: 'w-36 whitespace-nowrap font-mono text-xs font-semibold text-gray-500',
+      className: 'lg:w-[15%] whitespace-nowrap font-mono text-[10px] font-semibold text-brand',
       render: (disc: DisclosureListItemDto) =>
         disc.trackingNumber ? disc.trackingNumber : <span className="italic text-gray-400">Draft</span>
     },
     {
       key: 'title',
       header: 'Invention Title',
-      className: 'min-w-[14rem]',
+      className: 'lg:w-[27%] text-[11px] break-words',
       render: (disc: DisclosureListItemDto) => (
-        <Link href={disclosureHref(role, disc)} className={`font-bold text-gray-900 transition ${theme.link}`}>
+        <Link href={disclosureHref(role, disc)} className={`font-semibold text-gray-900 uppercase transition ${theme.link}`}>
           {disc.title || 'Untitled disclosure'}
         </Link>
       )
     },
     {
       key: 'status',
-      header: 'Status (Submitted / Draft)',
-      className: 'w-44 text-center whitespace-nowrap',
+      header: 'Status',
+      className: 'lg:w-[11%] text-center',
       render: (disc: DisclosureListItemDto) => <div className="flex justify-center"><StatusBadge status={disc.status} size="sm" /></div>
     },
     {
       key: 'currentStage',
-      header: 'Current Stage',
-      className: 'w-36 text-center whitespace-nowrap',
+      header: 'Stage',
+      className: 'lg:w-[12%] text-center',
       render: (disc: DisclosureListItemDto) => {
         const st = stages && disc.id in stages ? stages[disc.id] : null;
         return <div className="flex justify-center">{st ? <StatusBadge status={st} size="sm" /> : <span className="text-xs text-gray-400">—</span>}</div>;
@@ -203,19 +203,19 @@ export function MyDisclosuresList({ role, title, subtitle, createLabel }: MyDisc
     {
       key: 'createdAt',
       header: 'Created',
-      className: 'w-28 text-xs text-gray-600',
+      className: 'lg:w-[9%] text-[11px] text-gray-600',
       render: (disc: DisclosureListItemDto) => formatListDate(disc.createdAt)
     },
     {
       key: 'updatedAt',
-      header: 'Last Updated',
-      className: 'w-28 text-xs text-gray-600',
+      header: 'Updated',
+      className: 'lg:w-[9%] text-[11px] text-gray-600',
       render: (disc: DisclosureListItemDto) => formatListDate(disc.updatedAt)
     },
     {
       key: 'actions',
       header: 'Actions',
-      className: 'w-44 text-right',
+      className: 'lg:w-[17%] text-right text-[11px]',
       render: (disc: DisclosureListItemDto) => {
         const withdrawable = canWithdraw(disc, stages === null || !(disc.id in stages) ? undefined : stages[disc.id]) && (disc.status === 'DRAFT' || (stages !== null && disc.id in stages));
         const withdrawButton = withdrawable ? (
@@ -233,7 +233,7 @@ export function MyDisclosuresList({ role, title, subtitle, createLabel }: MyDisc
         ) : null;
         if (disc.status === 'DRAFT') {
           return (
-            <div className="inline-flex items-center gap-2">
+            <div className="inline-flex flex-wrap justify-end gap-1">
               <Link
                 href={disclosureHref(role, disc)}
                 className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition"
@@ -260,24 +260,27 @@ export function MyDisclosuresList({ role, title, subtitle, createLabel }: MyDisc
           );
         }
         return (
-          <div className="inline-flex items-center gap-2">
-            {disc.trackingNumber && (
+          <div className="inline-flex flex-col items-end gap-1">
+            <div className="inline-flex items-center gap-1.5">
+              {disc.trackingNumber && (
+                <Link
+                  href={`/${slug}/tracking?tracking=${encodeURIComponent(disc.trackingNumber)}`}
+                  className={`p-1 rounded-lg inline-flex items-center gap-1 text-[11px] font-semibold transition ${theme.action}`}
+                  title="Track Patent Progress"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Track</span>
+                </Link>
+              )}
               <Link
-                href={`/${slug}/tracking?tracking=${encodeURIComponent(disc.trackingNumber)}`}
-                className="p-1.5 text-gray-600 hover:bg-gray-100 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition"
-                title="Track Patent Progress"
+                href={disclosureHref(role, disc)}
+                className={`p-1 rounded-lg inline-flex items-center gap-1 text-[11px] font-semibold transition ${theme.action}`}
+                title="Open Workspace"
               >
-                <span>Track</span>
+                <Eye className="w-3.5 h-3.5" />
+                <span>View</span>
               </Link>
-            )}
-            <Link
-              href={disclosureHref(role, disc)}
-              className={`p-1.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition ${theme.action}`}
-              title="Open Workspace"
-            >
-              <Eye className="w-4 h-4" />
-              <span>View</span>
-            </Link>
+            </div>
             {withdrawButton}
           </div>
         );

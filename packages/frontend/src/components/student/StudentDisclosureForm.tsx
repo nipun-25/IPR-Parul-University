@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, Clock, FileText, Paperclip, Plus, Save, ShieldAlert, Trash2, Upload, X } from 'lucide-react';
 import { PortalShell } from '../layout/PortalShell';
 import { InfoTip } from '../ui/InfoTip';
-import { validateSignatureImage } from '../ui/signature-validator';
+import { normalizeSignatureFile, validateSignatureImage } from '../ui/signature-validator';
 import { lookupPincode } from '../../lib/pincode';
 import {
   DOCUMENT_ACCEPT,
@@ -121,6 +121,48 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
         if (data.user?.id) {
           sessionUser.current = { id: data.user.id, fullName: data.user.fullName || '', email: data.user.email || '' };
           setForm(withSessionPrimary);
+          if (!disclosureId) {
+            void fetch('/api/bff/profile/inventor', { credentials: 'include' })
+              .then((r) => (r.ok ? r.json() : null))
+              .then(async (pRes) => {
+                const p = pRes?.profile;
+                if (!p || typeof p !== 'object') return;
+                let primaryId = '';
+                setForm((prev) => {
+                  const first = prev.inventors[0];
+                  if (!first) return prev;
+                  primaryId = first.id;
+                  const updatedFirst = {
+                    ...first,
+                    mobile: p.mobile || first.mobile,
+                    department: p.department || first.department,
+                    institute: p.institute || first.institute,
+                    address: p.address || first.address,
+                    city: p.city || first.city,
+                    state: p.state || first.state,
+                    pincode: p.pincode || first.pincode,
+                    country: p.country || first.country,
+                    nationality: p.nationality || first.nationality,
+                  };
+                  return { ...prev, inventors: [updatedFirst, ...prev.inventors.slice(1)] };
+                });
+                if (p.signatureDataUrl && primaryId) {
+                  try {
+                    const blob = await (await fetch(String(p.signatureDataUrl))).blob();
+                    const fileName = String(p.signatureFileName || 'signature.png');
+                    const file = new File([blob], fileName, { type: blob.type || 'image/png' });
+                    const key = `signature:${primaryId}`;
+                    setPending((prev) => [
+                      ...prev.filter((x) => x.key !== key),
+                      { key, file, target: { kind: 'signature', inventorId: primaryId } }
+                    ]);
+                  } catch {
+                    // Ignore invalid saved signature
+                  }
+                }
+              })
+              .catch(() => undefined);
+          }
         }
       })
       .catch(() => undefined);
@@ -185,15 +227,17 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
     if (!file) return;
     const problem = checkFile(file, target);
     if (problem) { setErrors((old) => ({ ...old, [errorKey]: problem })); return; }
+    let finalFile = file;
     if (target.kind === 'signature') {
       const sigErr = await validateSignatureImage(file);
       if (sigErr) { setErrors((old) => ({ ...old, [errorKey]: sigErr })); return; }
+      finalFile = await normalizeSignatureFile(file);
     }
     setErrors((old) => { const next = { ...old }; delete next[errorKey]; return next; });
     setPending((old) => {
       // Signatures and the prototype hold one file each; a new choice replaces the queued one.
       const kept = target.kind === 'document' ? old : old.filter((p) => !(p.target.kind === target.kind && (target.kind !== 'signature' || (p.target.kind === 'signature' && p.target.inventorId === target.inventorId))));
-      return [...kept, { key: newId(), file, target }];
+      return [...kept, { key: newId(), file: finalFile, target }];
     });
   };
 
@@ -278,6 +322,40 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
       }
       setPending(remaining);
       setForm(working);
+
+      // Save primary inventor profile for future disclosures
+      const primary = working.inventors[0];
+      if (primary) {
+        const sigPending = pending.find((p) => p.target.kind === 'signature' && p.target.inventorId === primary.id);
+        let signatureDataUrl: string | undefined;
+        let signatureFileName: string | undefined;
+        if (sigPending) {
+          signatureFileName = sigPending.file.name;
+          signatureDataUrl = await new Promise<string | undefined>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : undefined);
+            reader.onerror = () => resolve(undefined);
+            reader.readAsDataURL(sigPending.file);
+          });
+        }
+        void fetch('/api/bff/profile/inventor', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) },
+          body: JSON.stringify({
+            mobile: primary.mobile,
+            department: primary.department,
+            institute: primary.institute,
+            address: primary.address,
+            city: primary.city,
+            state: primary.state,
+            pincode: primary.pincode,
+            country: primary.country,
+            nationality: primary.nationality,
+            ...(signatureDataUrl ? { signatureDataUrl, signatureFileName } : {})
+          })
+        }).catch(() => undefined);
+      }
 
       if (!created || pending.length > 0) await send(`/api/bff/drafts/${id}`, 'PATCH', buildDraftPayload(working, portalRole));
       if (failures.length > 0) throw new Error(`Draft saved, but some files did not upload. ${failures.join(' · ')}`);
@@ -472,7 +550,7 @@ export default function StudentDisclosureForm({ disclosureId, portalRole = 'Stud
       })}<button type="button" onClick={() => update('inventors', [...form.inventors, emptyInventor('internal')])} className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 py-3 text-sm font-semibold text-primary-700 hover:bg-primary-50"><Plus className="h-4 w-4" />Add More Inventors</button></div></Section>}
 
       {step === 2 && <Section title="2. Details of the Invention" hint="Describe what your invention does, how it is funded or filed, its novelty, and whether it has been publicly disclosed."><div className="grid gap-5">
-        <Field label="Title of the Invention" required hint="Write a concise, technical title describing your invention (avoid marketing slogans)." error={errors.title}><input className={inputClass} maxLength={500} placeholder="e.g. SMART IOT-BASED WATER QUALITY MONITORING SYSTEM" value={form.title} onChange={(e) => update('title', e.target.value)} /></Field>
+        <Field label="Title of the Invention" required hint={`Write a concise, technical title (maximum 20 words — ${form.title.trim() ? form.title.trim().split(/\s+/).length : 0}/20).`} error={errors.title}><input className={inputClass} maxLength={500} placeholder="e.g. SMART IOT-BASED WATER QUALITY MONITORING SYSTEM" value={form.title} onChange={(e) => update('title', e.target.value)} /></Field>
         <Field label="Mode of Filing" required hint="Choose Parul University if filed under PU, SSIP for Student Startup & Innovation Policy, or Personal for individual filing." error={errors.modeOfFiling}><select className={inputClass} value={form.modeOfFiling} onChange={(e) => update('modeOfFiling', e.target.value)}><option value="">Select any option</option>{MODE_OF_FILING_OPTIONS.map((m) => <option key={m}>{m}</option>)}</select></Field>
         <Field label="Source of Invention" required hint="Select the academic or research program from which this invention originated." error={errors.sourceOfInvention}><div className="grid grid-cols-3 gap-2 md:grid-cols-6">{['UG', 'PG', 'PhD', 'IMR', 'EMR', 'Other'].map((x) => <Choice key={x} label={x} active={form.sourceOfInvention === x} onClick={() => update('sourceOfInvention', x)} />)}</div></Field>
         <Field label="Funding / Sponsoring Agency" hint="Mention any external or internal grant/agency supporting this work, or leave blank / NA."><input className={inputClass} placeholder="e.g. SSIP Gujarat, DST, or NA if self-funded" value={form.fundingAgency} onChange={(e) => update('fundingAgency', e.target.value)} /></Field>

@@ -69,6 +69,16 @@ import {
 import { listAuditLogHandler } from './controllers/audit.controller.js';
 import {
   decideCellReviewHandler,
+  getForm2VerificationHandler,
+  sendForm2VerificationHandler,
+  respondForm2VerificationHandler,
+  getStaffWorkspaceHandler,
+  saveStaffNoteHandler,
+  uploadStaffDocumentHandler,
+  downloadStaffDocumentHandler,
+  deleteStaffDocumentHandler,
+  getMyInventorProfileHandler,
+  saveMyInventorProfileHandler,
   setPatentHearingHandler,
   getPatentWorkflowHandler,
   listMyOpenRevisionsHandler,
@@ -224,7 +234,8 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
     '/api/v1/patents/:id/form26/pu-signature',
     '/api/v1/patents/:id/form26/applicant-signature',
     '/api/v1/patents/:id/fer-reply',
-    '/api/v1/patents/:id/stage-documents'
+    '/api/v1/patents/:id/stage-documents',
+    '/api/v1/patents/:id/staff-workspace/documents'
   ], express.raw({
     type: () => true,
     limit: '20mb',
@@ -376,6 +387,16 @@ export function createApp(env: BackendEnv, options?: CreateAppOptions): Express 
 
   // Cell Review decisions, hearing date, stage chat (migration 020)
   protectedApiRouter.post('/patents/:id/cell-review', decideCellReviewHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/form2-verification', getForm2VerificationHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/form2-verification/send', sendForm2VerificationHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/form2-verification/respond', respondForm2VerificationHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/staff-workspace', getStaffWorkspaceHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/staff-workspace/note', saveStaffNoteHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/staff-workspace/documents', uploadStaffDocumentHandler(options?.dbPool));
+  protectedApiRouter.get('/patents/:id/staff-workspace/documents/:docId/download', downloadStaffDocumentHandler(options?.dbPool));
+  protectedApiRouter.post('/patents/:id/staff-workspace/documents/:docId/delete', deleteStaffDocumentHandler(options?.dbPool));
+  protectedApiRouter.get('/profile/inventor', getMyInventorProfileHandler(options?.dbPool));
+  protectedApiRouter.post('/profile/inventor', saveMyInventorProfileHandler(options?.dbPool));
   protectedApiRouter.post('/patents/:id/hearing', setPatentHearingHandler(options?.dbPool));
   protectedApiRouter.get('/patents/:id/workflow', getPatentWorkflowHandler(options?.dbPool));
   protectedApiRouter.get('/revisions/mine', listMyOpenRevisionsHandler(options?.dbPool));

@@ -197,15 +197,39 @@ export function PatentFormsPanel({ patentId, csrfToken }: Props) {
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       {f.form === 2 && state.canEditForm2 && (
-                        <button
-                          type="button"
-                          onClick={() => setForm2Open(true)}
-                          data-testid="form2-edit-button"
-                          title="Open Form 2 Complete Specification editor (Technical Field, Background, Summary, Claims, Abstract, Drawings)"
-                          className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
-                        >
-                          <FileEdit className="w-3.5 h-3.5" /> {ready ? 'Edit Form 2' : 'Create Form 2'}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setForm2Open(true)}
+                            data-testid="form2-edit-button"
+                            title="Open Form 2 Complete Specification editor (Technical Field, Background, Summary, Claims, Abstract, Drawings)"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 border border-brand text-brand hover:bg-primary-50 font-semibold rounded-xl"
+                          >
+                            <FileEdit className="w-3.5 h-3.5" /> {ready ? 'Edit Form 2' : 'Create Form 2'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const res = await fetch(`/api/bff/patents/${encodeURIComponent(patentId)}/form2-verification/send`, {
+                                  method: 'POST',
+                                  credentials: 'include',
+                                  headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
+                                });
+                                const data = await res.json().catch(() => ({}));
+                                if (!res.ok) throw new Error(data.detail || data.message || 'Could not send Form 2 for verification.');
+                                alert('Form 2 sent to the inventor for verification (7-day review window).');
+                              } catch (err) {
+                                alert(err instanceof Error ? err.message : 'Could not send Form 2 for verification.');
+                              }
+                            }}
+                            data-testid="form2-send-verification-button"
+                            title="Send Form 2 draft to the inventor for verification (auto-advances to Filing after 7 days if no objection)"
+                            className="inline-flex items-center gap-1.5 px-3 py-2 border border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-semibold rounded-xl"
+                          >
+                            Send for Verification
+                          </button>
+                        </>
                       )}
                       {f.form === 26 && (
                         <button

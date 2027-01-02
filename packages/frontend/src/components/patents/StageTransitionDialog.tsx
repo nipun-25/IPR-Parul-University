@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { DateTimePicker } from '../ui/DateTimePicker';
 import { ALLOWED_STAGE_TRANSITIONS, PATENT_STAGE_LABELS, isPatentStage, nextPatentStage, type PatentStage } from '@ipr/shared/stages';
@@ -35,6 +35,21 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
   const [paymentDoc, setPaymentDoc] = useState<File | null>(null);
   const [publishedDoc, setPublishedDoc] = useState<File | null>(null);
   const [ferReportDoc, setFerReportDoc] = useState<File | null>(null);
+  const [patseerDoc, setPatseerDoc] = useState<File | null>(null);
+  const [form2Doc, setForm2Doc] = useState<File | null>(null);
+  const [form2Verify, setForm2Verify] = useState<{ status: string | null; dueAt: string | null; remark: string | null; hasForm2Doc: boolean } | null>(null);
+  const needsPatseerDoc = patent.currentStage === 'CELL_REVIEW' && toStage === 'DRAFTING';
+  const needsForm2Doc = patent.currentStage === 'DRAFTING' && toStage === 'FILING';
+
+  useEffect(() => {
+    if (patent.currentStage !== 'DRAFTING') return;
+    void fetch(`/api/bff/patents/${encodeURIComponent(patent.id)}/form2-verification`, { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setForm2Verify({ status: d.status ?? null, dueAt: d.dueAt ?? null, remark: d.remark ?? null, hasForm2Doc: Boolean(d.hasForm2Doc) });
+      })
+      .catch(() => undefined);
+  }, [patent.id, patent.currentStage]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const closing = toStage === 'REJECTED' || toStage === 'ABANDONED';
@@ -49,8 +64,16 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
     if (submitting) return;
     if (!toStage || !allowed.includes(toStage)) { setError('Choose the next stage.'); return; }
     if (!note.trim()) { setError('Add a short note explaining this change.'); return; }
+    if (needsForm2Doc && !form2Doc && !form2Verify?.hasForm2Doc) {
+      setError('Form 2 Document (PDF or Word) is required when completing Drafting.');
+      return;
+    }
     if (needsFilingDetails && (!applicationNumber.trim() || !filingDate.trim())) {
       setError('Application Number and Filing Date are required after completing the Filing stage.');
+      return;
+    }
+    if (needsFilingDetails && !paymentDoc) {
+      setError('Payment Receipt / Filing Document (PDF or Word) is required after completing the Filing stage.');
       return;
     }
     if (needsPubDetails && (!publicationNumber.trim() || !publicationDate.trim())) {
@@ -59,6 +82,10 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
     }
     if (needsPubDetails && !publishedDoc) {
       setError('Published Patent Document (PDF or Word) is required after completing the Publishing stage.');
+      return;
+    }
+    if (needsPubDetails && !ferReportDoc) {
+      setError('FER Report (PDF or Word) is required when moving to the FER stage.');
       return;
     }
     if (needsHearingDate && !hearingAt.trim()) {
@@ -140,14 +167,18 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
         }
       }
 
-      const uploads: Array<{ file: File | null; docType: string }> = needsFilingDetails
-        ? [{ file: paymentDoc, docType: 'PAYMENT_RECEIPT' }]
-        : needsPubDetails
-          ? [
-              { file: publishedDoc, docType: 'PUBLISHED_PATENT' },
-              { file: ferReportDoc, docType: 'FER_REPORT' }
-            ]
-          : [];
+      const uploads: Array<{ file: File | null; docType: string }> = needsPatseerDoc
+        ? [{ file: patseerDoc, docType: 'PATSEER' }]
+        : needsForm2Doc
+          ? [{ file: form2Doc, docType: 'DRAFTED_FORM2' }]
+          : needsFilingDetails
+            ? [{ file: paymentDoc, docType: 'PAYMENT_RECEIPT' }]
+            : needsPubDetails
+              ? [
+                  { file: publishedDoc, docType: 'PUBLISHED_PATENT' },
+                  { file: ferReportDoc, docType: 'FER_REPORT' }
+                ]
+              : [];
 
       for (const item of uploads) {
         if (!item.file) continue;
@@ -217,6 +248,80 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
               ))}
             </select>
           </div>
+          {needsPatseerDoc && (
+            <div className="p-3 rounded-xl border border-gray-200 bg-gray-50/70">
+              <label htmlFor="stage-patseer-doc" className="block font-semibold text-gray-700 mb-1">PatSeer Document (PDF / Word, optional)</label>
+              <input id="stage-patseer-doc" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setPatseerDoc(e.target.files?.[0] ?? null)} className="w-full text-[11px]" />
+            </div>
+          )}
+          {needsForm2Doc && (
+            <div className="p-3 rounded-xl border border-gray-200 bg-gray-50/70 space-y-2">
+              <label htmlFor="stage-form2-doc" className="block font-semibold text-gray-700">
+                Form 2 Document (PDF / Word) {form2Verify?.hasForm2Doc ? '(already uploaded — optional to replace)' : '*'}
+              </label>
+              {form2Verify?.status === 'PENDING' && (
+                <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+                  Pending Inventor Verification{form2Verify.dueAt ? ` (due ${new Date(form2Verify.dueAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })})` : ''}
+                </p>
+              )}
+              {form2Verify?.status === 'CHANGES_REQUESTED' && (
+                <p className="text-[11px] font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
+                  Inventor Requested Changes: {form2Verify.remark}
+                </p>
+              )}
+              {(form2Verify?.status === 'APPROVED' || form2Verify?.status === 'AUTO_APPROVED') && (
+                <p className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                  {form2Verify.status === 'AUTO_APPROVED' ? 'Auto-Approved after 7 days' : 'Approved by Inventor'}
+                </p>
+              )}
+              <input id="stage-form2-doc" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setForm2Doc(e.target.files?.[0] ?? null)} className="block w-full text-[11px] text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-rose-50 file:text-brand hover:file:bg-rose-100" />
+              <div className="pt-1">
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={async () => {
+                    setError('');
+                    if (!form2Doc && !form2Verify?.hasForm2Doc) {
+                      setError('Upload Form 2 Document (PDF or Word) before sending for verification.');
+                      return;
+                    }
+                    setSubmitting(true);
+                    try {
+                      if (form2Doc) {
+                        const upRes = await fetch(`/api/bff/patents/${encodeURIComponent(patent.id)}/stage-documents?docType=DRAFTED_FORM2`, {
+                          method: 'POST',
+                          credentials: 'include',
+                          headers: {
+                            'Content-Type': form2Doc.type || 'application/octet-stream',
+                            'X-File-Name': form2Doc.name,
+                            ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {})
+                          },
+                          body: form2Doc
+                        });
+                        const upData = await upRes.json().catch(() => ({}));
+                        if (!upRes.ok) throw new Error(upData.detail || upData.message || 'Could not upload Form 2 document.');
+                      }
+                      const res = await fetch(`/api/bff/patents/${encodeURIComponent(patent.id)}/form2-verification/send`, {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
+                      });
+                      const data = await res.json().catch(() => ({}));
+                      if (!res.ok) throw new Error(data.detail || data.message || 'Could not send Form 2 for verification.');
+                      onCompleted('Form 2 uploaded and sent to the inventor for verification (7-day review window).');
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Could not send Form 2 for verification.');
+                    } finally {
+                      setSubmitting(false);
+                    }
+                  }}
+                  className="px-4 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
+                >
+                  {form2Verify?.status === 'PENDING' ? 'Re-send Form 2 for Verification' : 'Send Form 2 for Inventor Verification'}
+                </button>
+              </div>
+            </div>
+          )}
           {needsFilingDetails && (
             <div className="space-y-3 p-3 rounded-xl bg-gray-50 border border-gray-200">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -230,7 +335,7 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
                 </div>
               </div>
               <div>
-                <label htmlFor="stage-payment-doc" className="block font-semibold text-gray-700 mb-1">Payment Receipt / Filing Document (PDF / Word)</label>
+                <label htmlFor="stage-payment-doc" className="block font-semibold text-gray-700 mb-1">Payment Receipt / Filing Document (PDF / Word) *</label>
                 <input id="stage-payment-doc" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setPaymentDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
               </div>
             </div>
@@ -252,7 +357,7 @@ export function StageTransitionDialog({ patent, title, csrfToken, initialStage, 
                 <input id="stage-published-doc" type="file" required accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setPublishedDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
               </div>
               <div>
-                <label htmlFor="stage-fer-report-doc" className="block font-semibold text-gray-700 mb-1">FER Report (PDF / Word)</label>
+                <label htmlFor="stage-fer-report-doc" className="block font-semibold text-gray-700 mb-1">FER Report (PDF / Word) *</label>
                 <input id="stage-fer-report-doc" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={(e) => setFerReportDoc(e.target.files?.[0] ?? null)} className="w-full text-xs text-gray-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-rose-50 file:text-brand file:font-semibold" />
               </div>
             </div>

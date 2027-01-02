@@ -228,3 +228,201 @@ export function bulkAssignLegalHandler(dbPool?: Pool) {
     }
   };
 }
+
+/** GET /api/v1/patents/:id/form2-verification */
+export function getForm2VerificationHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const patentId = requireId(req, 'Patent');
+      const result = await pool.query<{ get_form2_verification_v1: unknown }>(
+        'SELECT public.get_form2_verification_v1($1::jsonb, $2::uuid)',
+        [JSON.stringify(req.assertion), patentId]
+      );
+      res.status(200).json({ success: true, ...(result.rows[0]?.get_form2_verification_v1 as object) });
+    } catch (err) {
+      next(mapGatewayError(err, 'case'));
+    }
+  };
+}
+
+/** POST /api/v1/patents/:id/form2-verification/send */
+export function sendForm2VerificationHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const patentId = requireId(req, 'Patent');
+      const result = await pool.query<{ send_form2_for_verification_v1: unknown }>(
+        'SELECT public.send_form2_for_verification_v1($1::jsonb, $2::uuid)',
+        [JSON.stringify(req.assertion), patentId]
+      );
+      res.status(200).json({ success: true, ...(result.rows[0]?.send_form2_for_verification_v1 as object) });
+    } catch (err) {
+      next(mapGatewayError(err, 'case'));
+    }
+  };
+}
+
+/** POST /api/v1/patents/:id/form2-verification/respond { action: 'APPROVE' | 'REQUEST_CHANGES', remark? } */
+export function respondForm2VerificationHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const patentId = requireId(req, 'Patent');
+      const action = String(req.body?.action || '').trim();
+      const remark = req.body?.remark ? String(req.body.remark) : null;
+      const result = await pool.query<{ respond_form2_verification_v1: unknown }>(
+        'SELECT public.respond_form2_verification_v1($1::jsonb, $2::uuid, $3::varchar, $4::text)',
+        [JSON.stringify(req.assertion), patentId, action, remark]
+      );
+      res.status(200).json({ success: true, ...(result.rows[0]?.respond_form2_verification_v1 as object) });
+    } catch (err) {
+      next(mapGatewayError(err, 'case'));
+    }
+  };
+}
+
+/** GET /api/v1/patents/:id/staff-workspace */
+export function getStaffWorkspaceHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const patentId = requireId(req, 'Patent');
+      const result = await pool.query<{ get_staff_workspace_v1: unknown }>(
+        'SELECT public.get_staff_workspace_v1($1::jsonb, $2::uuid)',
+        [JSON.stringify(req.assertion), patentId]
+      );
+      res.status(200).json({ success: true, ...(result.rows[0]?.get_staff_workspace_v1 as object) });
+    } catch (err) {
+      next(mapGatewayError(err, 'case'));
+    }
+  };
+}
+
+/** POST /api/v1/patents/:id/staff-workspace/note { note } */
+export function saveStaffNoteHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const patentId = requireId(req, 'Patent');
+      const note = req.body?.note ? String(req.body.note) : '';
+      const result = await pool.query<{ save_staff_note_v1: unknown }>(
+        'SELECT public.save_staff_note_v1($1::jsonb, $2::uuid, $3::text)',
+        [JSON.stringify(req.assertion), patentId, note]
+      );
+      res.status(200).json({ success: true, ...(result.rows[0]?.save_staff_note_v1 as object) });
+    } catch (err) {
+      next(mapGatewayError(err, 'case'));
+    }
+  };
+}
+
+/** POST /api/v1/patents/:id/staff-workspace/documents */
+export function uploadStaffDocumentHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const patentId = requireId(req, 'Patent');
+      const bytes = req.rawBody && Buffer.isBuffer(req.rawBody) ? req.rawBody : Buffer.isBuffer(req.body) ? req.body : null;
+      if (!bytes || bytes.length === 0) {
+        throw new AppError({ statusCode: 400, code: 'VALIDATION_FAILED', title: 'Validation Failed', detail: 'File bytes are required.' });
+      }
+      const rawName = String(req.query.name || req.header('x-file-name') || 'document.pdf');
+      const fileName = rawName.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 160);
+      const fileMime = String(req.header('content-type') || 'application/octet-stream').slice(0, 140);
+      const uploadedBy = req.assertion?.actor_id ? String(req.assertion.actor_id) : null;
+      const inserted = await pool.query<{ id: string; file_name: string; file_mime: string; created_at: string }>(
+        `INSERT INTO public.patent_staff_documents (patent_application_id, file_name, file_mime, file_bytes, uploaded_by_name)
+         VALUES ($1::uuid, $2::varchar, $3::varchar, $4::bytea, $5::varchar)
+         RETURNING id, file_name, file_mime, created_at::text`,
+        [patentId, fileName, fileMime, bytes, uploadedBy]
+      );
+      const row = inserted.rows[0];
+      res.status(201).json({
+        success: true,
+        document: { id: row.id, fileName: row.file_name, fileMime: row.file_mime, createdAt: row.created_at }
+      });
+    } catch (err) {
+      next(mapGatewayError(err, 'case'));
+    }
+  };
+}
+
+/** GET /api/v1/patents/:id/staff-workspace/documents/:docId/download */
+export function downloadStaffDocumentHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const patentId = requireId(req, 'Patent');
+      const docId = String(req.params.docId || '');
+      const result = await pool.query<{ file_name: string; file_mime: string; file_bytes: Buffer }>(
+        `SELECT file_name, file_mime, file_bytes
+         FROM public.patent_staff_documents
+         WHERE id = $1::uuid AND patent_application_id = $2::uuid`,
+        [docId, patentId]
+      );
+      const row = result.rows[0];
+      if (!row) {
+        throw new AppError({ statusCode: 404, code: 'RESOURCE_NOT_FOUND', title: 'Not Found', detail: 'Document not found.' });
+      }
+      res.status(200);
+      res.setHeader('Content-Type', row.file_mime || 'application/octet-stream');
+      res.setHeader('Content-Disposition', `inline; filename="${row.file_name}"`);
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(row.file_bytes);
+    } catch (err) {
+      next(mapGatewayError(err, 'case'));
+    }
+  };
+}
+
+/** DELETE /api/v1/patents/:id/staff-workspace/documents/:docId */
+export function deleteStaffDocumentHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const patentId = requireId(req, 'Patent');
+      const docId = String(req.params.docId || '');
+      await pool.query(
+        'DELETE FROM public.patent_staff_documents WHERE id = $1::uuid AND patent_application_id = $2::uuid',
+        [docId, patentId]
+      );
+      res.status(200).json({ success: true });
+    } catch (err) {
+      next(mapGatewayError(err, 'case'));
+    }
+  };
+}
+
+/** GET /api/v1/profile/inventor */
+export function getMyInventorProfileHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const result = await pool.query<{ get_my_inventor_profile_v1: unknown }>(
+        'SELECT public.get_my_inventor_profile_v1($1::jsonb)',
+        [JSON.stringify(req.assertion)]
+      );
+      res.status(200).json({ success: true, profile: result.rows[0]?.get_my_inventor_profile_v1 ?? {} });
+    } catch (err) {
+      next(mapGatewayError(err, 'disclosure'));
+    }
+  };
+}
+
+/** POST /api/v1/profile/inventor */
+export function saveMyInventorProfileHandler(dbPool?: Pool) {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const pool = requireContext(dbPool, req);
+      const profile = req.body && typeof req.body === 'object' ? req.body : {};
+      const result = await pool.query<{ save_my_inventor_profile_v1: unknown }>(
+        'SELECT public.save_my_inventor_profile_v1($1::jsonb, $2::jsonb)',
+        [JSON.stringify(req.assertion), JSON.stringify(profile)]
+      );
+      res.status(200).json({ success: true, profile: result.rows[0]?.save_my_inventor_profile_v1 ?? {} });
+    } catch (err) {
+      next(mapGatewayError(err, 'disclosure'));
+    }
+  };
+}

@@ -42,12 +42,108 @@ function fmtDate(iso: string | null | undefined): string {
     : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function Form2VerificationCard({
+  patentId,
+  csrfToken,
+  onApprove,
+  onRequestChanges,
+}: {
+  patentId: string;
+  csrfToken?: string;
+  onApprove: () => void;
+  onRequestChanges: () => void;
+}) {
+  const [info, setInfo] = useState<{ status: string | null; dueAt: string | null; remark: string | null; hasForm2Doc: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void fetch(`/api/bff/patents/${encodeURIComponent(patentId)}/form2-verification`, { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setInfo({ status: d.status ?? null, dueAt: d.dueAt ?? null, remark: d.remark ?? null, hasForm2Doc: Boolean(d.hasForm2Doc) });
+      })
+      .catch(() => undefined);
+  }, [patentId]);
+
+  if (!info || (!info.status && !info.hasForm2Doc)) return null;
+
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="text-xs space-y-0.5">
+        <p className="font-bold text-amber-900">Form 2 Draft Verification</p>
+        {info.status === 'PENDING' && (
+          <p className="text-amber-800">
+            Review the Form 2 draft and approve it to advance to Filing (auto-advances after 7 days if no objection{info.dueAt ? ` — due ${new Date(info.dueAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}` : ''}).
+          </p>
+        )}
+        {info.status === 'CHANGES_REQUESTED' && (
+          <p className="text-rose-800 font-medium">
+            Changes requested: {info.remark}
+          </p>
+        )}
+        {(info.status === 'APPROVED' || info.status === 'AUTO_APPROVED') && (
+          <p className="text-emerald-800 font-medium">
+            {info.status === 'AUTO_APPROVED' ? 'Auto-approved after 7-day review window.' : 'Approved by you.'}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2 shrink-0">
+        {info.hasForm2Doc && (
+          <a
+            href={`/api/bff/patents/${encodeURIComponent(patentId)}/stage-documents/DRAFTED_FORM2/download`}
+            className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-800"
+          >
+            Download Form 2
+          </a>
+        )}
+        {info.status === 'PENDING' && (
+          <>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                try {
+                  const res = await fetch(`/api/bff/patents/${encodeURIComponent(patentId)}/form2-verification/respond`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json', ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
+                    body: JSON.stringify({ action: 'APPROVE' })
+                  });
+                  if (res.ok) onApprove();
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white"
+            >
+              Approve Form 2
+            </button>
+            <button
+              type="button"
+              onClick={onRequestChanges}
+              className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-rose-300 bg-white hover:bg-rose-50 text-rose-700"
+            >
+              Request Changes
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function MyTrackingView({ role }: { role: TrackingRole }) {
   const session = usePortalSession(role);
   const searchParams = useSearchParams();
   const highlighted = (searchParams?.get('tracking') ?? '').trim();
   const [query, setQuery] = useState(highlighted);
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
+  const [changeModalPatentId, setChangeModalPatentId] = useState<string | null>(null);
+  const [changeRemark, setChangeRemark] = useState('');
+  const [changeBusy, setChangeBusy] = useState(false);
+  const [changeError, setChangeError] = useState('');
+  const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
   const theme = THEME[role];
   const slug = role.toLowerCase();
 
@@ -229,6 +325,21 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
 
                 {item.currentStage !== null && (
                   <div className="space-y-3">
+                    {item.patentApplicationId && (
+                      <Form2VerificationCard
+                        patentId={item.patentApplicationId}
+                        csrfToken={session.status === 'ready' ? session.csrfToken : undefined}
+                        onApprove={() => {
+                          setVerifyFeedback('Form 2 approved! Case moved to Filing.');
+                          void fetchTracking();
+                        }}
+                        onRequestChanges={() => {
+                          setChangeModalPatentId(item.patentApplicationId!);
+                          setChangeRemark('');
+                          setChangeError('');
+                        }}
+                      />
+                    )}
                     {isClosed && (
                       <p className="text-rose-700 font-semibold" data-testid={`tracking-closed-${item.disclosureId}`}>
                         {item.disclosureStatus === 'WITHDRAWN'
@@ -252,6 +363,72 @@ export function MyTrackingView({ role }: { role: TrackingRole }) {
               </article>
             );
           })}
+        </div>
+      )}
+
+      {verifyFeedback && (
+        <div className="fixed bottom-4 right-4 z-50 bg-gray-900 text-white text-xs px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-3">
+          <span>{verifyFeedback}</span>
+          <button type="button" onClick={() => setVerifyFeedback(null)} className="text-gray-300 hover:text-white font-bold">✕</button>
+        </div>
+      )}
+
+      {changeModalPatentId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setChangeModalPatentId(null)}>
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-xl w-full max-w-md p-5 space-y-3 text-xs" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+              <h3 className="text-sm font-bold text-gray-900">Request Changes in Form 2</h3>
+              <button type="button" onClick={() => setChangeModalPatentId(null)} className="text-gray-400 hover:text-gray-600 font-bold">✕</button>
+            </div>
+            <label className="block space-y-1">
+              <span className="font-semibold text-gray-700">Describe the changes needed *</span>
+              <textarea
+                rows={4}
+                value={changeRemark}
+                onChange={(e) => setChangeRemark(e.target.value)}
+                placeholder="Mention the sections, claims, or details that need correction..."
+                className="w-full px-3 py-2 border border-gray-300 rounded-xl"
+              />
+            </label>
+            {changeError && <p className="text-rose-700 font-medium">{changeError}</p>}
+            <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+              <button type="button" onClick={() => setChangeModalPatentId(null)} className="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 font-semibold text-gray-700">
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={changeBusy}
+                onClick={async () => {
+                  if (!changeRemark.trim()) {
+                    setChangeError('Please describe the changes needed in Form 2.');
+                    return;
+                  }
+                  setChangeBusy(true);
+                  setChangeError('');
+                  try {
+                    const res = await fetch(`/api/bff/patents/${encodeURIComponent(changeModalPatentId)}/form2-verification/respond`, {
+                      method: 'POST',
+                      credentials: 'include',
+                      headers: { 'Content-Type': 'application/json', ...(session.status === 'ready' && session.csrfToken ? { 'X-CSRF-Token': session.csrfToken } : {}) },
+                      body: JSON.stringify({ action: 'REQUEST_CHANGES', remark: changeRemark.trim() })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) throw new Error(data.detail || data.message || 'Could not submit change request.');
+                    setChangeModalPatentId(null);
+                    setVerifyFeedback('Change request sent to Legal.');
+                    void fetchTracking();
+                  } catch (err) {
+                    setChangeError(err instanceof Error ? err.message : 'Could not submit change request.');
+                  } finally {
+                    setChangeBusy(false);
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold"
+              >
+                {changeBusy ? 'Submitting…' : 'Submit Request'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </PortalShell>

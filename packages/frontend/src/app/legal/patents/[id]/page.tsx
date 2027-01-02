@@ -13,6 +13,7 @@ import { legalTypeLabel } from '../../../../components/legal/useLegalCases';
 import { StageTrack } from '../../../../components/patents/StageTrack';
 import { StageTransitionDialog } from '../../../../components/patents/StageTransitionDialog';
 import { AttachmentsCard, DetailCard, DetailRow, InventionDetailsCard, InventorsCard } from '../../../../components/disclosures/SubmissionDetails';
+import { StaffWorkspaceCard } from '../../../../components/cases/StaffWorkspaceCard';
 import { hydrateForm, type FormState } from '../../../../components/student/disclosure-form-model';
 import { CellReviewPanel } from '../../../../components/workflow/CellReviewPanel';
 import { PatentLifecycleTable } from '../../../../components/tracking/PatentLifecycleTable';
@@ -145,10 +146,6 @@ export default function LegalPatentCasePage() {
       {ready && (
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 text-xs">
           <div className="xl:col-span-2 space-y-6">
-            {workflow && ready.patent.currentStage === 'CELL_REVIEW' && session.status === 'ready' && session.user.legalClassification !== 'INTERN' && (
-              <CellReviewPanel patentId={id} trackingNumber={ready.disclosure?.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setBanner(m); refreshAll(); }} />
-            )}
-
             <DetailCard
               title="Patent case"
               icon={<ArrowRightLeft className="w-4 h-4 text-brand" />}
@@ -206,12 +203,7 @@ export default function LegalPatentCasePage() {
 
           {ready.disclosure && (
             <div className="space-y-6">
-              <DetailCard title="Submission" icon={<FileText className="w-4 h-4 text-gray-500" />}>
-                <dl>
-                  <DetailRow label="Tracking / App No." value={<span className="font-mono">{ready.disclosure.trackingNumber || ready.patent.applicationNumber || '—'}</span>} />
-                  <DetailRow label="Submitted" value={fmt(ready.disclosure.submissionTimestamp)} />
-                </dl>
-              </DetailCard>
+              <StaffWorkspaceCard patentId={id} csrfToken={csrf} canEditNote={session.status === 'ready' && session.user.legalClassification !== 'INTERN'} />
               <InventorsCard form={ready.disclosure.form} testIdPrefix="legal-inventor" testId="legal-inventors-card" />
               <AttachmentsCard attachments={ready.disclosure.attachments ?? []} testId="legal-attachments-card" unavailable={ready.disclosure.attachments === null ? 'Attachments could not be loaded for this case.' : undefined} />
             </div>
@@ -219,7 +211,14 @@ export default function LegalPatentCasePage() {
         </div>
       )}
 
-      {ready && showStageDialog && (
+      {ready && showStageDialog && ready.patent.currentStage === 'CELL_REVIEW' && workflow && session.status === 'ready' && session.user.legalClassification !== 'INTERN' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowStageDialog(false)}>
+          <div className="w-full max-w-2xl" onClick={(e) => e.stopPropagation()}>
+            <CellReviewPanel patentId={id} trackingNumber={ready.disclosure?.trackingNumber} workflow={workflow} csrfToken={csrf} onDecided={(m) => { setShowStageDialog(false); setBanner(m); refreshAll(); }} />
+          </div>
+        </div>
+      )}
+      {ready && showStageDialog && ready.patent.currentStage !== 'CELL_REVIEW' && (
         <StageTransitionDialog
           patent={ready.patent}
           title={title}
